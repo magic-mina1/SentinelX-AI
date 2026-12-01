@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelx.ai/contracts/incident.schema.json",
+  "title": "Incident",
+  "type": "object",
+  "required": ["id", "title", "status", "severity", "risk_score", "confidence_score", "first_seen_at", "last_seen_at"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "title": { "type": "string", "maxLength": 500 },
+    "summary": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["open", "investigating", "pending_approval", "contained", "closed"] },
+    "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+    "risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "confidence_score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "first_seen_at": { "type": "string", "format": "date-time" },
+    "last_seen_at": { "type": "string", "format": "date-time" },
+    "closed_at": { "type": ["string", "format": "date-time", "null"] }
+  }
+}

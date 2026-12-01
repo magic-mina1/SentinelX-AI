@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelx.ai/contracts/event.schema.json",
+  "title": "UnifiedSecurityEvent",
+  "description": "Normalized security event contract shared between Wazuh bridge, FastAPI backend, LangGraph agents, and React frontend.",
+  "type": "object",
+  "required": [
+    "external_event_id",
+    "source",
+    "occurred_at",
+    "event_category",
+    "rule_id",
+    "rule_level",
+    "rule_description",
+    "raw_payload"
+  ],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "external_event_id": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "source": { "type": "string", "enum": ["wazuh"], "default": "wazuh" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "ingested_at": { "type": "string", "format": "date-time" },
+    "event_category": {
+      "type": "string",
+      "enum": [
+        "authentication_failure",
+        "authentication_success",
+        "privilege_escalation",
+        "process_execution",
+        "network_connection",
+        "file_modification",
+        "malware_detection",
+        "policy_violation",
+        "other"
+      ]
+    },
+    "rule_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "rule_level": { "type": "integer", "minimum": 0, "maximum": 16 },
+    "rule_description": { "type": "string", "minLength": 1 },
+    "agent_id": { "type": ["string", "null"], "maxLength": 64 },
+    "agent_name": { "type": ["string", "null"], "maxLength": 255 },
+    "src_ip": { "type": ["string", "null"], "maxLength": 64 },
+    "dst_ip": { "type": ["string", "null"], "maxLength": 64 },
+    "username": { "type": ["string", "null"], "maxLength": 255 },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "raw_payload": { "type": "object" }
+  },
+  "additionalProperties": false
+}

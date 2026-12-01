@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelx.ai/contracts/response.schema.json",
+  "title": "ResponseActionAndAutomation",
+  "type": "object",
+  "required": ["id", "incident_id", "investigation_id", "action_type", "priority", "description", "operational_risk", "approval_status"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "incident_id": { "type": "string", "format": "uuid" },
+    "investigation_id": { "type": "string", "format": "uuid" },
+    "action_type": { "type": "string" },
+    "priority": { "type": "string", "enum": ["low", "medium", "high", "immediate"] },
+    "description": { "type": "string" },
+    "operational_risk": { "type": "string" },
+    "approval_status": { "type": "string", "enum": ["pending", "approved", "rejected", "executed", "failed"] },
+    "approved_by": { "type": ["string", "null"], "format": "uuid" },
+    "approval_comment": { "type": ["string", "null"] },
+    "approved_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

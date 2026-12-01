@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelx.ai/contracts/investigation.schema.json",
+  "title": "Investigation",
+  "type": "object",
+  "required": ["id", "incident_id", "status", "trigger_type", "evidence_sufficient", "limitations"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "incident_id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "enum": ["queued", "running", "completed", "failed", "partial"] },
+    "trigger_type": { "type": "string" },
+    "executive_summary": { "type": ["string", "null"] },
+    "evidence_sufficient": { "type": "boolean" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

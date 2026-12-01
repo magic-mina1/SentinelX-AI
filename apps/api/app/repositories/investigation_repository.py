@@ -1,0 +1,226 @@
+"""Data access repository for investigations, evidence, approvals, automation, and audit logs."""
+
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
+
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.events import Incident, SecurityEvent
+from app.models.investigations import (
+    AgentRun,
+    AttackTechnique,
+    AuditLog,
+    AutomationRun,
+    Evidence,
+    Investigation,
+    ResponseAction,
+)
+
+
+class InvestigationRepository:
+    """Encapsulates queries for investigations, responses, automation, and dashboard."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_investigation(self, investigation_id: UUID) -> Investigation | None:
+        stmt = select(Investigation).where(Investigation.id == investigation_id)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def get_latest_investigation_for_incident(
+        self, incident_id: UUID
+    ) -> Investigation | None:
+        stmt = (
+            select(Investigation)
+            .where(Investigation.incident_id == incident_id)
+            .order_by(Investigation.created_at.desc())
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_agent_runs(self, investigation_id: UUID) -> list[AgentRun]:
+        stmt = (
+            select(AgentRun)
+            .where(AgentRun.investigation_id == investigation_id)
+            .order_by(AgentRun.step_order.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_evidence_by_investigation(self, investigation_id: UUID) -> list[Evidence]:
+        stmt = (
+            select(Evidence)
+            .where(Evidence.investigation_id == investigation_id)
+            .order_by(Evidence.created_at.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_evidence_by_incident(self, incident_id: UUID) -> list[Evidence]:
+        stmt = (
+            select(Evidence)
+            .join(Investigation, Investigation.id == Evidence.investigation_id)
+            .where(Investigation.incident_id == incident_id)
+            .order_by(Evidence.created_at.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_attack_techniques(self, investigation_id: UUID) -> list[AttackTechnique]:
+        stmt = (
+            select(AttackTechnique)
+            .where(AttackTechnique.investigation_id == investigation_id)
+            .order_by(AttackTechnique.created_at.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_response_actions_by_investigation(
+        self, investigation_id: UUID
+    ) -> list[ResponseAction]:
+        stmt = (
+            select(ResponseAction)
+            .where(ResponseAction.investigation_id == investigation_id)
+            .order_by(ResponseAction.created_at.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def list_response_actions_by_incident(
+        self, incident_id: UUID
+    ) -> list[ResponseAction]:
+        stmt = (
+            select(ResponseAction)
+            .where(ResponseAction.incident_id == incident_id)
+            .order_by(ResponseAction.created_at.asc())
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def get_response_action(
+        self, action_id: UUID, incident_id: UUID
+    ) -> ResponseAction | None:
+        stmt = select(ResponseAction).where(
+            ResponseAction.id == action_id,
+            ResponseAction.incident_id == incident_id,
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def get_automation_by_idempotency_key(
+        self, idempotency_key: str
+    ) -> AutomationRun | None:
+        stmt = select(AutomationRun).where(AutomationRun.idempotency_key == idempotency_key)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_automation_runs(
+        self,
+        *,
+        page: int = 1,
+        limit: int = 20,
+        incident_id: UUID | None = None,
+        status: str | None = None,
+    ) -> tuple[list[AutomationRun], int]:
+        filters = []
+        if incident_id is not None:
+            filters.append(AutomationRun.incident_id == incident_id)
+        if status is not None:
+            filters.append(AutomationRun.status == status)
+
+        base_stmt = select(AutomationRun)
+        count_stmt = select(func.count()).select_from(AutomationRun)
+        if filters:
+            cond = and_(*filters)
+            base_stmt = base_stmt.where(cond)
+            count_stmt = count_stmt.where(cond)
+
+        total = int((await self.session.execute(count_stmt)).scalar_one())
+        stmt = (
+            base_stmt.order_by(AutomationRun.triggered_at.desc())
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+        items = list((await self.session.execute(stmt)).scalars().all())
+        return items, total
+
+    async def get_dashboard_metrics(self) -> dict:
+        open_incidents = int(
+            (
+                await self.session.execute(
+                    select(func.count())
+                    .select_from(Incident)
+                    .where(Incident.status != "closed")
+                )
+            ).scalar_one()
+        )
+        critical_count = int(
+            (
+                await self.session.execute(
+                    select(func.count())
+                    .select_from(Incident)
+                    .where(Incident.status != "closed", Incident.severity == "critical")
+                )
+            ).scalar_one()
+        )
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+        events_24h = int(
+            (
+                await self.session.execute(
+                    select(func.count())
+                    .select_from(SecurityEvent)
+                    .where(SecurityEvent.occurred_at >= cutoff)
+                )
+            ).scalar_one()
+        )
+        pending_approvals = int(
+            (
+                await self.session.execute(
+                    select(func.count())
+                    .select_from(ResponseAction)
+                    .where(ResponseAction.approval_status == "pending")
+                )
+            ).scalar_one()
+        )
+
+        sev_rows = (
+            await self.session.execute(
+                select(Incident.severity, func.count()).group_by(Incident.severity)
+            )
+        ).all()
+        severity_distribution = {"low": 0, "medium": 0, "high": 0, "critical": 0}
+        for sev, cnt in sev_rows:
+            severity_distribution[str(sev)] = int(cnt)
+
+        tactic_rows = (
+            await self.session.execute(
+                select(AttackTechnique.tactic, func.count())
+                .group_by(AttackTechnique.tactic)
+                .order_by(func.count().desc())
+                .limit(5)
+            )
+        ).all()
+        mitre_top_tactics = [
+            {"tactic": str(tactic), "count": int(cnt)} for tactic, cnt in tactic_rows
+        ]
+
+        return {
+            "open_incidents": open_incidents,
+            "critical_count": critical_count,
+            "events_24h": events_24h,
+            "pending_approvals": pending_approvals,
+            "mitre_top_tactics": mitre_top_tactics,
+            "severity_distribution": severity_distribution,
+        }
+
+    def add_audit_log(
+        self,
+        *,
+        actor_id: UUID | None,
+        action: str,
+        resource_type: str,
+        resource_id: UUID | None,
+        details: dict,
+    ) -> AuditLog:
+        log = AuditLog(
+            actor_id=actor_id,
+            action=action,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            details=details,
+        )
+        self.session.add(log)
+        return log
