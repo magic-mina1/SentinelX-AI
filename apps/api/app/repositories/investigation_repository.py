@@ -93,12 +93,14 @@ class InvestigationRepository:
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def get_response_action(
-        self, action_id: UUID, incident_id: UUID
+        self, action_id: UUID, incident_id: UUID, *, for_update: bool = False
     ) -> ResponseAction | None:
         stmt = select(ResponseAction).where(
             ResponseAction.id == action_id,
             ResponseAction.incident_id == incident_id,
         )
+        if for_update:
+            stmt = stmt.with_for_update()
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def get_automation_by_idempotency_key(

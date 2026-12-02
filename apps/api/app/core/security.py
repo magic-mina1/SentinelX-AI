@@ -1,6 +1,9 @@
 """Authentication & authorization dependencies (Wazuh Bridge Key + JWT RBAC)."""
 
+from datetime import datetime, timedelta, timezone
+import hashlib
 import hmac
+import secrets
 from typing import Annotated
 
 import jwt
@@ -12,6 +15,43 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def hash_password(password: str) -> str:
+    """Hash a password using scrypt with a random 16-byte salt."""
+    salt = secrets.token_hex(16)
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt.encode("utf-8"), n=16384, r=8, p=1)
+    return f"scrypt${salt}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Verify a plaintext password against a stored scrypt hash."""
+    try:
+        scheme, salt, expected_hex = stored_hash.split("$", 2)
+    except ValueError:
+        return False
+    if scheme != "scrypt":
+        return False
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt.encode("utf-8"), n=16384, r=8, p=1)
+    return hmac.compare_digest(dk.hex(), expected_hex)
+
+
+def create_access_token(
+    *, user_id: str, email: str, role: str, settings: Settings | None = None
+) -> tuple[str, int]:
+    """Issue a signed JWT access token and return (token, expires_in_seconds)."""
+    cfg = settings or get_settings()
+    expires_in = cfg.jwt_access_token_expire_minutes * 60
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "role": role,
+        "iat": now,
+        "exp": now + timedelta(seconds=expires_in),
+    }
+    token = jwt.encode(payload, cfg.jwt_secret_key, algorithm=cfg.jwt_algorithm)
+    return token, expires_in
 
 
 class CurrentUser(BaseModel):

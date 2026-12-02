@@ -1,13 +1,18 @@
 """Security event ingestion service handling normalization, deduplication, and correlation."""
 
+from sqlalchemy.exc import IntegrityError
+
 from app.integrations.wazuh_parser import normalize_wazuh_alert
 from app.repositories.event_repository import EventRepository
+from app.repositories.investigation_repository import InvestigationRepository
 from app.schemas.events import (
     BulkEventsResponse,
     WazuhAlertIngestRequest,
     WazuhAlertIngestResponse,
 )
+from app.schemas.investigations import AutomationTriggerRequest
 from app.services.correlation_service import CorrelationService
+from app.services.investigation_service import AutomationService
 
 
 class IngestionService:
@@ -16,6 +21,7 @@ class IngestionService:
     def __init__(self, repo: EventRepository) -> None:
         self.repo = repo
         self.correlator = CorrelationService(repo)
+        self.automation = AutomationService(InvestigationRepository(repo.session))
 
     async def ingest_wazuh_alert(
         self, payload: WazuhAlertIngestRequest
@@ -23,6 +29,15 @@ class IngestionService:
         normalized = normalize_wazuh_alert(payload)
 
         existing = await self.repo.get_by_external_id(normalized.external_event_id)
+        if existing is None:
+            try:
+                event = await self.repo.create_event(normalized)
+            except IntegrityError:
+                await self.repo.session.rollback()
+                existing = await self.repo.get_by_external_id(normalized.external_event_id)
+                if existing is None:
+                    raise
+
         if existing is not None:
             incident_id = await self.repo.get_incident_id_for_event(existing.id)
             return WazuhAlertIngestResponse(
@@ -31,9 +46,17 @@ class IngestionService:
                 incident_id=incident_id,
             )
 
-        event = await self.repo.create_event(normalized)
-        incident = await self.correlator.correlate_event(event)
+        incident, is_new_incident = await self.correlator.correlate_event(event)
         await self.repo.session.commit()
+
+        if is_new_incident:
+            await self.automation.trigger(
+                AutomationTriggerRequest(
+                    incident_id=incident.id,
+                    workflow_name="workflow_a_triage",
+                    idempotency_key=f"incident-created-{incident.id}",
+                )
+            )
 
         return WazuhAlertIngestResponse(
             event_id=event.id,

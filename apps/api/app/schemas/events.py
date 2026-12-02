@@ -2,10 +2,10 @@
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class EventCategory(str, Enum):
@@ -48,7 +48,7 @@ class WazuhAlertIngestRequest(BaseModel):
     external_event_id: str | None = Field(default=None, min_length=1, max_length=255)
     id: str | None = Field(default=None, min_length=1, max_length=255)
     timestamp: datetime
-    source: str = Field(default="wazuh", max_length=64)
+    source: Literal["wazuh"] = "wazuh"
     rule: WazuhRulePayload
     agent: WazuhAgentPayload | None = None
     data: dict[str, Any] = Field(default_factory=dict)
@@ -97,10 +97,22 @@ class SecurityEventSummary(BaseModel):
     occurred_at: datetime
     ingested_at: datetime
 
+    @field_validator("occurred_at", "ingested_at")
+    @classmethod
+    def serialize_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
 
 class SecurityEventDetail(SecurityEventSummary):
     normalized_payload: dict[str, Any]
     raw_payload: dict[str, Any]
+
+    @model_validator(mode="after")
+    def include_raw_telemetry(self) -> "SecurityEventDetail":
+        self.normalized_payload = {**self.normalized_payload, "raw_payload": self.raw_payload}
+        return self
 
 
 class PaginatedEventsResponse(BaseModel):
@@ -122,8 +134,18 @@ class IncidentSummary(BaseModel):
     confidence_score: float
     first_seen_at: datetime
     last_seen_at: datetime
+    closed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("first_seen_at", "last_seen_at", "closed_at", "created_at", "updated_at")
+    @classmethod
+    def serialize_utc(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
 
 
 class PaginatedIncidentsResponse(BaseModel):
@@ -134,6 +156,7 @@ class PaginatedIncidentsResponse(BaseModel):
 
 
 class IncidentDetail(IncidentSummary):
+    latest_investigation_id: UUID | None = None
     event_count: int
     events: list[SecurityEventSummary] = Field(default_factory=list)
 

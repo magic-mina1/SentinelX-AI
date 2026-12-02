@@ -59,7 +59,7 @@ Status codes: `400` (Bad Request), `401` (Unauthorized), `403` (Forbidden), `404
 | Method & Path | Auth | Roles | Request / Response Summary |
 |---|---|---|---|
 | `GET /incidents` | JWT | `admin`, `analyst`, `viewer` | Query: `status`, `severity`, `page`, `limit` → **200:** Paginated incidents |
-| `GET /incidents/{incident_id}` | JWT | `admin`, `analyst`, `viewer` | **200:** Incident detail + latest investigation summary + counts |
+| `GET /incidents/{incident_id}` | JWT | `admin`, `analyst`, `viewer` | **200:** Incident detail, correlated events, `event_count`, and nullable `latest_investigation_id` |
 | `POST /incidents/{incident_id}/investigate` | JWT | `admin`, `analyst` | **Req:** `{ force_rerun?: boolean }` → **202:** `{ investigation_id, status: "queued", stream_url }` |
 | `POST /incidents/{incident_id}/close` | JWT | `admin`, `analyst` | **Req:** `{ resolution_note: string }` → **200:** Updated incident (`status: "closed"`), writes `audit_logs` & triggers Workflow C |
 
@@ -87,7 +87,7 @@ Status codes: `400` (Bad Request), `401` (Unauthorized), `403` (Forbidden), `404
 
 | Method & Path | Auth | Roles | Request / Response Summary |
 |---|---|---|---|
-| `POST /automation/trigger` | JWT / n8n | `admin`, `analyst` | **Req:** `{ incident_id, workflow_name, response_action_id?, idempotency_key }` → **202:** `{ automation_run_id, status: "triggered" }` |
+| `POST /automation/trigger` | JWT | `admin`, `analyst` | **Req:** `{ incident_id, workflow_name, response_action_id?, idempotency_key }` → **202:** `{ automation_run_id, status: "triggered" }` |
 | `GET /automation/runs` | JWT | `admin`, `analyst`, `viewer` | Query: `incident_id`, `status`, `page`, `limit` → **200:** Paginated `automation_runs` |
 
 ### 2.9 Dashboard & Health

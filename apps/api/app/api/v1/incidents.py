@@ -75,10 +75,12 @@ async def get_incident_detail(
         raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
 
     events = await repo.get_incident_events(incident.id)
+    latest = await InvestigationRepository(db).get_latest_investigation_for_incident(incident.id)
     summary = IncidentSummary.model_validate(incident)
     return IncidentDetail(
         **summary.model_dump(),
         event_count=len(events),
+        latest_investigation_id=latest.id if latest else None,
         events=[SecurityEventSummary.model_validate(ev) for ev in events],
     )
 
