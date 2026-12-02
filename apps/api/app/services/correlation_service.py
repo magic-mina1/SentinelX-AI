@@ -78,7 +78,7 @@ class CorrelationService:
         self.repo = repo
         self.window = timedelta(minutes=get_settings().correlation_window_minutes)
 
-    async def correlate_event(self, event: SecurityEvent) -> Incident:
+    async def correlate_event(self, event: SecurityEvent) -> tuple[Incident, bool]:
         window_start = event.occurred_at - self.window
         candidate = await self.repo.find_candidate_incident(
             window_start=window_start,
@@ -109,7 +109,7 @@ class CorrelationService:
             )
             self.repo.session.add(link)
             await self.repo.session.flush()
-            return incident
+            return incident, True
 
         rule_name = _determine_correlation_rule(event, candidate)
         link = IncidentEvent(
@@ -131,4 +131,4 @@ class CorrelationService:
             candidate.last_seen_at = _as_utc(event.occurred_at)
         candidate.title = _build_incident_title(events[0], len(events))
         await self.repo.session.flush()
-        return candidate
+        return candidate, False
