@@ -1,355 +1,246 @@
-"""Pydantic v2 output contracts for the SentinelX-AI multi-agent system.
-
-This module is the **single binding source of truth** for every AI agent
-output (Agent Contracts v1.1). Every model enforces the golden rules:
-
-* ``ConfigDict(extra="forbid")`` — any unexpected field raises ``ValidationError``.
-* Closed string enums — free-form LLM text is never accepted for classified values.
-* ``confidence`` is a float strictly inside ``[0.0, 1.0]`` (never a percentage).
-* ``evidence_ids`` is non-empty, unique, and free of blank values.
-* ``requires_approval`` is typed ``Literal[True]`` — ``false`` is a validation failure.
-* MITRE technique IDs must match ``^T\\d{4}(\\.\\d{3})?$``.
 """
+SentinelX AI - Agent Contracts v1.1  (SINGLE SOURCE OF TRUTH for agent I/O)
 
+v1.1: aligned with the implemented backend (apps/api/app/schemas/*.py):
+      event_category / src_ip / dst_ip / occurred_at / rule_level / artifact_data /
+      operational_risk / priority 'immediate'.
+
+Rules:
+  * Every agent output MUST validate against its model below. Failure = validation failure.
+  * extra="forbid": unknown fields are rejected (no silent renaming).
+  * Any change to this file needs a PR approved by Mina (AI) + Abdullah (Backend).
+  * IDs are plain strings here; real existence is checked by validate_references().
+  * confidence is 0.0-1.0 (maps to incidents.confidence_score / attack_techniques.confidence).
+"""
 from __future__ import annotations
 
-import re
 from enum import Enum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-# ---------------------------------------------------------------------------
-# Closed enums (Agent Contracts v1.1, section 3)
-# ---------------------------------------------------------------------------
+from pydantic import BaseModel, ConfigDict, Field
 
 
+# ---------------------------------------------------------------- enums
 class EventCategory(str, Enum):
-    """Mirrors the Backend ``event_category`` enum identically.
-
-    See ``apps/api/app/schemas/events.py`` — the Backend enum is the source of
-    truth and this list must never drift from it.
-    """
-
-    AUTHENTICATION_FAILURE = "authentication_failure"
-    AUTHENTICATION_SUCCESS = "authentication_success"
-    PRIVILEGE_ESCALATION = "privilege_escalation"
-    PROCESS_EXECUTION = "process_execution"
-    NETWORK_CONNECTION = "network_connection"
-    FILE_MODIFICATION = "file_modification"
-    MALWARE_DETECTION = "malware_detection"
-    POLICY_VIOLATION = "policy_violation"
-    OTHER = "other"
+    """Identical to apps/api/app/schemas/events.py::EventCategory. Do not add values here alone."""
+    authentication_failure = "authentication_failure"
+    authentication_success = "authentication_success"
+    privilege_escalation = "privilege_escalation"
+    process_execution = "process_execution"
+    network_connection = "network_connection"
+    file_modification = "file_modification"
+    malware_detection = "malware_detection"
+    policy_violation = "policy_violation"
+    other = "other"
 
 
-class Severity(str, Enum):
-    """Closed severity scale used by Incident Analyst output and the Backend."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    CRITICAL = "critical"
+class Severity(str, Enum):  # matches contracts/incident.schema.json
+    low = "low"
+    medium = "medium"
+    high = "high"
+    critical = "critical"
 
 
-class Priority(str, Enum):
-    """Closed priority scale used by Response Advisor output."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    IMMEDIATE = "immediate"
+class Priority(str, Enum):  # matches contracts/response.schema.json
+    low = "low"
+    medium = "medium"
+    high = "high"
+    immediate = "immediate"
 
 
 class OperationalRisk(str, Enum):
-    """Closed operational risk scale for recommended actions."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
+    low = "low"
+    medium = "medium"
+    high = "high"
 
 
 class Relationship(str, Enum):
-    """Closed correlation relationship kinds between events in a group."""
-
-    SAME_SOURCE_IP = "same_source_ip"
-    SAME_USERNAME = "same_username"
-    SAME_AGENT = "same_agent"
-    SAME_SOURCE_AND_USERNAME = "same_source_and_username"
-    ORDERED_SEQUENCE = "ordered_sequence"
+    same_source_ip = "same_source_ip"
+    same_username = "same_username"
+    same_agent = "same_agent"
+    same_source_and_username = "same_source_and_username"
+    ordered_sequence = "ordered_sequence"
 
 
 class Certainty(str, Enum):
-    """Closed certainty scale for the Incident Analyst conclusion.
-
-    The LLM must NEVER output ``confirmed`` — only these three values exist.
-    """
-
-    UNKNOWN = "unknown"
-    POSSIBLE = "possible"
-    PROBABLE = "probable"
+    """Never 'confirmed' from the LLM alone. Backend may upgrade only with deterministic proof."""
+    unknown = "unknown"
+    possible = "possible"
+    probable = "probable"
 
 
 class ActionType(str, Enum):
-    """Closed action types for Response Advisor recommendations."""
-
-    INVESTIGATE_ACCOUNT = "investigate_account"
-    REVIEW_LOGIN_HISTORY = "review_login_history"
-    CREATE_TICKET = "create_ticket"
-    NOTIFY_SOC = "notify_soc"
-    RECOMMEND_PASSWORD_RESET = "recommend_password_reset"
-    RECOMMEND_BLOCK_IP = "recommend_block_ip"
-    RECOMMEND_ISOLATE_HOST = "recommend_isolate_host"
+    investigate_account = "investigate_account"
+    review_login_history = "review_login_history"
+    create_ticket = "create_ticket"
+    notify_soc = "notify_soc"
+    recommend_password_reset = "recommend_password_reset"
+    recommend_block_ip = "recommend_block_ip"          # recommendation only, never auto-executed
+    recommend_isolate_host = "recommend_isolate_host"  # recommendation only, never auto-executed
 
 
-# ---------------------------------------------------------------------------
-# MITRE ATT&CK technique ID contract
-# ---------------------------------------------------------------------------
-
-MITRE_TECHNIQUE_ID_PATTERN: re.Pattern[str] = re.compile(r"^T\d{4}(\.\d{3})?$")
-
-
-def is_valid_mitre_technique_id(value: str) -> bool:
-    """Return ``True`` when ``value`` matches the closed MITRE technique ID regex.
-
-    Valid examples: ``T1110``, ``T1110.001``. Anything else (``TA0001``,
-    ``t1110``, ``T111``) is invalid.
-    """
-
-    return bool(MITRE_TECHNIQUE_ID_PATTERN.fullmatch(value))
+# ---------------------------------------------------------------- shared types
+Id = Annotated[str, Field(min_length=1, max_length=64)]
+Confidence = Annotated[float, Field(ge=0.0, le=1.0)]
+Text = Annotated[str, Field(min_length=1, max_length=1000)]
+MitreId = Annotated[str, Field(pattern=r"^T\d{4}(\.\d{3})?$")]
 
 
-# ---------------------------------------------------------------------------
-# Shared validation helpers
-# ---------------------------------------------------------------------------
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-def _validate_evidence_ids(value: list[str]) -> list[str]:
-    """Enforce non-empty, unique, non-blank evidence IDs (golden rule #3)."""
-
-    if not value:
-        raise ValueError("evidence_ids must not be empty")
-    if any(not item or not item.strip() for item in value):
-        raise ValueError("evidence_ids must not contain blank values")
-    if len(set(value)) != len(value):
-        raise ValueError("evidence_ids must not contain duplicates")
-    return value
+# ---------------------------------------------------------------- INPUTS (built by Backend, never by the LLM)
+class EvidenceItem(Strict):
+    id: Id
+    event_id: Id | None = None
+    evidence_type: str
+    description: str
+    artifact_data: dict[str, Any] = Field(default_factory=dict)
 
 
-def _validate_confidence_before(value: Any) -> Any:
-    """Reject booleans masquerading as confidence floats (JSON ``true``)."""
-
-    if isinstance(value, bool):
-        raise ValueError("confidence must be a float between 0.0 and 1.0, not a boolean")
-    return value
-
-
-def _validate_requires_approval_before(value: Any) -> Any:
-    """Human-in-the-loop safety: only ``true`` (literally) is acceptable."""
-
-    if value is False:
-        raise ValueError(
-            "requires_approval must be True — human-in-the-loop approval is mandatory "
-            "for every recommended action (false = validation failure)"
-        )
-    if value is not True:
-        raise ValueError("requires_approval must be the boolean true")
-    return True
+class EventContext(Strict):
+    """Built from security_events. Field names = backend names."""
+    id: Id
+    occurred_at: str                                   # ISO-8601 UTC
+    event_category: EventCategory | None = None
+    rule_id: str
+    rule_level: int = Field(ge=0, le=16)               # TODO: tighten to 15 when backend does (Wazuh max = 15)
+    rule_description: str
+    agent_id: str | None = None
+    agent_name: str | None = None
+    src_ip: str | None = None
+    dst_ip: str | None = None
+    username: str | None = None
 
 
-def _event_ids_validator(value: list[str]) -> list[str]:
-    """Enforce non-empty, unique, non-blank event IDs in correlation groups."""
-
-    if not value:
-        raise ValueError("event_ids must not be empty")
-    if any(not item or not item.strip() for item in value):
-        raise ValueError("event_ids must not contain blank values")
-    if len(set(value)) != len(value):
-        raise ValueError("event_ids must not contain duplicates")
-    return value
+class AgentInput(Strict):
+    incident_id: Id
+    events: list[EventContext]
+    evidence: list[EvidenceItem]                       # agents may ONLY cite ids found here
+    prior_outputs: dict[str, Any] = Field(default_factory=dict)  # earlier agent outputs, keyed by agent name
 
 
-class _StrictAgentModel(BaseModel):
-    """Base for every agent output model: unexpected fields are rejected."""
-
-    model_config = ConfigDict(extra="forbid")
-
-
-# ---------------------------------------------------------------------------
-# Log Analyst (Anton Hanna)
-# ---------------------------------------------------------------------------
-
-
-class EventClassification(_StrictAgentModel):
-    """One event classified by the Log Analyst.
-
-    ``event_id`` and every ``evidence_id`` must already exist in the
-    ``AgentInput`` — the reference integrity guard cross-checks them.
-    """
-
-    event_id: str = Field(..., min_length=1)
+# ---------------------------------------------------------------- A. Log Analyst
+class EventClassification(Strict):
+    event_id: Id
     classification: EventCategory
-    reason: str = Field(..., min_length=1)
-    evidence_ids: list[str] = Field(..., min_length=1)
-    confidence: float = Field(..., ge=0.0, le=1.0)
-
-    _evidence_ids_non_empty_unique = field_validator("evidence_ids")(_validate_evidence_ids)
-    _confidence_not_bool = field_validator("confidence", mode="before")(_validate_confidence_before)
+    reason: Text
+    evidence_ids: Annotated[list[Id], Field(min_length=1)]
+    confidence: Confidence
 
 
-class LogAnalystOutput(_StrictAgentModel):
-    """Structured output of the Log Analyst agent (Agent Contracts v1.1)."""
-
-    agent: Literal["log_analyst"] = "log_analyst"
-    event_classifications: list[EventClassification] = Field(..., min_length=1)
-    summary: str = Field(..., min_length=1)
-    uncertainties: list[str] = Field(default_factory=list)
+class LogAnalystOutput(Strict):
+    agent: Literal["log_analyst"]
+    event_classifications: list[EventClassification]
+    summary: Text
+    uncertainties: list[str]
 
 
-# ---------------------------------------------------------------------------
-# Correlation Agent (deterministic Python engine + explanation)
-# ---------------------------------------------------------------------------
-
-
-class CorrelationGroup(_StrictAgentModel):
-    """A group of events correlated by one closed relationship."""
-
-    group_id: str = Field(..., min_length=1)
+# ---------------------------------------------------------------- B. Correlation (Python rules, not LLM)
+class Correlation(Strict):
+    event_ids: Annotated[list[Id], Field(min_length=2)]
     relationship: Relationship
-    event_ids: list[str] = Field(..., min_length=1)
-    summary: str = Field(..., min_length=1)
-
-    _event_ids_non_empty_unique = field_validator("event_ids")(_event_ids_validator)
-
-
-class CorrelationOutput(_StrictAgentModel):
-    """Output of the Correlation Agent / deterministic correlation engine."""
-
-    agent: Literal["correlation_agent"] = "correlation_agent"
-    event_groups: list[CorrelationGroup] = Field(..., min_length=1)
-    candidate_incident_thesis: str = Field(..., min_length=1)
-    confidence: float = Field(..., ge=0.0, le=1.0)
-
-    _confidence_not_bool = field_validator("confidence", mode="before")(_validate_confidence_before)
+    time_window_minutes: Annotated[int, Field(ge=1, le=1440)]
+    reason: Text
+    confidence: Confidence
 
 
-# ---------------------------------------------------------------------------
-# Threat Hunter (Armia Ayman)
-# ---------------------------------------------------------------------------
+class CorrelationOutput(Strict):
+    agent: Literal["correlation_agent"]
+    correlations: list[Correlation]
+    candidate_incident: bool
 
 
-class Technique(_StrictAgentModel):
-    """One MITRE ATT&CK technique mapping backed by at least one evidence ID.
-
-    Maps 1:1 to the ``attack_techniques`` table
-    (``tactic``, ``technique_id``, ``technique_name``, ``confidence``,
-    ``evidence_ids``, ``rationale``).
-    """
-
-    technique_id: str = Field(..., min_length=1)
-    technique_name: str = Field(..., min_length=1)
-    tactic: str = Field(..., min_length=1)
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    evidence_ids: list[str] = Field(..., min_length=1)
-    rationale: str = Field(..., min_length=1)
-
-    _evidence_ids_non_empty_unique = field_validator("evidence_ids")(_validate_evidence_ids)
-    _confidence_not_bool = field_validator("confidence", mode="before")(_validate_confidence_before)
-
-    @field_validator("technique_id")
-    @classmethod
-    def _technique_id_matches_mitre(cls, value: str) -> str:
-        if not MITRE_TECHNIQUE_ID_PATTERN.fullmatch(value):
-            raise ValueError(
-                f"technique_id {value!r} does not match the MITRE technique ID pattern "
-                r"^T\d{4}(\.\d{3})?$ (valid examples: T1110, T1110.001)"
-            )
-        return value
+# ---------------------------------------------------------------- C. Threat Hunter
+class Technique(Strict):
+    technique_id: MitreId
+    technique_name: Text
+    tactic: Text
+    evidence_ids: Annotated[list[Id], Field(min_length=1)]
+    confidence: Confidence
+    rationale: Text                                    # required by attack_techniques.rationale
 
 
-class ThreatHunterOutput(_StrictAgentModel):
-    """Structured output of the Threat Hunter agent."""
-
-    agent: Literal["threat_hunter"] = "threat_hunter"
-    techniques: list[Technique] = Field(..., min_length=1)
-    missing_evidence: list[str] = Field(default_factory=list)
-
-
-# ---------------------------------------------------------------------------
-# Incident Analyst (Mina Amgad)
-# ---------------------------------------------------------------------------
+class Hypothesis(Strict):
+    name: Text
+    techniques: Annotated[list[Technique], Field(min_length=1)]
+    supporting_evidence: Annotated[list[Id], Field(min_length=1)]
+    missing_evidence: list[str]
 
 
-class IncidentAnalystOutput(_StrictAgentModel):
-    """Structured output of the Incident Analyst agent.
+class ThreatHunterOutput(Strict):
+    agent: Literal["threat_hunter"]
+    hypotheses: list[Hypothesis]
 
-    ``conclusion_certainty`` is a closed ``Certainty`` — the LLM can never
-    output ``confirmed``. ``advisory_severity`` is advisory only: the final
-    ``risk_score``/``severity`` are computed by the deterministic Python risk
-    engine, never by the LLM.
-    """
 
-    agent: Literal["incident_analyst"] = "incident_analyst"
-    title: str = Field(..., min_length=1)
-    conclusion: str = Field(..., min_length=1)
+# ---------------------------------------------------------------- D. Incident Analyst
+class IncidentAnalystOutput(Strict):
+    agent: Literal["incident_analyst"]
+    title: Annotated[str, Field(min_length=1, max_length=255)]
+    severity: Severity                                 # advisory; final severity comes from risk_engine score
+    confidence: Confidence
+    risk_factors: Annotated[list[str], Field(min_length=1)]
+    evidence_ids: Annotated[list[Id], Field(min_length=1)]
+    timeline_event_ids: Annotated[list[Id], Field(min_length=1)]
+    conclusion: Text                                   # -> investigations.executive_summary
     conclusion_certainty: Certainty
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    evidence_sufficient: bool
-    limitations: list[str] = Field(default_factory=list)
-    advisory_severity: Severity
-
-    _confidence_not_bool = field_validator("confidence", mode="before")(_validate_confidence_before)
+    evidence_sufficient: bool                          # -> investigations.evidence_sufficient
+    limitations: list[str]                             # -> investigations.limitations
 
 
-# ---------------------------------------------------------------------------
-# Response Advisor (Armia Ayman)
-# ---------------------------------------------------------------------------
-
-
-class RecommendedAction(_StrictAgentModel):
-    """One human-approved response recommendation.
-
-    Maps 1:1 to the ``response_actions`` table (``action_type``, ``priority``,
-    ``description``, ``operational_risk``). ``requires_approval`` is typed
-    ``Literal[True]``: supplying ``false`` fails validation immediately, so no
-    agent output can ever request automatic execution.
-    """
-
+# ---------------------------------------------------------------- E. Response Advisor
+class RecommendedAction(Strict):
     action_type: ActionType
+    description: Text
     priority: Priority
-    description: str = Field(..., min_length=1)
-    operational_risk: OperationalRisk
-    requires_approval: Literal[True] = True
-
-    _requires_approval_strict = field_validator("requires_approval", mode="before")(
-        _validate_requires_approval_before
-    )
+    requires_approval: Literal[True]                   # always True in MVP; False = validation failure
+    operational_risk: OperationalRisk                  # -> response_actions.operational_risk
+    reason: Text
 
 
-class ResponseAdvisorOutput(_StrictAgentModel):
-    """Structured output of the Response Advisor agent."""
-
-    agent: Literal["response_advisor"] = "response_advisor"
-    recommended_actions: list[RecommendedAction] = Field(..., min_length=1)
-    do_not_execute: list[str] = Field(..., min_length=1)
+class ResponseAdvisorOutput(Strict):
+    agent: Literal["response_advisor"]
+    recommended_actions: list[RecommendedAction]
+    do_not_execute: list[str]
 
 
-__all__ = [
-    "ActionType",
-    "Certainty",
-    "CorrelationGroup",
-    "CorrelationOutput",
-    "EventCategory",
-    "EventClassification",
-    "IncidentAnalystOutput",
-    "LogAnalystOutput",
-    "MITRE_TECHNIQUE_ID_PATTERN",
-    "OperationalRisk",
-    "Priority",
-    "RecommendedAction",
-    "Relationship",
-    "ResponseAdvisorOutput",
-    "Severity",
-    "Technique",
-    "ThreatHunterOutput",
-    "is_valid_mitre_technique_id",
-]
+# ---------------------------------------------------------------- referential check (anti-hallucination)
+class UnknownReferenceError(ValueError):
+    pass
+
+
+_EVIDENCE_KEYS = {"evidence_ids", "supporting_evidence"}
+_EVENT_KEYS = {"event_id", "event_ids", "timeline_event_ids"}
+
+
+def _walk(obj: Any, evidence: set[str], events: set[str]) -> None:
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            target = evidence if key in _EVIDENCE_KEYS else events if key in _EVENT_KEYS else None
+            if target is not None:
+                target.update([value] if isinstance(value, str) else [v for v in value if isinstance(v, str)])
+            _walk(value, evidence, events)
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk(item, evidence, events)
+
+
+def validate_references(output: BaseModel, known_event_ids: set[str], known_evidence_ids: set[str]) -> None:
+    """Reject any output citing an event/evidence id that the Backend did not give the agent."""
+    used_evidence: set[str] = set()
+    used_events: set[str] = set()
+    _walk(output.model_dump(mode="json"), used_evidence, used_events)
+    bad_evidence = used_evidence - known_evidence_ids
+    bad_events = used_events - known_event_ids
+    if bad_evidence or bad_events:
+        raise UnknownReferenceError(f"unknown evidence={sorted(bad_evidence)} events={sorted(bad_events)}")
+
+
+AGENT_OUTPUT_MODELS: dict[str, type[Strict]] = {
+    "log_analyst": LogAnalystOutput,
+    "correlation_agent": CorrelationOutput,
+    "threat_hunter": ThreatHunterOutput,
+    "incident_analyst": IncidentAnalystOutput,
+    "response_advisor": ResponseAdvisorOutput,
+}

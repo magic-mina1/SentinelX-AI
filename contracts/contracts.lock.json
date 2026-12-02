@@ -1,0 +1,25 @@
+{
+  "version": "1.1.0",
+  "description": "Approved contracts. Do not edit by hand: use scripts/contracts_lock.py update.",
+  "frozen": {
+    "ai/schemas/outputs.py": "2f25fd1b0417cac68cbf910d7836a6bfe12e51f3affefab3bdd3d4ffb31004f3"
+  },
+  "pending": [
+    {
+      "path": "contracts/event.schema.json",
+      "reason": "waiting for backend fixes (rule_level max 15, extra fields policy)"
+    },
+    {
+      "path": "contracts/incident.schema.json",
+      "reason": "closed_at JSON fix + additionalProperties:false"
+    },
+    {
+      "path": "contracts/investigation.schema.json",
+      "reason": "additionalProperties:false"
+    },
+    {
+      "path": "contracts/response.schema.json",
+      "reason": "action_type/operational_risk enums"
+    }
+  ]
+}

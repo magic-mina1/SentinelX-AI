@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Check frozen contracts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            python scripts/contracts_lock.py check --base "origin/$BASE_REF"
+          else
+            python scripts/contracts_lock.py check
+          fi
+
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            apps/api/requirements.txt
+            ai/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/api/requirements.txt -r ai/requirements.txt "ruff>=0.6,<1"
+      - name: Lint (syntax errors and undefined names only)
+        run: ruff check --select E9,F63,F7,F82 apps/api ai scripts
+      - name: Backend tests
+        working-directory: apps/api
+        run: python -m pytest -q
+
+  ai:
+    name: ai
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: mock
+      LLM_API_KEY: ci-mock-key-not-real
+      APP_ENV: test
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ai/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r ai/requirements.txt
+      - name: Agent contract and graph tests
+        run: python -m pytest ai/tests -v
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Frontend checks
+        run: |
+          if [ ! -f "apps/web/package.json" ]; then
+            echo "apps/web not scaffolded yet; skipping."
+            exit 0
+          fi
+          cd apps/web
+          if [ -f "pnpm-lock.yaml" ]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+            pnpm run lint --if-present
+            pnpm test --if-present -- --run
+            pnpm run build
+          elif [ -f "package-lock.json" ]; then
+            npm ci
+            npm run lint --if-present
+            npm test --if-present -- --run
+            npm run build
+          else
+            echo "No lockfile found in apps/web (commit package-lock.json or pnpm-lock.yaml)."
+            exit 1
+          fi
+
+  validation:
+    name: validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Repo hygiene, JSON/YAML validity, secret patterns
+        run: |
+          pip install pyyaml
+          python scripts/validate_repo.py
+      - name: Validate Docker configuration (if present)
+        run: |
+          if [ -f "infra/docker-compose.yml" ]; then
+            docker compose -f infra/docker-compose.yml config > /dev/null
+            echo "docker-compose.yml is valid."
+          else
+            echo "infra/docker-compose.yml not present yet."
+          fi

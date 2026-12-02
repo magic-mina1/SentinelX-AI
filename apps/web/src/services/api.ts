@@ -1,0 +1,124 @@
+import type {
+  AutomationRun,
+  DashboardSummary,
+  Incident,
+  IncidentDetail,
+  InvestigationDetail,
+  LoginResponse,
+  ResponseAction,
+  SecurityEvent,
+  TimelineEntry,
+  UserProfile,
+} from "../types/api";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+const TOKEN_KEY = "sentinelx_jwt";
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null): void {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    const msg = errBody?.error?.message || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    apiFetch<LoginResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => apiFetch<UserProfile>("/auth/me"),
+  dashboardSummary: () => apiFetch<DashboardSummary>("/dashboard/summary"),
+  listEvents: (params = "") =>
+    apiFetch<{ items: SecurityEvent[]; total: number }>(`/events${params}`),
+  listIncidents: () =>
+    apiFetch<{ items: Incident[]; total: number }>("/incidents?limit=50"),
+  getIncident: (id: string) => apiFetch<IncidentDetail>(`/incidents/${id}`),
+  triggerInvestigation: (incidentId: string) =>
+    apiFetch<{ investigation_id: string; status: string; stream_url: string }>(
+      `/incidents/${incidentId}/investigate`,
+      { method: "POST", body: JSON.stringify({ force_rerun: false }) }
+    ),
+  getInvestigation: (id: string) =>
+    apiFetch<InvestigationDetail>(`/investigations/${id}`),
+  getTimeline: (incidentId: string) =>
+    apiFetch<{ incident_id: string; items: TimelineEntry[] }>(
+      `/incidents/${incidentId}/timeline`
+    ),
+  submitApproval: (
+    incidentId: string,
+    actionId: string,
+    decision: "approved" | "rejected",
+    comment: string
+  ) =>
+    apiFetch<ResponseAction>(`/incidents/${incidentId}/approvals`, {
+      method: "POST",
+      body: JSON.stringify({ action_id: actionId, decision, comment }),
+    }),
+  closeIncident: (incidentId: string, resolutionNote: string) =>
+    apiFetch<Incident>(`/incidents/${incidentId}/close`, {
+      method: "POST",
+      body: JSON.stringify({ resolution_note: resolutionNote }),
+    }),
+  listAutomationRuns: () =>
+    apiFetch<{ items: AutomationRun[]; total: number }>("/automation/runs?limit=50"),
+};
+
+export async function streamInvestigationEvents(
+  investigationId: string,
+  onEvent: (eventName: string, data: Record<string, unknown>) => void
+): Promise<void> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/investigations/${investigationId}/stream`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok || !res.body) {
+    throw new Error(`Failed to open SSE stream (${res.status})`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const chunks = buffer.split("\n\n");
+    buffer = chunks.pop() || "";
+
+    for (const chunk of chunks) {
+      let eventName = "message";
+      let dataStr = "";
+      for (const line of chunk.split("\n")) {
+        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+        if (line.startsWith("data:")) dataStr = line.slice(5).trim();
+      }
+      if (dataStr) {
+        onEvent(eventName, JSON.parse(dataStr) as Record<string, unknown>);
+      }
+    }
+  }
+}
