@@ -1,0 +1,9 @@
+# Only files listed here need an owner's approval. Everything else merges automatically
+# Add every owner of a protected path on the same line.
+
+/ai/schemas/                 @magic-mina1 @abdullahlhmr
+/contracts/                  @magic-mina1 @abdullahlhmr
+/scripts/contracts_lock.py   @magic-mina1
+/database/                   @magic-mina1 @abdullahlhmr
+/apps/api/alembic/           @magic-mina1 @abdullahlhmr
+/.github/                    @magic-mina1

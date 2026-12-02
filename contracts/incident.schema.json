@@ -14,6 +14,6 @@
     "confidence_score": { "type": "number", "minimum": 0, "maximum": 1 },
     "first_seen_at": { "type": "string", "format": "date-time" },
     "last_seen_at": { "type": "string", "format": "date-time" },
-    "closed_at": { "type": ["string", "format": "date-time", "null"] }
+    "closed_at": { "type": ["string", "null"], "format": "date-time" }
   }
 }
