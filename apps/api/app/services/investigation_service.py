@@ -9,7 +9,7 @@ from time import monotonic
 from uuid import UUID
 
 from anyio import CancelScope
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
@@ -459,6 +459,35 @@ class InvestigationService:
             attack_techniques=techs,
             response_actions=actions,
         )
+    async def _resume_graph_after_decision(self, action, comment, actor_id) -> None:
+        factory = get_settings().investigation_agent_registry
+        if not factory or action.investigation_id is None:
+            return
+
+        async def count(status: str) -> int:
+            return await self.session.scalar(
+                select(func.count()).select_from(ResponseAction).where(
+                    ResponseAction.investigation_id == action.investigation_id,
+                    ResponseAction.approval_status == status,
+                )
+            )
+
+        if await count("pending"):
+            return  # still waiting for other actions
+        decision = "approved" if await count("approved") else "rejected"
+        try:
+            from app.integrations.investigation_graph import load_registry, resume_graph
+
+            result = await resume_graph(
+                load_registry(factory), action.investigation_id, decision, str(actor_id), comment
+            )
+            inv = await self.inv_repo.get_investigation(action.investigation_id)
+            if result is not None and inv and inv.status == "partial":
+                inv.status = "completed"
+                inv.completed_at = _utcnow()
+                await self.session.commit()
+        except Exception:
+            logger.error("LangGraph resume failed for investigation %s", action.investigation_id)
 
     async def submit_approval(
         self,
@@ -487,7 +516,7 @@ class InvestigationService:
             details={"incident_id": str(incident_id), "comment": req.comment},
         )
         await self.session.commit()
-
+        await self._resume_graph_after_decision(action, req.comment, actor_id)
         if req.decision == "approved":
             await self.automation.trigger(
                 AutomationTriggerRequest(

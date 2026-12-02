@@ -1,7 +1,10 @@
 """Translate persisted telemetry and LangGraph progress at the API boundary."""
 
-from datetime import timezone
+from datetime import datetime, timezone
 from importlib import import_module
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
 
 from ai.graph import build_investigation_graph
 from ai.interfaces import AgentRegistry
@@ -20,6 +23,8 @@ AGENT_OUTPUTS = {
     "incident_analyst": "incident_analysis",
     "response_advisor": "response_recommendations",
 }
+
+_CHECKPOINTER = MemorySaver()  # same instance for run and resume
 
 
 def load_registry(factory_path: str) -> AgentRegistry:
@@ -72,7 +77,26 @@ async def stream_graph(
         original_events=context,
         evidence_references=references,
     )
-    graph = build_investigation_graph(registry, config=NodeExecutionConfig.from_env())
+    graph = build_investigation_graph(
+        registry, checkpointer=_CHECKPOINTER, config=NodeExecutionConfig.from_env()
+    )
     config = {"configurable": {"thread_id": f"inv-{investigation.id}"}}
     async for mode, payload in graph.astream(initial, config, stream_mode=["tasks", "updates", "values"]):
         yield mode, payload
+
+
+async def resume_graph(registry, investigation_id, decision, approved_by, reason=None):
+    graph = build_investigation_graph(
+        registry, checkpointer=_CHECKPOINTER, config=NodeExecutionConfig.from_env()
+    )
+    config = {"configurable": {"thread_id": f"inv-{investigation_id}"}}
+    snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.next:
+        return None  # no run is waiting for a decision
+    payload = {
+        "decision": decision,
+        "approved_by": approved_by,
+        "approved_at": datetime.now(timezone.utc).isoformat(),
+        "rejection_reason": reason,
+    }
+    return await graph.ainvoke(Command(resume=payload), config)
