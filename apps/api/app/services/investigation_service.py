@@ -2,7 +2,6 @@
 
 from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
-from decimal import Decimal
 import json
 from uuid import UUID
 
@@ -11,8 +10,6 @@ from sqlalchemy.exc import IntegrityError
 from app.core.errors import AppError
 from app.integrations.n8n_client import N8nClient
 from app.models.investigations import (
-    AgentRun,
-    AttackTechnique,
     AutomationRun,
     Evidence,
     Investigation,
@@ -32,15 +29,6 @@ from app.schemas.investigations import (
     ResponseActionOut,
     TimelineEntry,
 )
-
-AGENT_SEQUENCE = [
-    ("log_analyst", 1),
-    ("correlation_agent", 2),
-    ("threat_hunter", 3),
-    ("incident_analyst", 4),
-    ("response_advisor", 5),
-]
-
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -209,6 +197,9 @@ class InvestigationService:
         inv.started_at = _utcnow()
         await self.session.flush()
 
+        yield self._sse(
+            "investigation_started", {"investigation_id": str(inv.id), "mode": "baseline"}
+        )
         events = await self.event_repo.get_incident_events(inv.incident_id)
         evidence_records: list[Evidence] = []
         for ev in events:
@@ -227,36 +218,7 @@ class InvestigationService:
             evidence_records.append(rec)
         await self.session.flush()
 
-        for agent_name, step_order in AGENT_SEQUENCE:
-            yield self._sse("agent_started", {"agent_name": agent_name, "step_order": step_order})
-            run = AgentRun(
-                investigation_id=inv.id,
-                agent_name=agent_name,
-                step_order=step_order,
-                status="completed",
-                input_summary={"event_count": len(events)},
-                output_payload={"evidence_ids": [str(r.id) for r in evidence_records]},
-                duration_ms=10,
-                completed_at=_utcnow(),
-            )
-            self.session.add(run)
-            await self.session.flush()
-            yield self._sse("agent_completed", {"agent_name": agent_name, "step_order": step_order})
-
         if evidence_records:
-            categories = {ev.event_category for ev in events}
-            if "authentication_failure" in categories or "authentication_success" in categories:
-                tech = AttackTechnique(
-                    investigation_id=inv.id,
-                    tactic="Credential Access",
-                    technique_id="T1110",
-                    technique_name="Brute Force",
-                    confidence=Decimal("0.850"),
-                    evidence_ids=[str(r.id) for r in evidence_records],
-                    rationale="Correlated authentication events observed in incident timeline.",
-                )
-                self.session.add(tech)
-
             action = ResponseAction(
                 incident_id=inv.incident_id,
                 investigation_id=inv.id,
@@ -269,9 +231,12 @@ class InvestigationService:
             self.session.add(action)
 
         inv.status = "completed"
-        inv.evidence_sufficient = len(evidence_records) > 0
+        inv.evidence_sufficient = False
+        inv.limitations = [
+            "Baseline review collected telemetry. The LangGraph agents have not assessed evidence sufficiency."
+        ]
         inv.executive_summary = (
-            f"Automated baseline investigation completed across {len(events)} correlated event(s)."
+            f"Baseline evidence collection completed across {len(events)} correlated event(s)."
         )
         inv.completed_at = _utcnow()
 

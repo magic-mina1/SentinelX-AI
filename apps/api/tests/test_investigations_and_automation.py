@@ -52,8 +52,8 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     # 4. Stream SSE checkpoints
     sse_res = await client.get(stream_url, headers=analyst_headers)
     assert sse_res.status_code == 200
-    assert "event: agent_started" in sse_res.text
-    assert "event: agent_completed" in sse_res.text
+    assert "event: investigation_started" in sse_res.text
+    assert "event: agent_completed" not in sse_res.text
     assert "event: investigation_completed" in sse_res.text
 
     # 5. Fetch investigation detail
@@ -63,10 +63,11 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     assert detail_res.status_code == 200
     detail = detail_res.json()
     assert detail["status"] == "completed"
-    assert detail["evidence_sufficient"] is True
-    assert len(detail["agent_runs"]) == 5
+    assert detail["evidence_sufficient"] is False
+    assert detail["limitations"]
+    assert detail["agent_runs"] == []
     assert len(detail["evidence"]) == 1
-    assert len(detail["attack_techniques"]) == 1
+    assert detail["attack_techniques"] == []
     assert len(detail["response_actions"]) == 1
     action_id = detail["response_actions"][0]["id"]
 
@@ -77,7 +78,7 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
 
     tl_res = await client.get(f"/api/v1/incidents/{incident_id}/timeline", headers=viewer_headers)
     assert tl_res.status_code == 200
-    assert len(tl_res.json()["items"]) >= 6  # 1 event + 5 agent runs
+    assert any(item["entry_type"] == "event" for item in tl_res.json()["items"])
 
     reopened = await client.get(f"/api/v1/incidents/{incident_id}", headers=viewer_headers)
     assert reopened.status_code == 200
@@ -135,6 +136,7 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     )
     assert close_res.status_code == 200
     assert close_res.json()["status"] == "closed"
+    assert close_res.json()["closed_at"].endswith("Z")
 
     # 10. Dashboard summary
     dash_res = await client.get("/api/v1/dashboard/summary", headers=viewer_headers)
@@ -142,4 +144,4 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     dash = dash_res.json()
     assert dash["open_incidents"] == 0
     assert dash["events_24h"] >= 1
-    assert len(dash["mitre_top_tactics"]) >= 1
+    assert dash["mitre_top_tactics"] == []

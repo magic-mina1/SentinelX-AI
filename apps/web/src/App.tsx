@@ -144,7 +144,7 @@ export default function App() {
 
   async function runInvestigation(incidentId: string) {
     setError(null);
-    setSseLog(["Queuing multi-agent investigation..."]);
+    setSseLog(["Queuing evidence review..."]);
     try {
       const triggered = await api.triggerInvestigation(incidentId);
       await streamInvestigationEvents(triggered.investigation_id, (evt, data) => {
@@ -377,7 +377,7 @@ export default function App() {
                   {user.role !== "viewer" && (
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                       <button className="btn" onClick={() => runInvestigation(selectedIncident.id)}>
-                        Run AI Investigation
+                        Collect Investigation Evidence
                       </button>
                       {selectedIncident.status !== "closed" && (
                         <form onSubmit={handleCloseIncident} style={{ display: "flex", gap: 8 }}>
@@ -397,7 +397,7 @@ export default function App() {
 
                 {sseLog.length > 0 && (
                   <div className="card">
-                    <h4>Live Agent Stream (SSE)</h4>
+                    <h4>Investigation Progress</h4>
                     <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12 }}>
                       {sseLog.join("\n")}
                     </pre>
@@ -408,8 +408,11 @@ export default function App() {
                   <div className="card">
                     {investigation && (
                       <>
-                        <h4>Agent Status</h4>
+                        <h4>Investigation Summary</h4>
                         <p>{investigation.executive_summary || investigation.status}</p>
+                        {investigation.limitations.map((limitation) => (
+                          <p key={limitation} className="muted">{limitation}</p>
+                        ))}
                         <ul>
                           {investigation.agent_runs.map((run) => (
                             <li key={run.id}>{run.agent_name} · {run.status}</li>
