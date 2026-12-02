@@ -11,7 +11,7 @@ import type {
   UserProfile,
 } from "./types/api";
 
-type Tab = "overview" | "events" | "incidents" | "room" | "automation";
+type Tab = "overview" | "events" | "incidents" | "room" | "response" | "automation";
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -23,6 +23,8 @@ export default function App() {
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
+  const [filterIp, setFilterIp] = useState("");
+  const [filterSeverity, setFilterSeverity] = useState("");
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [runs, setRuns] = useState<AutomationRun[]>([]);
 
@@ -30,6 +32,7 @@ export default function App() {
   const [investigation, setInvestigation] = useState<InvestigationDetail | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [sseLog, setSseLog] = useState<string[]>([]);
+  const [resolutionNote, setResolutionNote] = useState("");
 
   useEffect(() => {
     if (getToken()) {
@@ -51,9 +54,12 @@ export default function App() {
       if (currentTab === "overview") {
         setSummary(await api.dashboardSummary());
       } else if (currentTab === "events") {
-        const res = await api.listEvents("?limit=50");
+        const qs = new URLSearchParams({ limit: "50" });
+        if (filterIp.trim()) qs.set("src_ip", filterIp.trim());
+        if (filterSeverity.trim()) qs.set("severity", filterSeverity.trim());
+        const res = await api.listEvents(`?${qs.toString()}`);
         setEvents(res.items);
-      } else if (currentTab === "incidents") {
+      } else if (currentTab === "incidents" || currentTab === "response") {
         const res = await api.listIncidents();
         setIncidents(res.items);
       } else if (currentTab === "automation") {
@@ -62,6 +68,20 @@ export default function App() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load data");
+    }
+  }
+
+  async function handleCloseIncident(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedIncident || !resolutionNote.trim()) return;
+    setError(null);
+    try {
+      await api.closeIncident(selectedIncident.id, resolutionNote.trim());
+      setResolutionNote("");
+      setSelectedIncident(await api.getIncident(selectedIncident.id));
+      setTimeline((await api.getTimeline(selectedIncident.id)).items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to close incident");
     }
   }
 
@@ -150,7 +170,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">SentinelX AI</div>
         <nav className="nav-tabs">
-          {(["overview", "events", "incidents", "room", "automation"] as Tab[]).map((t) => (
+          {(["overview", "events", "incidents", "room", "response", "automation"] as Tab[]).map((t) => (
             <button
               key={t}
               className={`nav-btn ${tab === t ? "active" : ""}`}
@@ -160,6 +180,7 @@ export default function App() {
               {t === "events" && "Live Events"}
               {t === "incidents" && "Incident Center"}
               {t === "room" && "Investigation Room"}
+              {t === "response" && "Response Center"}
               {t === "automation" && "Automation Center"}
             </button>
           ))}
@@ -214,7 +235,34 @@ export default function App() {
 
         {tab === "events" && (
           <div className="card">
-            <h3>Live Normalized Security Events</h3>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>Live Normalized Security Events</h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  loadTabData("events");
+                }}
+                style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+              >
+                <input
+                  value={filterIp}
+                  onChange={(e) => setFilterIp(e.target.value)}
+                  placeholder="Filter Source IP"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  max={16}
+                  value={filterSeverity}
+                  onChange={(e) => setFilterSeverity(e.target.value)}
+                  placeholder="Min Rule Level (0-16)"
+                  style={{ width: 170 }}
+                />
+                <button className="btn" type="submit">
+                  Apply
+                </button>
+              </form>
+            </div>
             <table>
               <thead>
                 <tr>
@@ -293,9 +341,23 @@ export default function App() {
                     </div>
                   </div>
                   {user.role !== "viewer" && (
-                    <button className="btn" onClick={() => runInvestigation(selectedIncident.id)}>
-                      Run AI Investigation
-                    </button>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                      <button className="btn" onClick={() => runInvestigation(selectedIncident.id)}>
+                        Run AI Investigation
+                      </button>
+                      {selectedIncident.status !== "closed" && (
+                        <form onSubmit={handleCloseIncident} style={{ display: "flex", gap: 8 }}>
+                          <input
+                            value={resolutionNote}
+                            onChange={(e) => setResolutionNote(e.target.value)}
+                            placeholder="Resolution note to close..."
+                          />
+                          <button className="btn btn-ghost" type="submit">
+                            Close Incident
+                          </button>
+                        </form>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -367,6 +429,42 @@ export default function App() {
                 </div>
               </>
             )}
+          </div>
+        )}
+
+        {tab === "response" && (
+          <div className="card">
+            <h3>Response Center — Pending Human Approvals</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Incident</th>
+                  <th>Severity</th>
+                  <th>Risk Score</th>
+                  <th>Status</th>
+                  <th>Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {incidents
+                  .filter((inc) => inc.status === "pending_approval")
+                  .map((inc) => (
+                    <tr key={inc.id}>
+                      <td>{inc.title}</td>
+                      <td>
+                        <span className={`badge sev-${inc.severity}`}>{inc.severity}</span>
+                      </td>
+                      <td>{inc.risk_score}</td>
+                      <td>{inc.status}</td>
+                      <td>
+                        <button className="btn btn-ok" onClick={() => openInvestigationRoom(inc.id)}>
+                          Review &amp; Approve
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
           </div>
         )}
 
