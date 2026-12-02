@@ -28,10 +28,12 @@ class NormalizedEventData:
     occurred_at: datetime
 
 
-def _first_non_empty(*values: Any) -> str | None:
+def _first_non_empty(*values: Any, max_length: int = 255) -> str | None:
     for val in values:
-        if isinstance(val, str) and val.strip():
-            return val.strip()
+        if isinstance(val, str):
+            stripped = val.strip()
+            if 0 < len(stripped) <= max_length:
+                return stripped
     return None
 
 
@@ -74,11 +76,11 @@ def normalize_wazuh_alert(payload: WazuhAlertIngestRequest) -> NormalizedEventDa
     data = payload.data or {}
     agent_id = _first_non_empty(payload.agent.id if payload.agent else None)
     agent_name = _first_non_empty(payload.agent.name if payload.agent else None)
-    src_ip = _first_non_empty(data.get("srcip"), data.get("src_ip"))
+    src_ip = _first_non_empty(data.get("srcip"), data.get("src_ip"), max_length=64)
     dst_ip = _first_non_empty(
         data.get("dstip"),
         data.get("dst_ip"),
-        payload.agent.ip if payload.agent else None,
+        max_length=64,
     )
     username = _first_non_empty(data.get("srcuser"), data.get("dstuser"), data.get("user"), data.get("username"))
 

@@ -73,6 +73,10 @@ async def test_wazuh_ingest_deduplication_and_correlation(client: AsyncClient) -
     incident_id = body1["incident_id"]
     assert incident_id is not None
 
+    wrong_source = {**_ssh_failed_alert("invalid-source", "2026-12-01T09:15:22Z"), "source": "other"}
+    invalid = await client.post("/api/v1/integrations/wazuh/alerts", json=wrong_source, headers=headers)
+    assert invalid.status_code == 422
+
     # 2. Duplicate retry -> 200 OK, deduplicated: true
     res_dup = await client.post(
         "/api/v1/integrations/wazuh/alerts",
@@ -97,6 +101,14 @@ async def test_wazuh_ingest_deduplication_and_correlation(client: AsyncClient) -
     inc_res = await client.get(f"/api/v1/incidents/{incident_id}", headers=analyst_headers)
     assert inc_res.status_code == 200
     inc_data = inc_res.json()
+    event_res = await client.get(f"/api/v1/events/{body1['event_id']}", headers=analyst_headers)
+    assert event_res.status_code == 200
+    event = event_res.json()
+    assert event["normalized_payload"]["raw_payload"] == event["raw_payload"]
+    assert event["normalized_payload"]["event_category"] == "authentication_failure"
+    assert event["occurred_at"].endswith("Z")
+    assert event["dst_ip"] is None
+    assert inc_data["closed_at"] is None
     assert inc_data["event_count"] == 2
     assert inc_data["risk_score"] >= 59
     assert inc_data["severity"] in {"medium", "high", "critical"}

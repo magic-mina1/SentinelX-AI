@@ -1,11 +1,18 @@
 """Services for investigations, SSE streaming, approvals, closing, automation, and dashboard."""
 
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from datetime import datetime, timezone
-from decimal import Decimal
 import json
+import logging
+from time import monotonic
 from uuid import UUID
 
+from anyio import CancelScope
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.integrations.n8n_client import N8nClient
 from app.models.investigations import (
@@ -31,13 +38,7 @@ from app.schemas.investigations import (
     TimelineEntry,
 )
 
-AGENT_SEQUENCE = [
-    ("log_analyst", 1),
-    ("correlation_agent", 2),
-    ("threat_hunter", 3),
-    ("incident_analyst", 4),
-    ("response_advisor", 5),
-]
+logger = logging.getLogger(__name__)
 
 
 def _utcnow() -> datetime:
@@ -55,34 +56,94 @@ class AutomationService:
         self.inv_repo = inv_repo
         self.n8n = N8nClient()
 
+    @staticmethod
+    def _validate_existing_run(run: AutomationRun, req: AutomationTriggerRequest) -> None:
+        if (
+            run.incident_id != req.incident_id
+            or run.workflow_name != req.workflow_name
+            or run.response_action_id != req.response_action_id
+        ):
+            raise AppError(
+                status_code=409,
+                code="IDEMPOTENCY_CONFLICT",
+                message="The key belongs to another workflow request",
+            )
+
     async def trigger(self, req: AutomationTriggerRequest) -> AutomationTriggerResponse:
-        existing = await self.inv_repo.get_automation_by_idempotency_key(req.idempotency_key)
+        incident = await EventRepository(self.inv_repo.session).get_incident_by_id(req.incident_id)
+        if incident is None:
+            raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
+
+        key = req.idempotency_key
+        if req.workflow_name == "workflow_b_approval":
+            action = (
+                await self.inv_repo.get_response_action(req.response_action_id, req.incident_id)
+                if req.response_action_id else None
+            )
+            if action is None or action.approval_status != "approved":
+                raise AppError(status_code=409, code="APPROVAL_REQUIRED", message="An approved response action is required")
+            key = f"approval-{action.id}"
+        elif req.response_action_id is not None:
+            raise AppError(status_code=422, code="INVALID_ACTION", message="Only the approval workflow accepts a response action")
+        elif req.workflow_name == "workflow_c_lifecycle":
+            if incident.status != "closed":
+                raise AppError(status_code=409, code="INCIDENT_OPEN", message="The incident must be closed")
+            key = f"close-{incident.id}"
+
+        existing = await self.inv_repo.get_automation_by_idempotency_key(key)
         if existing is not None:
+            self._validate_existing_run(existing, req)
             return AutomationTriggerResponse(
                 automation_run_id=existing.id,
                 status=existing.status,
             )
 
+        event_name = {
+            "workflow_a_triage": "incident.created",
+            "workflow_b_approval": "response_action.approved",
+            "workflow_c_lifecycle": "incident.closed",
+        }[req.workflow_name]
         payload = {
+            "event": event_name,
             "incident_id": str(req.incident_id),
+            "title": incident.title,
+            "severity": incident.severity,
+            "risk_score": incident.risk_score,
+            "status": incident.status,
             "workflow_name": req.workflow_name,
             "response_action_id": str(req.response_action_id) if req.response_action_id else None,
-            "idempotency_key": req.idempotency_key,
+            "idempotency_key": key,
         }
-        status_str, resp_payload = await self.n8n.trigger_workflow(req.workflow_name, payload)
 
         run = AutomationRun(
             incident_id=req.incident_id,
             response_action_id=req.response_action_id,
             workflow_name=req.workflow_name,
-            idempotency_key=req.idempotency_key,
-            status=status_str,
+            idempotency_key=key,
+            status="triggered",
             request_payload=payload,
-            response_payload=resp_payload,
-            completed_at=_utcnow() if status_str in {"succeeded", "failed"} else None,
+            response_payload={},
         )
-        self.inv_repo.session.add(run)
-        await self.inv_repo.session.commit()
+        session = self.inv_repo.session
+        try:
+            async with session.begin_nested():
+                session.add(run)
+                await session.flush()
+        except IntegrityError:
+            # A concurrent request may have reserved the same key.
+            existing = await self.inv_repo.get_automation_by_idempotency_key(key)
+            if existing is None:
+                raise
+            self._validate_existing_run(existing, req)
+            return AutomationTriggerResponse(automation_run_id=existing.id, status=existing.status)
+
+        run.status, run.response_payload = await self.n8n.trigger_workflow(req.workflow_name, payload)
+        execution_id = run.response_payload.get("execution_id")
+        if isinstance(execution_id, (str, int)) and len(str(execution_id)) <= 255:
+            run.external_reference = str(execution_id)
+        if run.status in {"succeeded", "failed"}:
+            run.completed_at = _utcnow()
+        await session.commit()
         return AutomationTriggerResponse(automation_run_id=run.id, status=run.status)
 
 
@@ -102,6 +163,8 @@ class InvestigationService:
         if incident is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
 
+        if incident.status == "closed":
+            raise AppError(status_code=409, code="INCIDENT_CLOSED", message="The incident is closed")
         if not force_rerun:
             latest = await self.inv_repo.get_latest_investigation_for_incident(incident_id)
             if latest and latest.status in {"queued", "running"}:
@@ -129,24 +192,63 @@ class InvestigationService:
         )
 
     async def stream_investigation(
-        self, investigation_id: UUID
+        self, investigation_id: UUID, *, can_start: bool = True
     ) -> AsyncGenerator[str, None]:
         """Execute/stream investigation checkpoints as Server-Sent Events."""
         inv = await self.inv_repo.get_investigation(investigation_id)
         if inv is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Investigation not found")
 
-        if inv.status == "completed":
-            runs = await self.inv_repo.list_agent_runs(inv.id)
-            for run in runs:
-                yield self._sse("agent_completed", {"agent_name": run.agent_name, "step_order": run.step_order})
-            yield self._sse("investigation_completed", {"investigation_id": str(inv.id), "status": "completed"})
+        if inv.status != "queued" or not can_start:
+            for run in await self.inv_repo.list_agent_runs(inv.id):
+                event = {"running": "agent_started", "failed": "agent_failed"}.get(run.status, "agent_completed")
+                yield self._sse(event, {"agent_name": run.agent_name, "step_order": run.step_order})
+            event = {
+                "failed": "investigation_failed",
+                "completed": "investigation_completed",
+            }.get(inv.status, "investigation_status")
+            yield self._sse(event, {"investigation_id": str(inv.id), "status": inv.status})
             return
 
-        inv.status = "running"
-        inv.started_at = _utcnow()
-        await self.session.flush()
+        claimed = await self.session.execute(
+            update(Investigation)
+            .where(Investigation.id == inv.id, Investigation.status == "queued")
+            .values(status="running", started_at=_utcnow())
+        )
+        if not claimed.rowcount:
+            yield self._sse("investigation_status", {"investigation_id": str(inv.id), "status": "running"})
+            return
+        try:
+            await self.session.commit()
+            async with aclosing(self._execute_investigation(inv)) as progress:
+                async for message in progress:
+                    yield message
+        finally:
+            with CancelScope(shield=True):
+                await self.session.rollback()
+                stopped = await self.session.execute(
+                    update(Investigation)
+                    .where(Investigation.id == investigation_id, Investigation.status == "running")
+                    .values(
+                        status="failed",
+                        completed_at=_utcnow(),
+                        limitations=["Investigation stopped before saving a result."],
+                    )
+                )
+                if stopped.rowcount:
+                    await self.session.execute(
+                        update(AgentRun)
+                        .where(AgentRun.investigation_id == investigation_id, AgentRun.status == "running")
+                        .values(status="failed", completed_at=_utcnow(), error_message="Investigation stopped")
+                    )
+                await self.session.commit()
 
+    async def _execute_investigation(self, inv: Investigation) -> AsyncGenerator[str, None]:
+        factory = get_settings().investigation_agent_registry
+        yield self._sse(
+            "investigation_started",
+            {"investigation_id": str(inv.id), "mode": "langgraph" if factory else "baseline"},
+        )
         events = await self.event_repo.get_incident_events(inv.incident_id)
         evidence_records: list[Evidence] = []
         for ev in events:
@@ -165,36 +267,14 @@ class InvestigationService:
             evidence_records.append(rec)
         await self.session.flush()
 
-        for agent_name, step_order in AGENT_SEQUENCE:
-            yield self._sse("agent_started", {"agent_name": agent_name, "step_order": step_order})
-            run = AgentRun(
-                investigation_id=inv.id,
-                agent_name=agent_name,
-                step_order=step_order,
-                status="completed",
-                input_summary={"event_count": len(events)},
-                output_payload={"evidence_ids": [str(r.id) for r in evidence_records]},
-                duration_ms=10,
-                completed_at=_utcnow(),
-            )
-            self.session.add(run)
-            await self.session.flush()
-            yield self._sse("agent_completed", {"agent_name": agent_name, "step_order": step_order})
+        if factory:
+            await self.session.commit()
+            async with aclosing(self._stream_langgraph(inv, events, evidence_records, factory)) as progress:
+                async for message in progress:
+                    yield message
+            return
 
         if evidence_records:
-            categories = {ev.event_category for ev in events}
-            if "authentication_failure" in categories or "authentication_success" in categories:
-                tech = AttackTechnique(
-                    investigation_id=inv.id,
-                    tactic="Credential Access",
-                    technique_id="T1110",
-                    technique_name="Brute Force",
-                    confidence=Decimal("0.850"),
-                    evidence_ids=[str(r.id) for r in evidence_records],
-                    rationale="Correlated authentication events observed in incident timeline.",
-                )
-                self.session.add(tech)
-
             action = ResponseAction(
                 incident_id=inv.incident_id,
                 investigation_id=inv.id,
@@ -207,9 +287,12 @@ class InvestigationService:
             self.session.add(action)
 
         inv.status = "completed"
-        inv.evidence_sufficient = len(evidence_records) > 0
+        inv.evidence_sufficient = False
+        inv.limitations = [
+            "Baseline review collected telemetry. The LangGraph agents have not assessed evidence sufficiency."
+        ]
         inv.executive_summary = (
-            f"Automated baseline investigation completed across {len(events)} correlated event(s)."
+            f"Baseline evidence collection completed across {len(events)} correlated event(s)."
         )
         inv.completed_at = _utcnow()
 
@@ -222,6 +305,127 @@ class InvestigationService:
             "investigation_completed",
             {"investigation_id": str(inv.id), "status": inv.status},
         )
+
+    async def _stream_langgraph(self, inv, events, evidence, factory: str) -> AsyncGenerator[str, None]:
+        from app.integrations.investigation_graph import AGENT_OUTPUTS, load_registry, stream_graph
+
+        investigation_id = inv.id
+        runs: dict[str, AgentRun] = {}
+        start_times: dict[str, float] = {}
+        state: dict = {}
+        interrupted = False
+        try:
+            registry = load_registry(factory)
+            async with aclosing(stream_graph(registry, inv, events, evidence)) as graph_progress:
+                async for mode, payload in graph_progress:
+                    if mode == "values":
+                        state = payload
+                        continue
+                    if mode == "tasks":
+                        name = payload.get("name")
+                        if name not in AGENT_OUTPUTS or "input" not in payload or name in runs:
+                            continue
+                        run = AgentRun(
+                            investigation_id=investigation_id,
+                            agent_name=name,
+                            step_order=list(AGENT_OUTPUTS).index(name) + 1,
+                            status="running",
+                            input_summary={"event_count": len(events), "evidence_count": len(evidence)},
+                        )
+                        runs[name] = run
+                        start_times[name] = monotonic()
+                        self.session.add(run)
+                        await self.session.commit()
+                        yield self._sse("agent_started", {"agent_name": name, "step_order": run.step_order})
+                        continue
+
+                    interrupted = interrupted or "__interrupt__" in payload
+                    for name, result in payload.items():
+                        if name not in runs:
+                            continue
+                        run = runs[name]
+                        output = result.get(AGENT_OUTPUTS[name])
+                        run.status = "completed" if output is not None else "failed"
+                        run.output_payload = output or {}
+                        if output is None:
+                            run.error_message = "Agent execution failed. See investigation limitations."
+                        run.completed_at = _utcnow()
+                        run.duration_ms = int((monotonic() - start_times[name]) * 1000)
+                        await self.session.commit()
+                        yield self._sse(f"agent_{run.status}", {"agent_name": name, "step_order": run.step_order})
+
+            pending = await self._save_graph_results(inv, state, interrupted)
+            await self.session.commit()
+        except Exception:
+            logger.error("LangGraph execution failed for investigation %s", investigation_id)
+            await self.session.rollback()
+            inv = await self.inv_repo.get_investigation(investigation_id)
+            inv.status = "failed"
+            inv.limitations = ["LangGraph could not complete the investigation."]
+            inv.completed_at = _utcnow()
+            incident = await self.event_repo.get_incident_by_id(inv.incident_id)
+            if incident and incident.status == "investigating":
+                incident.status = "open"
+            await self.session.execute(
+                update(AgentRun)
+                .where(AgentRun.investigation_id == investigation_id, AgentRun.status == "running")
+                .values(status="failed", error_message="Graph execution interrupted", completed_at=_utcnow())
+            )
+            await self.session.commit()
+            pending = False
+
+        event = "investigation_completed"
+        if pending:
+            event = "investigation_waiting_approval"
+        elif inv.status == "failed":
+            event = "investigation_failed"
+        yield self._sse(event, {"investigation_id": str(investigation_id), "status": inv.status})
+
+    async def _save_graph_results(self, inv: Investigation, state: dict, interrupted: bool) -> bool:
+        analysis = state.get("incident_analysis") or {}
+        recs = (state.get("response_recommendations") or {}).get("recommended_actions", [])
+        inv.executive_summary = analysis.get("conclusion")
+        inv.evidence_sufficient = bool(analysis.get("evidence_sufficient"))
+        inv.limitations = list(dict.fromkeys([
+            *analysis.get("limitations", []),
+            *state.get("review_reasons", []),
+            *(f"{item['stage']}: {item['error_type']}" for item in state.get("errors", [])),
+        ]))
+        failed = state.get("execution_status") == "failed"
+        inv.status = "failed" if failed else "partial" if interrupted or state.get("needs_review") else "completed"
+        inv.completed_at = None if interrupted and recs else _utcnow()
+
+        hypotheses = (state.get("attack_hypotheses") or {}).get("hypotheses", [])
+        for hypothesis in hypotheses:
+            for technique in hypothesis["techniques"]:
+                self.session.add(AttackTechnique(
+                    investigation_id=inv.id,
+                    tactic=technique["tactic"][:128],
+                    technique_id=technique["technique_id"],
+                    technique_name=technique["technique_name"][:255],
+                    confidence=technique["confidence"],
+                    evidence_ids=technique["evidence_ids"],
+                    rationale=technique["rationale"],
+                ))
+
+        # Agent output is advisory. Only the existing authenticated approval API
+        # can make a response decision and trigger the follow-up workflow.
+        pending = bool(interrupted and recs and not failed)
+        if pending:
+            for action in recs:
+                self.session.add(ResponseAction(
+                    incident_id=inv.incident_id,
+                    investigation_id=inv.id,
+                    action_type=action["action_type"],
+                    priority=action["priority"],
+                    description=action["description"],
+                    operational_risk=action["operational_risk"],
+                    approval_status="pending",
+                ))
+        incident = await self.event_repo.get_incident_by_id(inv.incident_id)
+        if incident and incident.status == "investigating":
+            incident.status = "pending_approval" if pending else "open"
+        return pending
 
     @staticmethod
     def _sse(event_name: str, data: dict) -> str:
@@ -263,9 +467,12 @@ class InvestigationService:
         *,
         actor_id: UUID,
     ) -> ResponseActionOut:
-        action = await self.inv_repo.get_response_action(req.action_id, incident_id)
+        action = await self.inv_repo.get_response_action(req.action_id, incident_id, for_update=True)
         if action is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Response action not found")
+
+        if action.approval_status != "pending":
+            raise AppError(status_code=409, code="ALREADY_DECIDED", message="The response action already has a decision")
 
         action.approval_status = req.decision
         action.approved_by = actor_id

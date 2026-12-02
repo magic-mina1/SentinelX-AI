@@ -37,6 +37,7 @@ class N8nClient:
         raw_body = json.dumps(payload, default=str).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
+            "X-SentinelX-Webhook-Key": self.secret,
             "X-N8N-Signature": self._sign_payload(raw_body),
         }
 
@@ -45,6 +46,8 @@ class N8nClient:
                 resp = await client.post(url, content=raw_body, headers=headers)
                 resp.raise_for_status()
                 data = resp.json() if resp.content else {"status_code": resp.status_code}
-                return "succeeded", data
-        except Exception as exc:
-            return "failed", {"error": str(exc)}
+                return "succeeded", data if isinstance(data, dict) else {"result": data}
+        except httpx.HTTPStatusError as exc:
+            return "failed", {"status_code": exc.response.status_code}
+        except (httpx.RequestError, ValueError):
+            return "failed", {"error": "Webhook request failed or returned invalid JSON"}

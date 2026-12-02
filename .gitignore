@@ -21,6 +21,9 @@ ENV/
 htmlcov/
 .coverage
 
+# Local Wazuh delivery queue
+.sentinelx-spool/
+
 # Node / Frontend
 node_modules/
 dist/

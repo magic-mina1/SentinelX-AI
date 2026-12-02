@@ -51,8 +51,8 @@ export const api = {
     }),
   me: () => apiFetch<UserProfile>("/auth/me"),
   dashboardSummary: () => apiFetch<DashboardSummary>("/dashboard/summary"),
-  listEvents: (params = "") =>
-    apiFetch<{ items: SecurityEvent[]; total: number }>(`/events${params}`),
+  listEvents: (params = "", signal?: AbortSignal) =>
+    apiFetch<{ items: SecurityEvent[]; total: number }>(`/events${params}`, { signal }),
   listIncidents: () =>
     apiFetch<{ items: Incident[]; total: number }>("/incidents?limit=50"),
   getIncident: (id: string) => apiFetch<IncidentDetail>(`/incidents/${id}`),

@@ -123,7 +123,7 @@ class ApprovalRequest(BaseModel):
 
 class AutomationTriggerRequest(BaseModel):
     incident_id: UUID
-    workflow_name: str = Field(..., min_length=1, max_length=128)
+    workflow_name: Literal["workflow_a_triage", "workflow_b_approval", "workflow_c_lifecycle"]
     response_action_id: UUID | None = None
     idempotency_key: str = Field(..., min_length=1, max_length=255)
 
