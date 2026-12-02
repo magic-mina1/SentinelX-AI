@@ -152,7 +152,9 @@ async def test_full_investigation_approval_and_close_flow(
     )
     assert app_res.status_code == 200
     assert app_res.json()["approval_status"] == "approved"
-
+    after = await client.get(f"/api/v1/investigations/{investigation_id}", headers=viewer_headers)
+    assert after.json()["status"] == "completed"
+    
     replay = await client.post("/api/v1/automation/trigger", json=approval_trigger, headers=analyst_headers)
     assert replay.status_code == 202
     rejected = await client.post(
