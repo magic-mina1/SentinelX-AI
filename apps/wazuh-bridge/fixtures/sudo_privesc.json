@@ -1,0 +1,14 @@
+{
+  "id": "wazuh-sudo-001",
+  "timestamp": "2026-12-02T14:03:15.000Z",
+  "rule": {
+    "id": "5402",
+    "level": 8,
+    "description": "Successful sudo to ROOT executed",
+    "groups": ["syslog", "sudo", "privilege_escalation"],
+    "mitre": { "id": ["T1548.003"], "tactic": ["Privilege Escalation"] }
+  },
+  "agent": { "id": "001", "name": "linux-prod-01", "ip": "192.0.2.10" },
+  "data": { "srcuser": "admin", "dstuser": "root" },
+  "full_log": "Dec  2 14:03:15 linux-prod-01 sudo: admin : TTY=pts/0 ; PWD=/home/admin ; USER=root ; COMMAND=/bin/bash"
+}

@@ -1,0 +1,135 @@
+export type UserRole = "admin" | "analyst" | "viewer";
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: UserProfile;
+}
+
+export interface SecurityEvent {
+  id: string;
+  external_event_id: string;
+  source: string;
+  agent_id: string | null;
+  agent_name: string | null;
+  rule_id: string;
+  rule_level: number;
+  rule_description: string;
+  src_ip: string | null;
+  dst_ip: string | null;
+  username: string | null;
+  event_category: string | null;
+  occurred_at: string;
+  ingested_at: string;
+}
+
+export interface Incident {
+  id: string;
+  title: string;
+  summary: string | null;
+  status: "open" | "investigating" | "pending_approval" | "contained" | "closed";
+  severity: "low" | "medium" | "high" | "critical";
+  risk_score: number;
+  confidence_score: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IncidentDetail extends Incident {
+  event_count: number;
+  events: SecurityEvent[];
+}
+
+export interface AgentRun {
+  id: string;
+  agent_name: string;
+  step_order: number;
+  status: string;
+  duration_ms: number | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  investigation_id: string;
+  event_id: string | null;
+  evidence_type: string;
+  description: string;
+  artifact_data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AttackTechnique {
+  id: string;
+  tactic: string;
+  technique_id: string;
+  technique_name: string;
+  confidence: number;
+  evidence_ids: string[];
+  rationale: string;
+}
+
+export interface ResponseAction {
+  id: string;
+  incident_id: string;
+  investigation_id: string;
+  action_type: string;
+  priority: string;
+  description: string;
+  operational_risk: string;
+  approval_status: "pending" | "approved" | "rejected" | "executed" | "failed";
+  approved_by: string | null;
+  approval_comment: string | null;
+  approved_at: string | null;
+}
+
+export interface InvestigationDetail {
+  id: string;
+  incident_id: string;
+  status: string;
+  executive_summary: string | null;
+  limitations: string[];
+  evidence_sufficient: boolean;
+  agent_runs: AgentRun[];
+  evidence: EvidenceRecord[];
+  attack_techniques: AttackTechnique[];
+  response_actions: ResponseAction[];
+}
+
+export interface TimelineEntry {
+  timestamp: string;
+  entry_type: "event" | "agent_run" | "approval" | "automation";
+  title: string;
+  details: Record<string, unknown>;
+}
+
+export interface AutomationRun {
+  id: string;
+  incident_id: string;
+  workflow_name: string;
+  idempotency_key: string;
+  status: string;
+  triggered_at: string;
+  completed_at: string | null;
+}
+
+export interface DashboardSummary {
+  open_incidents: number;
+  critical_count: number;
+  events_24h: number;
+  pending_approvals: number;
+  mitre_top_tactics: Array<{ tactic: string; count: number }>;
+  severity_distribution: Record<string, number>;
+}

@@ -1,0 +1,14 @@
+{
+  "id": "wazuh-c2-001",
+  "timestamp": "2026-12-02T14:04:00.000Z",
+  "rule": {
+    "id": "87901",
+    "level": 12,
+    "description": "Suspicious outbound connection to known C2 port",
+    "groups": ["firewall", "network", "ids"],
+    "mitre": { "id": ["T1071"], "tactic": ["Command and Control"] }
+  },
+  "agent": { "id": "001", "name": "linux-prod-01", "ip": "192.0.2.10" },
+  "data": { "srcip": "192.0.2.10", "dstip": "203.0.113.200", "dstport": "4444", "srcuser": "root" },
+  "full_log": "OUTBOUND TCP 192.0.2.10:49152 -> 203.0.113.200:4444"
+}
