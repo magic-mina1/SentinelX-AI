@@ -6,6 +6,8 @@ from decimal import Decimal
 import json
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
+
 from app.core.errors import AppError
 from app.integrations.n8n_client import N8nClient
 from app.models.investigations import (
@@ -55,34 +57,94 @@ class AutomationService:
         self.inv_repo = inv_repo
         self.n8n = N8nClient()
 
+    @staticmethod
+    def _validate_existing_run(run: AutomationRun, req: AutomationTriggerRequest) -> None:
+        if (
+            run.incident_id != req.incident_id
+            or run.workflow_name != req.workflow_name
+            or run.response_action_id != req.response_action_id
+        ):
+            raise AppError(
+                status_code=409,
+                code="IDEMPOTENCY_CONFLICT",
+                message="The key belongs to another workflow request",
+            )
+
     async def trigger(self, req: AutomationTriggerRequest) -> AutomationTriggerResponse:
-        existing = await self.inv_repo.get_automation_by_idempotency_key(req.idempotency_key)
+        incident = await EventRepository(self.inv_repo.session).get_incident_by_id(req.incident_id)
+        if incident is None:
+            raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
+
+        key = req.idempotency_key
+        if req.workflow_name == "workflow_b_approval":
+            action = (
+                await self.inv_repo.get_response_action(req.response_action_id, req.incident_id)
+                if req.response_action_id else None
+            )
+            if action is None or action.approval_status != "approved":
+                raise AppError(status_code=409, code="APPROVAL_REQUIRED", message="An approved response action is required")
+            key = f"approval-{action.id}"
+        elif req.response_action_id is not None:
+            raise AppError(status_code=422, code="INVALID_ACTION", message="Only the approval workflow accepts a response action")
+        elif req.workflow_name == "workflow_c_lifecycle":
+            if incident.status != "closed":
+                raise AppError(status_code=409, code="INCIDENT_OPEN", message="The incident must be closed")
+            key = f"close-{incident.id}"
+
+        existing = await self.inv_repo.get_automation_by_idempotency_key(key)
         if existing is not None:
+            self._validate_existing_run(existing, req)
             return AutomationTriggerResponse(
                 automation_run_id=existing.id,
                 status=existing.status,
             )
 
+        event_name = {
+            "workflow_a_triage": "incident.created",
+            "workflow_b_approval": "response_action.approved",
+            "workflow_c_lifecycle": "incident.closed",
+        }[req.workflow_name]
         payload = {
+            "event": event_name,
             "incident_id": str(req.incident_id),
+            "title": incident.title,
+            "severity": incident.severity,
+            "risk_score": incident.risk_score,
+            "status": incident.status,
             "workflow_name": req.workflow_name,
             "response_action_id": str(req.response_action_id) if req.response_action_id else None,
-            "idempotency_key": req.idempotency_key,
+            "idempotency_key": key,
         }
-        status_str, resp_payload = await self.n8n.trigger_workflow(req.workflow_name, payload)
 
         run = AutomationRun(
             incident_id=req.incident_id,
             response_action_id=req.response_action_id,
             workflow_name=req.workflow_name,
-            idempotency_key=req.idempotency_key,
-            status=status_str,
+            idempotency_key=key,
+            status="triggered",
             request_payload=payload,
-            response_payload=resp_payload,
-            completed_at=_utcnow() if status_str in {"succeeded", "failed"} else None,
+            response_payload={},
         )
-        self.inv_repo.session.add(run)
-        await self.inv_repo.session.commit()
+        session = self.inv_repo.session
+        try:
+            async with session.begin_nested():
+                session.add(run)
+                await session.flush()
+        except IntegrityError:
+            # A concurrent request may have reserved the same key.
+            existing = await self.inv_repo.get_automation_by_idempotency_key(key)
+            if existing is None:
+                raise
+            self._validate_existing_run(existing, req)
+            return AutomationTriggerResponse(automation_run_id=existing.id, status=existing.status)
+
+        run.status, run.response_payload = await self.n8n.trigger_workflow(req.workflow_name, payload)
+        execution_id = run.response_payload.get("execution_id")
+        if isinstance(execution_id, (str, int)) and len(str(execution_id)) <= 255:
+            run.external_reference = str(execution_id)
+        if run.status in {"succeeded", "failed"}:
+            run.completed_at = _utcnow()
+        await session.commit()
         return AutomationTriggerResponse(automation_run_id=run.id, status=run.status)
 
 
@@ -263,9 +325,12 @@ class InvestigationService:
         *,
         actor_id: UUID,
     ) -> ResponseActionOut:
-        action = await self.inv_repo.get_response_action(req.action_id, incident_id)
+        action = await self.inv_repo.get_response_action(req.action_id, incident_id, for_update=True)
         if action is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Response action not found")
+
+        if action.approval_status != "pending":
+            raise AppError(status_code=409, code="ALREADY_DECIDED", message="The response action already has a decision")
 
         action.approval_status = req.decision
         action.approved_by = actor_id

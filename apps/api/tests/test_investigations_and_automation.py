@@ -79,6 +79,19 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     assert tl_res.status_code == 200
     assert len(tl_res.json()["items"]) >= 6  # 1 event + 5 agent runs
 
+    reopened = await client.get(f"/api/v1/incidents/{incident_id}", headers=viewer_headers)
+    assert reopened.status_code == 200
+    assert reopened.json()["latest_investigation_id"] == detail["id"]
+
+    approval_trigger = {
+        "incident_id": incident_id,
+        "workflow_name": "workflow_b_approval",
+        "response_action_id": action_id,
+        "idempotency_key": "manual-approval",
+    }
+    pending = await client.post("/api/v1/automation/trigger", json=approval_trigger, headers=analyst_headers)
+    assert pending.status_code == 409
+
     # 7. Analyst approves proposed response action (triggers n8n dry-run)
     app_res = await client.post(
         f"/api/v1/incidents/{incident_id}/approvals",
@@ -87,6 +100,15 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     )
     assert app_res.status_code == 200
     assert app_res.json()["approval_status"] == "approved"
+
+    replay = await client.post("/api/v1/automation/trigger", json=approval_trigger, headers=analyst_headers)
+    assert replay.status_code == 202
+    rejected = await client.post(
+        f"/api/v1/incidents/{incident_id}/approvals",
+        json={"action_id": action_id, "decision": "rejected", "comment": "Changed decision"},
+        headers=analyst_headers,
+    )
+    assert rejected.status_code == 409
 
     # 8. Idempotent automation trigger
     auto_payload = {

@@ -1,5 +1,7 @@
 """Security event ingestion service handling normalization, deduplication, and correlation."""
 
+from sqlalchemy.exc import IntegrityError
+
 from app.integrations.wazuh_parser import normalize_wazuh_alert
 from app.repositories.event_repository import EventRepository
 from app.repositories.investigation_repository import InvestigationRepository
@@ -27,6 +29,15 @@ class IngestionService:
         normalized = normalize_wazuh_alert(payload)
 
         existing = await self.repo.get_by_external_id(normalized.external_event_id)
+        if existing is None:
+            try:
+                event = await self.repo.create_event(normalized)
+            except IntegrityError:
+                await self.repo.session.rollback()
+                existing = await self.repo.get_by_external_id(normalized.external_event_id)
+                if existing is None:
+                    raise
+
         if existing is not None:
             incident_id = await self.repo.get_incident_id_for_event(existing.id)
             return WazuhAlertIngestResponse(
@@ -35,7 +46,6 @@ class IngestionService:
                 incident_id=incident_id,
             )
 
-        event = await self.repo.create_event(normalized)
         incident, is_new_incident = await self.correlator.correlate_event(event)
         await self.repo.session.commit()
 

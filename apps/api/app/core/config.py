@@ -1,6 +1,9 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +11,7 @@ class Settings(BaseSettings):
     """Typed configuration aligned with .env.example."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(Path(__file__).resolve().parents[4] / ".env", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -27,6 +30,7 @@ class Settings(BaseSettings):
 
     # Database (defaults to local SQLite async for dev/test when Neon URL is unset)
     database_url: str = "sqlite+aiosqlite:///./sentinelx_dev.db"
+    database_migration_url: str = ""
     database_pool_size: int = 10
     database_max_overflow: int = 20
 
@@ -40,6 +44,24 @@ class Settings(BaseSettings):
     n8n_webhook_base_url: str = ""
     n8n_webhook_secret: str = "dev-n8n-webhook-secret"
     n8n_timeout_seconds: int = 15
+
+    @model_validator(mode="after")
+    def validate_deployed_settings(self) -> "Settings":
+        if self.app_env.casefold() in {"development", "local", "test"}:
+            return self
+
+        secrets = {
+            "JWT_SECRET_KEY": self.jwt_secret_key,
+            "WAZUH_INGEST_API_KEY": self.wazuh_ingest_api_key,
+        }
+        if self.n8n_webhook_base_url:
+            secrets["N8N_WEBHOOK_SECRET"] = self.n8n_webhook_secret
+            if not self.n8n_webhook_base_url.startswith("https://"):
+                raise ValueError("N8N_WEBHOOK_BASE_URL must use HTTPS")
+        for name, secret in secrets.items():
+            if len(secret.strip()) < 32 or secret.startswith(("dev-", "replace-with-")):
+                raise ValueError(f"{name} must use a dedicated secret of at least 32 characters")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

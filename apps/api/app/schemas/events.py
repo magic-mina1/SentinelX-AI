@@ -134,6 +134,7 @@ class PaginatedIncidentsResponse(BaseModel):
 
 
 class IncidentDetail(IncidentSummary):
+    latest_investigation_id: UUID | None = None
     event_count: int
     events: list[SecurityEventSummary] = Field(default_factory=list)
 

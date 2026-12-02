@@ -18,11 +18,12 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("overview");
   const [error, setError] = useState<string | null>(null);
 
-  const [email, setEmail] = useState("admin@sentinelx.local");
-  const [password, setPassword] = useState("SentinelX123!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
+  const [eventQuery, setEventQuery] = useState("?limit=50");
   const [filterIp, setFilterIp] = useState("");
   const [filterSeverity, setFilterSeverity] = useState("");
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -44,21 +45,46 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || tab === "events") return;
     loadTabData(tab);
   }, [user, tab]);
+
+  useEffect(() => {
+    if (!user || tab !== "events") return;
+    const controller = new AbortController();
+    let timer: number | undefined;
+    setError(null);
+
+    async function refreshEvents() {
+      try {
+        const result = await api.listEvents(eventQuery, controller.signal);
+        if (!controller.signal.aborted) {
+          setEvents(result.items);
+          setError(null);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Failed to load events");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          timer = window.setTimeout(refreshEvents, 5000);
+        }
+      }
+    }
+
+    void refreshEvents();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [user, tab, eventQuery]);
 
   async function loadTabData(currentTab: Tab) {
     setError(null);
     try {
       if (currentTab === "overview") {
         setSummary(await api.dashboardSummary());
-      } else if (currentTab === "events") {
-        const qs = new URLSearchParams({ limit: "50" });
-        if (filterIp.trim()) qs.set("src_ip", filterIp.trim());
-        if (filterSeverity.trim()) qs.set("severity", filterSeverity.trim());
-        const res = await api.listEvents(`?${qs.toString()}`);
-        setEvents(res.items);
       } else if (currentTab === "incidents" || currentTab === "response") {
         const res = await api.listIncidents();
         setIncidents(res.items);
@@ -103,8 +129,13 @@ export default function App() {
     setInvestigation(null);
     try {
       const detail = await api.getIncident(incidentId);
+      const [history, latest] = await Promise.all([
+        api.getTimeline(incidentId),
+        detail.latest_investigation_id ? api.getInvestigation(detail.latest_investigation_id) : null,
+      ]);
       setSelectedIncident(detail);
-      setTimeline((await api.getTimeline(incidentId)).items);
+      setInvestigation(latest);
+      setTimeline(history.items);
       setTab("room");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to open incident");
@@ -240,7 +271,10 @@ export default function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  loadTabData("events");
+                  const qs = new URLSearchParams({ limit: "50" });
+                  if (filterIp.trim()) qs.set("src_ip", filterIp.trim());
+                  if (filterSeverity.trim()) qs.set("severity", filterSeverity.trim());
+                  setEventQuery(`?${qs.toString()}`);
                 }}
                 style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
               >
@@ -372,6 +406,17 @@ export default function App() {
 
                 <div className="grid-2">
                   <div className="card">
+                    {investigation && (
+                      <>
+                        <h4>Agent Status</h4>
+                        <p>{investigation.executive_summary || investigation.status}</p>
+                        <ul>
+                          {investigation.agent_runs.map((run) => (
+                            <li key={run.id}>{run.agent_name} · {run.status}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                     <h4>Evidence ({investigation?.evidence.length ?? 0})</h4>
                     {(investigation?.evidence || []).map((ev) => (
                       <div key={ev.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--border)" }}>

@@ -47,6 +47,7 @@ export interface Incident {
 }
 
 export interface IncidentDetail extends Incident {
+  latest_investigation_id?: string | null;
   event_count: number;
   events: SecurityEvent[];
 }
