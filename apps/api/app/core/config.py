@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Wazuh Integration
     wazuh_ingest_api_key: str = "dev-wazuh-api-key"
 
+    # Optional import path for a trusted AgentRegistry factory.
+    investigation_agent_registry: str = ""
+
     # Correlation defaults
     correlation_window_minutes: int = 30
 

@@ -1,7 +1,12 @@
 """End-to-end tests for investigations, SSE streaming, approvals, automation, close, and dashboard."""
 
 from datetime import datetime, timezone
+from functools import partial
+import hashlib
+import hmac
+import json
 
+import httpx
 import pytest
 from httpx import AsyncClient
 
@@ -10,7 +15,28 @@ from tests.conftest import make_jwt
 
 
 @pytest.mark.asyncio
-async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -> None:
+@pytest.mark.parametrize("langgraph", [False, True], ids=["baseline", "langgraph"])
+async def test_full_investigation_approval_and_close_flow(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, langgraph: bool,
+) -> None:
+    factory = "ai.mocks:build_mock_registry" if langgraph else ""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "investigation_agent_registry", factory)
+    deliveries = []
+
+    if langgraph:
+        def receive_webhook(request: httpx.Request) -> httpx.Response:
+            assert request.headers["X-SentinelX-Webhook-Key"] == settings.n8n_webhook_secret
+            signature = hmac.new(
+                settings.n8n_webhook_secret.encode(), request.content, hashlib.sha256
+            ).hexdigest()
+            assert request.headers["X-N8N-Signature"] == signature
+            deliveries.append(json.loads(request.content))
+            return httpx.Response(200, json={"execution_id": str(len(deliveries))})
+
+        monkeypatch.setattr(settings, "n8n_webhook_base_url", "https://n8n.test/webhook")
+        monkeypatch.setattr(httpx, "AsyncClient", partial(AsyncClient, transport=httpx.MockTransport(receive_webhook)))
+
     wazuh_headers = {"X-Wazuh-API-Key": get_settings().wazuh_ingest_api_key}
     analyst_headers = {"Authorization": f"Bearer {make_jwt('analyst')}"}
     viewer_headers = {"Authorization": f"Bearer {make_jwt('viewer')}"}
@@ -35,6 +61,17 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     assert ingest_res.status_code == 201
     incident_id = ingest_res.json()["incident_id"]
 
+    if langgraph:
+        from tests.test_wazuh_ingestion import _ssh_failed_alert
+
+        extra = await client.post(
+            "/api/v1/integrations/wazuh/alerts",
+            json=_ssh_failed_alert("e2e-ssh-2", datetime.now(timezone.utc).isoformat(), "203.0.113.50"),
+            headers=wazuh_headers,
+        )
+        assert extra.status_code == 201
+        assert extra.json()["incident_id"] == incident_id
+
     # 2. Viewer cannot trigger investigation
     res_forbidden = await client.post(
         f"/api/v1/incidents/{incident_id}/investigate", headers=viewer_headers
@@ -49,12 +86,21 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     investigation_id = inv_res.json()["investigation_id"]
     stream_url = inv_res.json()["stream_url"]
 
+    queued = await client.get(stream_url, headers=viewer_headers)
+    assert '"status": "queued"' in queued.text
+    assert "event: agent_started" not in queued.text
+
     # 4. Stream SSE checkpoints
     sse_res = await client.get(stream_url, headers=analyst_headers)
     assert sse_res.status_code == 200
     assert "event: investigation_started" in sse_res.text
-    assert "event: agent_completed" not in sse_res.text
-    assert "event: investigation_completed" in sse_res.text
+    if langgraph:
+        assert sse_res.text.count("event: agent_started") == 5, sse_res.text
+        assert sse_res.text.count("event: agent_completed") == 5, sse_res.text
+        assert "event: investigation_waiting_approval" in sse_res.text
+    else:
+        assert "event: agent_completed" not in sse_res.text
+        assert "event: investigation_completed" in sse_res.text
 
     # 5. Fetch investigation detail
     detail_res = await client.get(
@@ -62,19 +108,23 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     )
     assert detail_res.status_code == 200
     detail = detail_res.json()
-    assert detail["status"] == "completed"
-    assert detail["evidence_sufficient"] is False
-    assert detail["limitations"]
-    assert detail["agent_runs"] == []
-    assert len(detail["evidence"]) == 1
-    assert detail["attack_techniques"] == []
+    assert detail["status"] == ("partial" if langgraph else "completed")
+    assert detail["evidence_sufficient"] is langgraph
+    assert len(detail["agent_runs"]) == (5 if langgraph else 0)
+    assert len(detail["evidence"]) == (2 if langgraph else 1)
+    if langgraph:
+        assert all(run["status"] == "completed" for run in detail["agent_runs"])
+        assert detail["attack_techniques"][0]["evidence_ids"][0] in {item["id"] for item in detail["evidence"]}
+    else:
+        assert detail["limitations"]
+        assert detail["attack_techniques"] == []
     assert len(detail["response_actions"]) == 1
     action_id = detail["response_actions"][0]["id"]
 
     # 6. Check incident evidence & timeline
     ev_res = await client.get(f"/api/v1/incidents/{incident_id}/evidence", headers=viewer_headers)
     assert ev_res.status_code == 200
-    assert len(ev_res.json()["items"]) == 1
+    assert len(ev_res.json()["items"]) == (2 if langgraph else 1)
 
     tl_res = await client.get(f"/api/v1/incidents/{incident_id}/timeline", headers=viewer_headers)
     assert tl_res.status_code == 200
@@ -92,6 +142,7 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     }
     pending = await client.post("/api/v1/automation/trigger", json=approval_trigger, headers=analyst_headers)
     assert pending.status_code == 409
+    assert all(item["event"] != "response_action.approved" for item in deliveries)
 
     # 7. Analyst approves proposed response action (triggers n8n dry-run)
     app_res = await client.post(
@@ -144,4 +195,10 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
     dash = dash_res.json()
     assert dash["open_incidents"] == 0
     assert dash["events_24h"] >= 1
-    assert dash["mitre_top_tactics"] == []
+    assert len(dash["mitre_top_tactics"]) == (1 if langgraph else 0)
+    if langgraph:
+        assert [item["event"] for item in deliveries] == [
+            "incident.created", "response_action.approved", "incident.created", "incident.closed"
+        ]
+        assert deliveries[1]["response_action_id"] == action_id
+        assert {item["external_reference"] for item in runs_res.json()["items"]} == {"1", "2", "3"}

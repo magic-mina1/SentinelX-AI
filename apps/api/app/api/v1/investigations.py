@@ -7,7 +7,8 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.security import require_roles
+from app.core.errors import AppError
+from app.core.security import CurrentUser, require_roles
 from app.schemas.investigations import InvestigationDetailResponse
 from app.services.investigation_service import InvestigationService
 
@@ -35,11 +36,14 @@ async def get_investigation(
 async def stream_investigation(
     investigation_id: UUID,
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(require_roles("admin", "analyst", "viewer")),
 ) -> StreamingResponse:
     """Stream investigation progress via Server-Sent Events (SSE)."""
     service = InvestigationService(db)
+    if await service.inv_repo.get_investigation(investigation_id) is None:
+        raise AppError(status_code=404, code="NOT_FOUND", message="Investigation not found")
     return StreamingResponse(
-        service.stream_investigation(investigation_id),
+        service.stream_investigation(investigation_id, can_start=user.role != "viewer"),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "Connection": "keep-alive"},
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

@@ -32,7 +32,9 @@ export default function App() {
   const [selectedIncident, setSelectedIncident] = useState<IncidentDetail | null>(null);
   const [investigation, setInvestigation] = useState<InvestigationDetail | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
-  const [sseLog, setSseLog] = useState<string[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [liveAgents, setLiveAgents] = useState<Record<string, string>>({});
+  const [running, setRunning] = useState(false);
   const [resolutionNote, setResolutionNote] = useState("");
 
   useEffect(() => {
@@ -125,7 +127,8 @@ export default function App() {
 
   async function openInvestigationRoom(incidentId: string) {
     setError(null);
-    setSseLog([]);
+    setProgress(null);
+    setLiveAgents({});
     setInvestigation(null);
     try {
       const detail = await api.getIncident(incidentId);
@@ -144,17 +147,38 @@ export default function App() {
 
   async function runInvestigation(incidentId: string) {
     setError(null);
-    setSseLog(["Queuing evidence review..."]);
+    setRunning(true);
+    setProgress("Queuing investigation…");
+    setLiveAgents({});
     try {
       const triggered = await api.triggerInvestigation(incidentId);
       await streamInvestigationEvents(triggered.investigation_id, (evt, data) => {
-        setSseLog((prev) => [...prev, `${evt}: ${JSON.stringify(data)}`]);
+        if (typeof data.agent_name === "string") {
+          const name = data.agent_name;
+          const status = { agent_started: "Running", agent_completed: "Completed", agent_failed: "Failed" }[evt];
+          if (status) setLiveAgents((agents) => ({ ...agents, [name]: status }));
+          return;
+        }
+        if (evt === "investigation_started") {
+          setProgress(data.mode === "langgraph" ? "Running LangGraph investigation" : "Collecting evidence");
+        } else if (evt === "investigation_waiting_approval") {
+          setProgress("Awaiting analyst approval");
+        } else if (evt === "investigation_failed") {
+          setProgress("Investigation failed");
+        } else if (evt === "investigation_completed") {
+          setProgress(data.status === "partial" ? "Needs analyst review" : "Investigation complete");
+        } else if (evt === "investigation_status") {
+          setProgress(`Investigation status: ${data.status}`);
+        }
       });
       setInvestigation(await api.getInvestigation(triggered.investigation_id));
       setSelectedIncident(await api.getIncident(incidentId));
       setTimeline((await api.getTimeline(incidentId)).items);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Investigation failed");
+      setProgress("Could not load investigation progress");
+    } finally {
+      setRunning(false);
     }
   }
 
@@ -376,8 +400,12 @@ export default function App() {
                   </div>
                   {user.role !== "viewer" && (
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                      <button className="btn" onClick={() => runInvestigation(selectedIncident.id)}>
-                        Collect Investigation Evidence
+                      <button
+                        className="btn"
+                        disabled={running || selectedIncident.status === "closed"}
+                        onClick={() => runInvestigation(selectedIncident.id)}
+                      >
+                        {running ? "Running…" : "Run Investigation"}
                       </button>
                       {selectedIncident.status !== "closed" && (
                         <form onSubmit={handleCloseIncident} style={{ display: "flex", gap: 8 }}>
@@ -395,12 +423,17 @@ export default function App() {
                   )}
                 </div>
 
-                {sseLog.length > 0 && (
-                  <div className="card">
+                {progress && (
+                  <div className="card" aria-live="polite">
                     <h4>Investigation Progress</h4>
-                    <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12 }}>
-                      {sseLog.join("\n")}
-                    </pre>
+                    <p>{progress}</p>
+                    {Object.entries(liveAgents).length > 0 && (
+                      <ul>
+                        {Object.entries(liveAgents).map(([agent, status]) => (
+                          <li key={agent}>{agent.replaceAll("_", " ")} · {status}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
 

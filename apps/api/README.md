@@ -55,3 +55,26 @@ lifecycle webhook requires a closed incident.
 
 Incident detail includes `latest_investigation_id`, which clients can use to
 load saved agent runs, evidence, MITRE mappings, and response actions.
+
+## LangGraph investigations
+
+Start the API from the repository root so the `ai` package is importable:
+
+```bash
+python -m uvicorn app.main:app --app-dir apps/api --port 8000
+```
+
+Set `INVESTIGATION_AGENT_REGISTRY` to a trusted `module:factory` on the
+server. The factory must return an `ai.interfaces.AgentRegistry` populated
+with the agents supplied by the investigation team. A missing registration
+is reported by the graph when it reaches that agent. With the setting empty,
+the API runs the existing evidence-only baseline. The registry in
+`ai.mocks` is for tests.
+
+The investigation SSE endpoint emits real `agent_started`, `agent_completed`
+and `agent_failed` events and stores the validated output of each completed
+agent. Evidence references and MITRE mappings are retained in the API.
+LangGraph's approval interrupt hands recommendations to the existing
+authenticated approval API. Stored decisions and n8n follow-up are handled
+by FastAPI. This integration uses an in-memory graph checkpointer for the
+execution and does not resume a paused graph after a decision.
