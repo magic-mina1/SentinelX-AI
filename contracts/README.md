@@ -32,3 +32,5 @@ Run the contract tests: `python -m pytest ai/tests -q`
 5. Open the PR. Owners approve. CI must be green.
 
 To freeze more files later: `python scripts/contracts_lock.py update --version 1.2.0 --add contracts/event.schema.json`.
+
+
