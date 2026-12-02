@@ -1,0 +1,41 @@
+[
+  {
+    "id": "wazuh-ssh-bf-001",
+    "timestamp": "2026-12-02T14:01:10.000Z",
+    "rule": {
+      "id": "5710",
+      "level": 10,
+      "description": "sshd: Attempt to login using a non-existent user",
+      "groups": ["syslog", "sshd", "authentication_failed"]
+    },
+    "agent": { "id": "001", "name": "linux-prod-01", "ip": "192.0.2.10" },
+    "data": { "srcip": "198.51.100.42", "srcport": "51422", "srcuser": "admin" },
+    "full_log": "Dec  2 14:01:10 linux-prod-01 sshd[1842]: Failed password for invalid user admin from 198.51.100.42 port 51422 ssh2"
+  },
+  {
+    "id": "wazuh-ssh-bf-002",
+    "timestamp": "2026-12-02T14:01:25.000Z",
+    "rule": {
+      "id": "5710",
+      "level": 10,
+      "description": "sshd: Attempt to login using a non-existent user",
+      "groups": ["syslog", "sshd", "authentication_failed"]
+    },
+    "agent": { "id": "001", "name": "linux-prod-01", "ip": "192.0.2.10" },
+    "data": { "srcip": "198.51.100.42", "srcport": "51430", "srcuser": "admin" },
+    "full_log": "Dec  2 14:01:25 linux-prod-01 sshd[1845]: Failed password for admin from 198.51.100.42 port 51430 ssh2"
+  },
+  {
+    "id": "wazuh-ssh-bf-003",
+    "timestamp": "2026-12-02T14:02:05.000Z",
+    "rule": {
+      "id": "5715",
+      "level": 6,
+      "description": "sshd: authentication success.",
+      "groups": ["syslog", "sshd", "authentication_success"]
+    },
+    "agent": { "id": "001", "name": "linux-prod-01", "ip": "192.0.2.10" },
+    "data": { "srcip": "198.51.100.42", "srcport": "51499", "dstuser": "admin" },
+    "full_log": "Dec  2 14:02:05 linux-prod-01 sshd[1890]: Accepted password for admin from 198.51.100.42 port 51499 ssh2"
+  }
+]

@@ -1,0 +1,11 @@
+<!-- Add inside /var/ossec/etc/ossec.conf on Wazuh Manager -->
+<ossec_config>
+  <integration>
+    <name>custom-sentinelx.py</name>
+    <hook_url>https://your-api.onrender.com/api/v1/integrations/wazuh/alerts</hook_url>
+    <api_key>REPLACE_WITH_WAZUH_INGEST_API_KEY</api_key>
+    <level>5</level>
+    <group>authentication_failed,authentication_success,sudo,syscheck,attack</group>
+    <alert_format>json</alert_format>
+  </integration>
+</ossec_config>

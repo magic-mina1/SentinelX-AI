@@ -1,5 +1,7 @@
 """End-to-end tests for investigations, SSE streaming, approvals, automation, close, and dashboard."""
 
+from datetime import datetime, timezone
+
 import pytest
 from httpx import AsyncClient
 
@@ -18,7 +20,7 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
         "/api/v1/integrations/wazuh/alerts",
         json={
             "external_event_id": "e2e-ssh-1",
-            "timestamp": "2026-12-01T12:00:00Z",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "rule": {
                 "id": "5710",
                 "level": 10,
@@ -101,7 +103,7 @@ async def test_full_investigation_approval_and_close_flow(client: AsyncClient) -
         "/api/v1/automation/runs", params={"incident_id": incident_id}, headers=viewer_headers
     )
     assert runs_res.status_code == 200
-    assert runs_res.json()["total"] == 2  # workflow_b_approval + workflow_a_triage
+    assert runs_res.json()["total"] == 3  # auto workflow_a_triage + workflow_b_approval + manual workflow_a_triage
 
     # 9. Close incident
     close_res = await client.post(
