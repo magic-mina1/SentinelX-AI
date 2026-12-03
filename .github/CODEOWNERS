@@ -1,18 +1,5 @@
-﻿# Files listed here need approval from one of their owners before merge
-# (enforced by the develop ruleset: "Require review from Code Owners").
-# Everything else merges automatically once the required CI checks pass.
-# Keep at least two owners per line: GitHub does not let authors approve their own PR.
+# Every change needs approval from the repository owner before merge.
+# Enforced by the develop ruleset: 1 approval + "Require review from Code Owners".
+# The owner merges their own PRs through the ruleset bypass (pull requests only).
 
-/ai/schemas/                 @magic-mina1 @abdullahlhmr
-/contracts/                  @magic-mina1 @abdullahlhmr
-/scripts/contracts_lock.py   @magic-mina1 @abdullahlhmr
-/database/                   @magic-mina1 @abdullahlhmr
-/apps/api/alembic/           @magic-mina1 @abdullahlhmr
-/.github/                    @magic-mina1 @abdullahlhmr
-
-# LangGraph runtime contract between the AI package and the API
-/ai/graph.py                                             @magic-mina1 @abdullahlhmr
-/ai/interfaces.py                                        @magic-mina1 @abdullahlhmr
-/ai/state.py                                             @magic-mina1 @abdullahlhmr
-/apps/api/app/integrations/investigation_graph.py        @magic-mina1 @abdullahlhmr
-/apps/api/app/integrations/production_agent_registry.py  @magic-mina1 @abdullahlhmr
+*  @magic-mina1
