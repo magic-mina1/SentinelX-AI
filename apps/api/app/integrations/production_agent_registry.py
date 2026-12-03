@@ -2,11 +2,7 @@
 
 import httpx
 
-from ai.agents.incident_analyst import incident_analyst
-from ai.agents.log_analyst import LogAnalystAgent
-from ai.agents.response_advisor import response_advisor
-from ai.agents.threat_hunter import threat_hunter
-from ai.contracts.agents.correlation_agent import correlation_agent
+from ai.agents import LogAnalystAgent, build_registry as build_team_registry
 from ai.interfaces import AgentRegistry
 
 from app.core.config import get_settings
@@ -44,18 +40,17 @@ class OpenAILogAnalystModel:
 
 def build_registry() -> AgentRegistry:
     settings = get_settings()
-    if settings.llm_provider.casefold() != "openai":
-        raise ValueError("The production registry requires LLM_PROVIDER=openai")
     key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
+    registry = build_team_registry()
     if not key or key.startswith("replace-with-"):
-        raise ValueError("LLM_API_KEY is required for the production Log Analyst")
-    return AgentRegistry(
-        log_analyst=LogAnalystAgent(
+        return registry
+    if settings.llm_provider.casefold() != "openai":
+        raise ValueError("The production registry requires LLM_PROVIDER=openai for the configured key")
+    registry.register(
+        "log_analyst",
+        LogAnalystAgent(
             llm=OpenAILogAnalystModel(key, settings.llm_model, settings.llm_timeout_seconds),
             max_retries=settings.llm_max_retries,
         ),
-        correlation_agent=correlation_agent,
-        threat_hunter=threat_hunter,
-        incident_analyst=incident_analyst,
-        response_advisor=response_advisor,
     )
+    return registry
