@@ -96,3 +96,20 @@ The connection role must be able to initialize the LangGraph checkpoint tables.
 Local SQLite checkpoints default to `sentinelx_checkpoints.db` and can be moved
 with `INVESTIGATION_CHECKPOINT_PATH`. Start a new investigation for legacy runs
 paused with the previous in-memory checkpointer.
+
+### SOC references
+
+The production registry selects reviewed defensive notes from the normalized
+event categories. In LLM mode it supplies those notes to Log Analyst before
+classification. The API stores the selected references in the run's
+`input_summary.soc_references` and the Investigation Room links to the sources.
+Reference IDs are contextual citations. Evidence IDs still refer to telemetry.
+
+The catalog uses [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final),
+[OTRF Threat Hunter Playbook](https://threathunterplaybook.com/),
+[SigmaHQ's rule documentation](https://sigmahq.io/docs/basics/rules.html), and
+[MITRE ATT&CK](https://attack.mitre.org/techniques/T1110/). For further reading,
+see [MITRE CTI](https://github.com/mitre/cti),
+[Awesome Threat Hunting](https://github.com/0x4D31/awesome-threat-hunting), and
+[Awesome Incident Response](https://github.com/meirwah/awesome-incident-response).
+The catalog is versioned in code and retrieval works offline.

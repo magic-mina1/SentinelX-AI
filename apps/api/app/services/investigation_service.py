@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.integrations.n8n_client import N8nClient
+from app.integrations.soc_references import retrieve_soc_references
 from app.models.investigations import (
     AgentRun,
     AttackTechnique,
@@ -325,12 +326,21 @@ class InvestigationService:
                         name = payload.get("name")
                         if name not in AGENT_OUTPUTS or "input" not in payload or name in runs:
                             continue
+                        input_summary = {"event_count": len(events), "evidence_count": len(evidence)}
+                        if (
+                            name == "log_analyst"
+                            and factory == "app.integrations.production_agent_registry:build_registry"
+                        ):
+                            input_summary["soc_references"] = [
+                                {"id": item.id, "title": item.title, "url": item.url}
+                                for item in retrieve_soc_references(event.event_category for event in events)
+                            ]
                         run = AgentRun(
                             investigation_id=investigation_id,
                             agent_name=name,
                             step_order=list(AGENT_OUTPUTS).index(name) + 1,
                             status="running",
-                            input_summary={"event_count": len(events), "evidence_count": len(evidence)},
+                            input_summary=input_summary,
                         )
                         runs[name] = run
                         start_times[name] = monotonic()

@@ -1,13 +1,16 @@
 """Connect the team agents to the FastAPI investigation runtime."""
 
+from copy import copy
 from urllib.parse import urlsplit
 
 import httpx
 
 from ai.agents import LogAnalystAgent, build_registry as build_team_registry
 from ai.interfaces import AgentRegistry
+from ai.schemas.outputs import AgentInput, LogAnalystOutput
 
 from app.core.config import get_settings
+from app.integrations.soc_references import render_reference_context, retrieve_soc_references
 
 OPENAI_HOST = "api.openai.com"
 
@@ -65,6 +68,15 @@ class OpenAILogAnalystModel:
         return content
 
 
+class GroundedLogAnalyst(LogAnalystAgent):
+    def analyze(self, agent_input: AgentInput) -> LogAnalystOutput:
+        references = retrieve_soc_references(event.event_category for event in agent_input.events)
+        # Keep the shared agent's prompt unchanged across concurrent investigations.
+        analyst = copy(self)
+        analyst.system_prompt += "\n\n" + render_reference_context(references)
+        return LogAnalystAgent.analyze(analyst, agent_input)
+
+
 def build_registry() -> AgentRegistry:
     settings = get_settings()
     key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
@@ -78,7 +90,7 @@ def build_registry() -> AgentRegistry:
         )
     registry.register(
         "log_analyst",
-        LogAnalystAgent(
+        GroundedLogAnalyst(
             llm=OpenAILogAnalystModel(
                 key, settings.llm_model, settings.llm_timeout_seconds, settings.llm_base_url
             ),

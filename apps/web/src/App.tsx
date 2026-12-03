@@ -448,7 +448,25 @@ export default function App() {
                         ))}
                         <ul>
                           {investigation.agent_runs.map((run) => (
-                            <li key={run.id}>{run.agent_name} · {run.status}</li>
+                            <li key={run.id}>
+                              {run.agent_name} · {run.status}
+                              {run.agent_name === "log_analyst" && run.output_payload?.summary && (
+                                <p>{run.output_payload.summary}</p>
+                              )}
+                              {!!run.input_summary?.soc_references?.length && (
+                                <ul aria-label="SOC references">
+                                  {run.input_summary.soc_references
+                                    .filter((reference) => reference.url.startsWith("https://"))
+                                    .map((reference) => (
+                                      <li key={reference.id}>
+                                        <a href={reference.url} target="_blank" rel="noreferrer">
+                                          {reference.title}
+                                        </a>
+                                      </li>
+                                    ))}
+                                </ul>
+                              )}
+                            </li>
                           ))}
                         </ul>
                       </>

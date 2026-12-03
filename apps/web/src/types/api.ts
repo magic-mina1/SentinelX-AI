@@ -57,6 +57,8 @@ export interface AgentRun {
   id: string;
   agent_name: string;
   step_order: number;
+  input_summary?: { soc_references?: Array<{ id: string; title: string; url: string }> };
+  output_payload?: { summary?: string };
   status: string;
   duration_ms: number | null;
   started_at: string;
