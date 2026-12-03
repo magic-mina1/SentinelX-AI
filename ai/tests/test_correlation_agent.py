@@ -7,8 +7,7 @@ from ai.schemas.outputs import (
     EventContext,
     Relationship,
 )
-from ai.agents.correlation_agent import correlation_agent
-
+from ai.contracts.agents.correlation_agent import correlation_agent
 
 def make_event(
     event_id,
