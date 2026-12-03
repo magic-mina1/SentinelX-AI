@@ -43,13 +43,46 @@ AUTHENTICATION = SOCReference(
 )
 
 
+MITRE_CTI = SOCReference(
+    "mitre-cti",
+    "MITRE ATT&CK STIX data",
+    "https://github.com/mitre/cti",
+    "Use ATT&CK identifiers as a shared vocabulary for observed behavior. An ATT&CK mapping "
+    "provides context and does not establish actor attribution or confirm an incident.",
+)
+HUNTING_INDEX = SOCReference(
+    "hunt-reading",
+    "Awesome Threat Detection and Hunting",
+    "https://github.com/0x4D31/awesome-threat-detection",
+    "Use the reading index to identify potentially relevant hunting references. Treat the "
+    "index itself as a pointer and corroborate recommendations with telemetry and primary sources.",
+)
+RESPONSE_INDEX = SOCReference(
+    "ir-reading",
+    "Awesome Incident Response",
+    "https://github.com/meirwah/awesome-incident-response",
+    "Use the reference index for evidence collection, triage, and timeline reconstruction "
+    "categories. Choose the evidence source based on the unanswered question and preserve provenance.",
+)
+DETECTION_VALIDATION = SOCReference(
+    "atomic-validation",
+    "Atomic Red Team detection validation",
+    "https://github.com/redcanaryco/atomic-red-team",
+    "Treat ATT&CK-mapped detection tests as coverage documentation. Separate test observations "
+    "from production incident evidence and report any telemetry or detection coverage gaps.",
+)
+
+
 def retrieve_soc_references(categories: Iterable[str | None]) -> list[SOCReference]:
-    observed = set(categories)
+    observed = set(categories) - {None, "other"}
+    references = [INCIDENT_RESPONSE, RESPONSE_INDEX]
+    if observed:
+        references.extend([SIGMA, HUNTING, HUNTING_INDEX, MITRE_CTI])
     if observed & {"authentication_failure", "authentication_success"}:
-        return [AUTHENTICATION, HUNTING, INCIDENT_RESPONSE]
-    if observed - {None, "other"}:
-        return [SIGMA, HUNTING, INCIDENT_RESPONSE]
-    return [INCIDENT_RESPONSE]
+        references.insert(0, AUTHENTICATION)
+    if observed & {"process_execution", "privilege_escalation", "malware_detection"}:
+        references.insert(0, DETECTION_VALIDATION)
+    return references
 
 
 def render_reference_context(references: list[SOCReference]) -> str:

@@ -25,6 +25,11 @@ def test_openai_agent_receives_reviewed_references(monkeypatch):
         prompt = kwargs["json"]["messages"][0]["content"]
         assert "[mitre-t1110]" in prompt
         assert "[nist-ir]" in prompt
+        assert "[sigma-rules]" in prompt
+        assert "[mitre-cti]" in prompt
+        assert "[hunt-reading]" in prompt
+        assert "[ir-reading]" in prompt
+        assert "[atomic-validation]" not in prompt
         assert "Use only telemetry evidence IDs in evidence_ids" in prompt
         return httpx.Response(
             200,
@@ -38,5 +43,8 @@ def test_openai_agent_receives_reviewed_references(monkeypatch):
 
 
 def test_reference_selection_uses_normalized_categories():
-    assert [item.id for item in retrieve_soc_references([None, "other"])] == ["nist-ir"]
-    assert retrieve_soc_references(["process_execution"])[0].id == "sigma-rules"
+    assert [item.id for item in retrieve_soc_references([None, "other"])] == ["nist-ir", "ir-reading"]
+    execution_refs = retrieve_soc_references(["process_execution"])
+    assert execution_refs[0].id == "atomic-validation"
+    assert any(item.id == "sigma-rules" for item in execution_refs)
+    assert all(item.url.startswith("https://") for item in execution_refs)
