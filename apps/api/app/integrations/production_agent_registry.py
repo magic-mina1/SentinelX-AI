@@ -1,5 +1,7 @@
 """Connect the team agents to the FastAPI investigation runtime."""
 
+from urllib.parse import urlsplit
+
 import httpx
 
 from ai.agents import LogAnalystAgent, build_registry as build_team_registry
@@ -7,24 +9,49 @@ from ai.interfaces import AgentRegistry
 
 from app.core.config import get_settings
 
+OPENAI_HOST = "api.openai.com"
+
+
+def _validated_chat_url(base_url: str) -> tuple[str, bool]:
+    """Return (chat completions URL, is_openai). Never echoes the URL in errors (it may hold secrets)."""
+    parts = urlsplit(base_url.strip())
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        raise ValueError("LLM_BASE_URL must be an https URL without embedded credentials")
+    return base_url.strip().rstrip("/") + "/chat/completions", parts.hostname == OPENAI_HOST
+
 
 class OpenAILogAnalystModel:
-    def __init__(self, api_key: str, model: str, timeout: float) -> None:
+    """Chat Completions client for OpenAI and OpenAI-compatible providers such as Groq.
+
+    OpenAI:  LLM_BASE_URL=https://api.openai.com/v1
+    Groq:    LLM_BASE_URL=https://api.groq.com/openai/v1   (keep the /openai/v1 suffix)
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout: float,
+        base_url: str = "https://api.openai.com/v1",
+    ) -> None:
         self._api_key = api_key
         self._model = model
         self._timeout = timeout
+        self._url, self._is_openai = _validated_chat_url(base_url)
 
     def invoke(self, prompt: str) -> str:
+        body = {
+            "model": self._model,
+            "messages": [{"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+        }
+        if self._is_openai:
+            body["store"] = False  # OpenAI-only parameter; other providers may reject it
         try:
             response = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
+                self._url,
                 headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": self._model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "response_format": {"type": "json_object"},
-                    "store": False,
-                },
+                json=body,
                 timeout=self._timeout,
             )
             response.raise_for_status()
@@ -45,11 +72,16 @@ def build_registry() -> AgentRegistry:
     if not key or key.startswith("replace-with-"):
         return registry
     if settings.llm_provider.casefold() != "openai":
-        raise ValueError("The production registry requires LLM_PROVIDER=openai for the configured key")
+        raise ValueError(
+            "The production registry requires LLM_PROVIDER=openai "
+            "(any OpenAI-compatible API, selected with LLM_BASE_URL)"
+        )
     registry.register(
         "log_analyst",
         LogAnalystAgent(
-            llm=OpenAILogAnalystModel(key, settings.llm_model, settings.llm_timeout_seconds),
+            llm=OpenAILogAnalystModel(
+                key, settings.llm_model, settings.llm_timeout_seconds, settings.llm_base_url
+            ),
             max_retries=settings.llm_max_retries,
         ),
     )

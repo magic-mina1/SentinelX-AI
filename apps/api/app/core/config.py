@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     # Optional import path for a trusted AgentRegistry factory.
     llm_provider: str = "openai"
     llm_model: str = "gpt-4o-mini"
+    llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: SecretStr | None = None
     llm_timeout_seconds: float = Field(default=30, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
