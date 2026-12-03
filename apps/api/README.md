@@ -73,7 +73,12 @@ python -m uvicorn app.main:app --app-dir apps/api --port 8000 --loop asyncio:Sel
 
 Set `INVESTIGATION_AGENT_REGISTRY` to a trusted `module:factory` on the
 server. The factory must return an `ai.interfaces.AgentRegistry` populated
-with the agents supplied by the investigation team. A missing registration
+with the agents supplied by the investigation team. To run the five team
+agents, use
+`INVESTIGATION_AGENT_REGISTRY=app.integrations.production_agent_registry:build_registry`
+and provide `LLM_API_KEY` with `LLM_PROVIDER=openai`. The Log Analyst sends
+its investigation context to the configured OpenAI model. The other agents
+run locally. A missing registration
 is reported by the graph when it reaches that agent. With the setting empty,
 the API runs the existing evidence-only baseline. The registry in
 `ai.mocks` is for tests.

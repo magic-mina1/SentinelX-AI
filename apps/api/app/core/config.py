@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     wazuh_ingest_api_key: str = "dev-wazuh-api-key"
 
     # Optional import path for a trusted AgentRegistry factory.
+    llm_provider: str = "openai"
+    llm_model: str = "gpt-4o-mini"
+    llm_api_key: SecretStr | None = None
+    llm_timeout_seconds: float = Field(default=30, gt=0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
     investigation_agent_registry: str = ""
     investigation_checkpoint_path: str = "./sentinelx_checkpoints.db"
 
