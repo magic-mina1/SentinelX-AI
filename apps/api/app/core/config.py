@@ -39,6 +39,7 @@ class Settings(BaseSettings):
 
     # Optional import path for a trusted AgentRegistry factory.
     investigation_agent_registry: str = ""
+    investigation_checkpoint_path: str = "./sentinelx_checkpoints.db"
 
     # Correlation defaults
     correlation_window_minutes: int = 30

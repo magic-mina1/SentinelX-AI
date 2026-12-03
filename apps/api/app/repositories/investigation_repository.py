@@ -24,8 +24,12 @@ class InvestigationRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get_investigation(self, investigation_id: UUID) -> Investigation | None:
+    async def get_investigation(
+        self, investigation_id: UUID, *, for_update: bool = False
+    ) -> Investigation | None:
         stmt = select(Investigation).where(Investigation.id == investigation_id)
+        if for_update:
+            stmt = stmt.with_for_update()
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def get_latest_investigation_for_incident(

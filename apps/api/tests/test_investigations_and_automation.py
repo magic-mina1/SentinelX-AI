@@ -15,13 +15,18 @@ from tests.conftest import make_jwt
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("langgraph", [False, True], ids=["baseline", "langgraph"])
+@pytest.mark.parametrize(
+    ("langgraph", "decision"),
+    [(False, "approved"), (True, "approved"), (True, "rejected")],
+    ids=["baseline", "langgraph-approve", "langgraph-reject"],
+)
 async def test_full_investigation_approval_and_close_flow(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, langgraph: bool,
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path, langgraph: bool, decision: str,
 ) -> None:
     factory = "ai.mocks:build_mock_registry" if langgraph else ""
     settings = get_settings()
     monkeypatch.setattr(settings, "investigation_agent_registry", factory)
+    monkeypatch.setattr(settings, "investigation_checkpoint_path", str(tmp_path / "checkpoints.db"))
     deliveries = []
 
     if langgraph:
@@ -144,19 +149,31 @@ async def test_full_investigation_approval_and_close_flow(
     assert pending.status_code == 409
     assert all(item["event"] != "response_action.approved" for item in deliveries)
 
-    # 7. Analyst approves proposed response action (triggers n8n dry-run)
+    if langgraph:
+        import sqlite3
+
+        with sqlite3.connect(settings.investigation_checkpoint_path) as checkpoint:
+            assert checkpoint.execute(
+                "SELECT count(*) FROM checkpoints WHERE thread_id = ?",
+                (f"inv-{investigation_id}",),
+            ).fetchone()[0] > 0
+
+    # 7. Save the decision and resume the persisted graph.
     app_res = await client.post(
         f"/api/v1/incidents/{incident_id}/approvals",
-        json={"action_id": action_id, "decision": "approved", "comment": "Verified brute force"},
+        json={"action_id": action_id, "decision": decision, "comment": "Reviewed authentication evidence"},
         headers=analyst_headers,
     )
     assert app_res.status_code == 200
-    assert app_res.json()["approval_status"] == "approved"
+    assert app_res.json()["approval_status"] == decision
     after = await client.get(f"/api/v1/investigations/{investigation_id}", headers=viewer_headers)
     assert after.json()["status"] == "completed"
-    
+    if langgraph:
+        assert after.json()["completed_at"] is not None
+        assert len(after.json()["agent_runs"]) == 5
+
     replay = await client.post("/api/v1/automation/trigger", json=approval_trigger, headers=analyst_headers)
-    assert replay.status_code == 202
+    assert replay.status_code == (202 if decision == "approved" else 409)
     rejected = await client.post(
         f"/api/v1/incidents/{incident_id}/approvals",
         json={"action_id": action_id, "decision": "rejected", "comment": "Changed decision"},
@@ -179,7 +196,7 @@ async def test_full_investigation_approval_and_close_flow(
         "/api/v1/automation/runs", params={"incident_id": incident_id}, headers=viewer_headers
     )
     assert runs_res.status_code == 200
-    assert runs_res.json()["total"] == 3  # auto workflow_a_triage + workflow_b_approval + manual workflow_a_triage
+    assert runs_res.json()["total"] == (3 if decision == "approved" else 2)
 
     # 9. Close incident
     close_res = await client.post(
@@ -199,8 +216,11 @@ async def test_full_investigation_approval_and_close_flow(
     assert dash["events_24h"] >= 1
     assert len(dash["mitre_top_tactics"]) == (1 if langgraph else 0)
     if langgraph:
-        assert [item["event"] for item in deliveries] == [
-            "incident.created", "response_action.approved", "incident.created", "incident.closed"
-        ]
-        assert deliveries[1]["response_action_id"] == action_id
-        assert {item["external_reference"] for item in runs_res.json()["items"]} == {"1", "2", "3"}
+        expected_events = ["incident.created", "incident.created", "incident.closed"]
+        if decision == "approved":
+            expected_events.insert(1, "response_action.approved")
+            assert deliveries[1]["response_action_id"] == action_id
+        assert [item["event"] for item in deliveries] == expected_events
+        assert {item["external_reference"] for item in runs_res.json()["items"]} == {
+            str(number) for number in range(1, len(expected_events))
+        }

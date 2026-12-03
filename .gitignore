@@ -21,6 +21,8 @@ ENV/
 htmlcov/
 .coverage
 
+sentinelx_checkpoints.db*
+
 # Local Wazuh delivery queue
 .sentinelx-spool/
 

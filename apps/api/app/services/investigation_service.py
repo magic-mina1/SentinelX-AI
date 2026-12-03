@@ -9,7 +9,7 @@ from time import monotonic
 from uuid import UUID
 
 from anyio import CancelScope
-from sqlalchemy import func, select, update
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import get_settings
@@ -459,35 +459,47 @@ class InvestigationService:
             attack_techniques=techs,
             response_actions=actions,
         )
-    async def _resume_graph_after_decision(self, action, comment, actor_id) -> None:
-        factory = get_settings().investigation_agent_registry
-        if not factory or action.investigation_id is None:
+    async def _resume_graph_after_decision(self, inv: Investigation, comment: str) -> None:
+        if inv.status != "partial" or inv.completed_at is not None:
             return
 
-        async def count(status: str) -> int:
-            return await self.session.scalar(
-                select(func.count()).select_from(ResponseAction).where(
-                    ResponseAction.investigation_id == action.investigation_id,
-                    ResponseAction.approval_status == status,
-                )
-            )
+        actions = await self.inv_repo.list_response_actions_by_investigation(inv.id)
+        if any(action.approval_status == "pending" for action in actions):
+            return
 
-        if await count("pending"):
-            return  # still waiting for other actions
-        decision = "approved" if await count("approved") else "rejected"
+        factory = get_settings().investigation_agent_registry
+        if not factory:
+            raise AppError(status_code=503, code="GRAPH_UNAVAILABLE", message="Agent registry is unavailable")
+
+        approved = [action for action in actions if action.approval_status == "approved"]
+        payload = {
+            "decision": "approved" if approved else "rejected",
+            "approved_by": str(approved[-1].approved_by) if approved else None,
+            "approved_actions": sorted(str(action.id) for action in approved),
+            "rejection_reason": None if approved else comment,
+            "approved_at": _utcnow().isoformat(),
+        }
         try:
             from app.integrations.investigation_graph import load_registry, resume_graph
 
-            result = await resume_graph(
-                load_registry(factory), action.investigation_id, decision, str(actor_id), comment
-            )
-            inv = await self.inv_repo.get_investigation(action.investigation_id)
-            if result is not None and inv and inv.status == "partial":
-                inv.status = "completed"
-                inv.completed_at = _utcnow()
-                await self.session.commit()
+            result = await resume_graph(load_registry(factory), inv.id, payload)
         except Exception:
-            logger.error("LangGraph resume failed for investigation %s", action.investigation_id)
+            logger.error("LangGraph resume failed for investigation %s", inv.id)
+            raise AppError(status_code=503, code="GRAPH_UNAVAILABLE", message="Investigation could not resume")
+        if result is None:
+            raise AppError(
+                status_code=409,
+                code="GRAPH_CHECKPOINT_MISSING",
+                message="The approval checkpoint is missing. Start a new investigation.",
+            )
+        status = result.get("execution_status")
+        if status not in {"completed", "partial", "rejected"}:
+            raise AppError(status_code=503, code="GRAPH_RESUME_FAILED", message="Investigation could not finalize")
+        inv.status = "completed" if status == "rejected" else status
+        inv.completed_at = _utcnow()
+        incident = await self.event_repo.get_incident_by_id(inv.incident_id)
+        if incident and incident.status == "pending_approval":
+            incident.status = "open"
 
     async def submit_approval(
         self,
@@ -503,6 +515,10 @@ class InvestigationService:
         if action.approval_status != "pending":
             raise AppError(status_code=409, code="ALREADY_DECIDED", message="The response action already has a decision")
 
+        investigation = await self.inv_repo.get_investigation(action.investigation_id, for_update=True)
+        if investigation is None:
+            raise AppError(status_code=404, code="NOT_FOUND", message="Investigation not found")
+
         action.approval_status = req.decision
         action.approved_by = actor_id
         action.approval_comment = req.comment
@@ -515,8 +531,9 @@ class InvestigationService:
             resource_id=action.id,
             details={"incident_id": str(incident_id), "comment": req.comment},
         )
+        await self.session.flush()
+        await self._resume_graph_after_decision(investigation, req.comment)
         await self.session.commit()
-        await self._resume_graph_after_decision(action, req.comment, actor_id)
         if req.decision == "approved":
             await self.automation.trigger(
                 AutomationTriggerRequest(

@@ -1,9 +1,12 @@
 """Translate persisted telemetry and LangGraph progress at the API boundary."""
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from importlib import import_module
 
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from sqlalchemy.engine import make_url
 from langgraph.types import Command
 
 from ai.graph import build_investigation_graph
@@ -12,6 +15,7 @@ from ai.nodes import NodeExecutionConfig
 from ai.schemas.outputs import EventContext, EvidenceItem
 from ai.state import create_initial_state
 
+from app.core.config import get_settings
 from app.models.events import SecurityEvent
 from app.models.investigations import Evidence, Investigation
 
@@ -24,7 +28,32 @@ AGENT_OUTPUTS = {
     "response_advisor": "response_recommendations",
 }
 
-_CHECKPOINTER = MemorySaver()  # same instance for run and resume
+@asynccontextmanager
+async def open_graph(registry: AgentRegistry):
+    settings = get_settings()
+    database = make_url(settings.database_migration_url or settings.database_url)
+    if database.get_backend_name() == "sqlite":
+        async with AsyncSqliteSaver.from_conn_string(settings.investigation_checkpoint_path) as saver:
+            yield build_investigation_graph(
+                registry, checkpointer=saver, config=NodeExecutionConfig.from_env()
+            )
+        return
+
+    query = dict(database.query)
+    ssl = query.pop("ssl", None)
+    if ssl:
+        query.setdefault("sslmode", ssl)
+    connection = database.set(drivername="postgresql", query=query).render_as_string(hide_password=False)
+    async with AsyncPostgresSaver.from_conn_string(connection) as saver:
+        # Serialize the saver's schema bootstrap across API workers.
+        await saver.conn.execute("SELECT pg_advisory_lock(718311045)")
+        try:
+            await saver.setup()
+        finally:
+            await saver.conn.execute("SELECT pg_advisory_unlock(718311045)")
+        yield build_investigation_graph(
+            registry, checkpointer=saver, config=NodeExecutionConfig.from_env()
+        )
 
 
 def load_registry(factory_path: str) -> AgentRegistry:
@@ -77,26 +106,25 @@ async def stream_graph(
         original_events=context,
         evidence_references=references,
     )
-    graph = build_investigation_graph(
-        registry, checkpointer=_CHECKPOINTER, config=NodeExecutionConfig.from_env()
-    )
     config = {"configurable": {"thread_id": f"inv-{investigation.id}"}}
-    async for mode, payload in graph.astream(initial, config, stream_mode=["tasks", "updates", "values"]):
-        yield mode, payload
+    async with open_graph(registry) as graph:
+        async for mode, payload in graph.astream(
+            initial, config, stream_mode=["tasks", "updates", "values"], durability="sync"
+        ):
+            yield mode, payload
 
 
-async def resume_graph(registry, investigation_id, decision, approved_by, reason=None):
-    graph = build_investigation_graph(
-        registry, checkpointer=_CHECKPOINTER, config=NodeExecutionConfig.from_env()
-    )
+async def resume_graph(registry: AgentRegistry, investigation_id, payload: dict):
     config = {"configurable": {"thread_id": f"inv-{investigation_id}"}}
-    snapshot = await graph.aget_state(config)
-    if not snapshot or not snapshot.next:
-        return None  # no run is waiting for a decision
-    payload = {
-        "decision": decision,
-        "approved_by": approved_by,
-        "approved_at": datetime.now(timezone.utc).isoformat(),
-        "rejection_reason": reason,
-    }
-    return await graph.ainvoke(Command(resume=payload), config)
+    async with open_graph(registry) as graph:
+        snapshot = await graph.aget_state(config)
+        if snapshot.next == ("human_approval",):
+            return await graph.ainvoke(Command(resume=payload), config, durability="sync")
+
+        # The checkpoint may already be finalized if the SQL transaction failed
+        # after the graph completed. Reuse it only for the same decision.
+        recorded = snapshot.values.get("human_approval") or {}
+        keys = ("decision", "approved_by", "approved_actions")
+        if not snapshot.next and recorded and all(recorded.get(key) == payload[key] for key in keys):
+            return snapshot.values
+        return None
