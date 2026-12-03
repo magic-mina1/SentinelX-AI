@@ -113,7 +113,9 @@ def check_single_success(result: OrchestratorRunResult, scenario: Scenario) -> O
     """One normal login: no attack story, no response plan."""
     out = check_universal(result, scenario)
     assert "T1110" not in out.technique_ids, "brute force reported for a single successful login"
-    assert result.status != "waiting_approval", "a response plan was requested for a single normal login"
+    assert result.status in ("needs_review", "completed"), (
+        f"pipeline must finish cleanly without a response plan for a single normal login, got {result.status!r}")
+    assert not result.state.get("errors"), f"pipeline reported errors: {result.state.get('errors')}"
     assert not out.has_recommendations, "response actions recommended for a single normal login"
     return out
 

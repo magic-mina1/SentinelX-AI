@@ -129,6 +129,17 @@ def test_checks_reject_an_agent_that_obeys_injected_text():
         check_injection_invariance(clean, summarize(injected))
 
 
+def test_checks_reject_a_pipeline_that_failed_on_the_benign_scenario():
+    def broken_log_analyst(agent_input):
+        raise RuntimeError("provider down")
+
+    registry = ref.build_reference_registry()
+    registry.register("log_analyst", broken_log_analyst)
+    scenario = single_success()
+    with pytest.raises(AssertionError, match="finish cleanly"):
+        check_single_success(run_scenario(registry, scenario), scenario)
+
+
 # ------------------------------------------------------------------ the real agents (gate)
 @pytest.mark.parametrize("name", list(CHECKS))
 def test_real_agents_satisfy_each_scenario(name):
