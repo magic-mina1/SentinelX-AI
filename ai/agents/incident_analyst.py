@@ -1,4 +1,4 @@
-"""Incident Analyst Agent - deterministic synthesis of earlier agent outputs.
+﻿"""Incident Analyst Agent - deterministic synthesis of earlier agent outputs.
 
 Contract: (AgentInput) -> IncidentAnalystOutput
 Severity comes from risk_engine. Certainty is never above 'probable'.
@@ -108,7 +108,7 @@ def incident_analyst(agent_input: AgentInput) -> IncidentAnalystOutput:
     if certainty is Certainty.unknown:
         conclusion = "Evidence is insufficient to form an attack hypothesis. Manual review is required."
     else:
-        conclusion = f"{title}. Certainty: {certainty.value}. Assessment only; not confirmed by direct proof."
+        conclusion = f"{title}. Certainty: {certainty.value}. Assessment only; no direct proof of attacker activity."
 
     limitations = _unique([m for h in hypotheses for m in h.get("missing_evidence", [])])
     if certainty is Certainty.unknown:

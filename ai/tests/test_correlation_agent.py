@@ -1,4 +1,4 @@
-
+﻿
 import pytest
 from datetime import datetime, timezone, timedelta
 
@@ -7,7 +7,7 @@ from ai.schemas.outputs import (
     EventContext,
     Relationship,
 )
-from ai.contracts.agents.correlation_agent import correlation_agent
+from ai.agents.correlation_agent import correlation_agent
 
 def make_event(
     event_id,
