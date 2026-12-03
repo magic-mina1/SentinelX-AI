@@ -64,6 +64,13 @@ Start the API from the repository root so the `ai` package is importable:
 python -m uvicorn app.main:app --app-dir apps/api --port 8000
 ```
 
+On Windows with PostgreSQL checkpoints, use the selector event loop required
+by Psycopg's async connections:
+
+```powershell
+python -m uvicorn app.main:app --app-dir apps/api --port 8000 --loop asyncio:SelectorEventLoop
+```
+
 Set `INVESTIGATION_AGENT_REGISTRY` to a trusted `module:factory` on the
 server. The factory must return an `ai.interfaces.AgentRegistry` populated
 with the agents supplied by the investigation team. A missing registration
