@@ -19,6 +19,10 @@ SUCCESS_AFTER_FAILURE_POINTS = 25
 MULTI_USERNAME_POINTS = 5
 PRIV_ESC_POINTS = 10
 MAX_SCORE = 100
+# Keep identical to the thresholds in apps/api/app/services/correlation_service.py
+CRITICAL_THRESHOLD = 85
+HIGH_THRESHOLD = 65
+MEDIUM_THRESHOLD = 35
 
 
 @dataclass(frozen=True)
@@ -57,11 +61,11 @@ def event_time(event: Any) -> datetime | None:
 
 
 def severity_from_score(score: int) -> str:
-    if score >= 80:
+    if score >= CRITICAL_THRESHOLD:
         return "critical"
-    if score >= 60:
+    if score >= HIGH_THRESHOLD:
         return "high"
-    if score >= 30:
+    if score >= MEDIUM_THRESHOLD:
         return "medium"
     return "low"
 

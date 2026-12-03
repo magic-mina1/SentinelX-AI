@@ -90,7 +90,7 @@ def test_risk_is_capped_at_100_and_critical():
 
 @pytest.mark.parametrize(
     "score,expected",
-    [(0, "low"), (29, "low"), (30, "medium"), (59, "medium"), (60, "high"), (79, "high"), (80, "critical")],
+    [(0, "low"), (34, "low"), (35, "medium"), (64, "medium"), (65, "high"), (84, "high"), (85, "critical")],
 )
 def test_severity_boundaries(score, expected):
     assert severity_from_score(score) == expected
