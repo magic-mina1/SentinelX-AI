@@ -158,7 +158,7 @@ class InvestigationService:
         self.automation = AutomationService(self.inv_repo)
 
     async def trigger_investigation(
-        self, incident_id: UUID, *, force_rerun: bool = False
+        self, incident_id: UUID, *, force_rerun: bool = False, actor_id: UUID | None = None
     ) -> InvestigateTriggerResponse:
         incident = await self.event_repo.get_incident_by_id(incident_id)
         if incident is None:
@@ -183,6 +183,14 @@ class InvestigationService:
             evidence_sufficient=False,
         )
         self.session.add(inv)
+        await self.session.flush()
+        self.inv_repo.add_audit_log(
+            actor_id=actor_id,
+            action="investigation.started",
+            resource_type="investigation",
+            resource_id=inv.id,
+            details={"incident_id": str(incident_id), "trigger_type": "manual", "force_rerun": force_rerun},
+        )
         incident.status = "investigating"
         await self.session.commit()
 
@@ -373,6 +381,13 @@ class InvestigationService:
             inv.status = "failed"
             inv.limitations = ["LangGraph could not complete the investigation."]
             inv.completed_at = _utcnow()
+            self.inv_repo.add_audit_log(
+                actor_id=None,
+                action="investigation.failed",
+                resource_type="investigation",
+                resource_id=inv.id,
+                details={"incident_id": str(inv.incident_id), "reason": "graph_execution_error"},
+            )
             incident = await self.event_repo.get_incident_by_id(inv.incident_id)
             if incident and incident.status == "investigating":
                 incident.status = "open"
@@ -404,6 +419,18 @@ class InvestigationService:
         failed = state.get("execution_status") == "failed"
         inv.status = "failed" if failed else "partial" if interrupted or state.get("needs_review") else "completed"
         inv.completed_at = None if interrupted and recs else _utcnow()
+        if failed:
+            self.inv_repo.add_audit_log(
+                actor_id=None,
+                action="investigation.failed",
+                resource_type="investigation",
+                resource_id=inv.id,
+                details={
+                    "incident_id": str(inv.incident_id),
+                    "reason": "agent_failure_DISABLED",
+                    "errors": [f"{e.get('stage')}: {e.get('error_type')}" for e in state.get("errors", [])],
+                },
+            )
 
         hypotheses = (state.get("attack_hypotheses") or {}).get("hypotheses", [])
         for hypothesis in hypotheses:

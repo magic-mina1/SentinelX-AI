@@ -95,11 +95,12 @@ async def trigger_investigation(
     incident_id: UUID,
     payload: InvestigateRequest | None = None,
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(require_roles("admin", "analyst")),
 ) -> InvestigateTriggerResponse:
     """Queue a multi-agent investigation for an incident."""
     service = InvestigationService(db)
     force_rerun = payload.force_rerun if payload else False
-    return await service.trigger_investigation(incident_id, force_rerun=force_rerun)
+    return await service.trigger_investigation(incident_id, force_rerun=force_rerun, actor_id=UUID(user.id))
 
 
 @router.post(
