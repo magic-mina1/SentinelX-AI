@@ -427,7 +427,7 @@ class InvestigationService:
                 resource_id=inv.id,
                 details={
                     "incident_id": str(inv.incident_id),
-                    "reason": "agent_failure_DISABLED",
+                    "reason": "agent_failure",
                     "errors": [f"{e.get('stage')}: {e.get('error_type')}" for e in state.get("errors", [])],
                 },
             )

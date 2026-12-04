@@ -88,6 +88,7 @@ async def test_agent_failure_is_audited_without_raw_error_text(
     logs = await _failed_logs(db_session)
     assert len(logs) == 1
     assert logs[0].actor_id is None
+    assert logs[0].details["reason"] == "agent_failure"
     assert logs[0].details["incident_id"] == incident_id
     assert SECRET_MARKER not in str(logs[0].details)
 
