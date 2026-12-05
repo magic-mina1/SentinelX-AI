@@ -55,7 +55,9 @@ const en = {
   "كلمة المرور": "Password",
   "دخول": "Sign in",
   "عرض تجريبي - يمكن استخدام أي بيانات للتسجيل": "Demo - you can sign in with any credentials",
-
+  "جارٍ تسجيل الدخول...": "Signing in...",
+  "البريد الإلكتروني أو كلمة المرور غير صحيحة": "Invalid email or password",
+  "تعذّر الاتصال بالخادم": "Could not reach the server",
   // SOC Overview
   "نظرة عامة على SOC": "SOC Overview",
   "حالة الأمان الفعلية والمناظر التهديدية في الوقت الحقيقي": "Live security posture and threat landscape in real time",

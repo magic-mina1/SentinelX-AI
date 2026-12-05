@@ -18,7 +18,8 @@ import Layout from './components/Layout';
 import { LanguageProvider } from './i18n/LanguageContext';
 
 function AppContent() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  if (isLoading) return null;
 
   const Protected = () => (isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />);
   const Logout = () => {
