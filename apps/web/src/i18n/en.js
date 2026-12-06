@@ -96,6 +96,13 @@ const en = {
   "الفئة": "Category",
   "تحديث كل 5 ثوانٍ": "Refreshes every 5 seconds",
   "لا توجد أحداث": "No events",
+  "ثقة تحليل الذكاء الاصطناعي": "AI analysis confidence",
+  "غير متاح": "Not available",
+  "نشاط التهديدات": "Threat activity",
+  "بحسب آخر 50 حدث (UTC)": "Based on the latest 50 events (UTC)",
+  "أعلى درجة خطر": "Highest risk score",
+  "الحوادث المفتوحة": "Open incidents",
+  "أكثر عناوين المصدر": "Top source IPs",
   // SOC Overview
   "نظرة عامة على SOC": "SOC Overview",
   "حالة الأمان الفعلية والمناظر التهديدية في الوقت الحقيقي": "Live security posture and threat landscape in real time",
