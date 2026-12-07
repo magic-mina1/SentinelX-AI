@@ -12,6 +12,7 @@ from __future__ import annotations
 from copy import copy
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 import random
 import time
 from typing import Any, Mapping
@@ -20,6 +21,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ai.agents import LogAnalystAgent, build_registry as build_team_registry
+from ai.alert_compressor import DEFAULT_BURST_THRESHOLD
 from ai.interfaces import AgentRegistry
 from ai.llm_security import (
     OPENAI_DEFAULT_BASE_URL,
@@ -27,6 +29,7 @@ from ai.llm_security import (
     validate_llm_base_url,
 )
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
+from ai.triage_cache import TriageResponseCache
 
 from app.core.config import Settings, get_settings
 from app.integrations.soc_references import render_reference_context, retrieve_soc_references
@@ -264,12 +267,82 @@ class OpenAILogAnalystModel:
 
 
 class GroundedLogAnalyst(LogAnalystAgent):
+    """Log Analyst that appends reviewed SOC references to its per-request prompt.
+
+    The shared instance owns the optional :class:`TriageResponseCache` and the
+    burst-compression threshold. ``copy.copy(self)`` keeps per-request prompt
+    grounding isolated while the *same* thread-safe cache object is inherited by
+    every shallow copy, so a cache hit is shared across distinct investigations.
+    """
+
+    def __init__(
+        self,
+        llm: Any | None = None,
+        *,
+        max_retries: int | None = None,
+        cache: TriageResponseCache | None = None,
+        burst_threshold: int = DEFAULT_BURST_THRESHOLD,
+    ) -> None:
+        super().__init__(
+            llm,
+            max_retries=max_retries,
+            cache=cache,
+            burst_threshold=burst_threshold,
+        )
+
     def analyze(self, agent_input: AgentInput) -> LogAnalystOutput:
         references = retrieve_soc_references(event.event_category for event in agent_input.events)
         # Keep the shared agent's prompt unchanged across concurrent investigations.
         analyst = copy(self)
         analyst.system_prompt += "\n\n" + render_reference_context(references)
-        return LogAnalystAgent.analyze(analyst, agent_input)
+        output = LogAnalystAgent.analyze(analyst, agent_input)
+        # Observability only: last completed run wins. Prompt and cache stay isolated.
+        self.last_run_metrics = analyst.last_run_metrics
+        return output
+
+    def triage_cache_stats(self) -> dict[str, Any]:
+        """Return secret-free cache counters for health/diagnostic endpoints."""
+
+        cache = self.cache
+        if cache is None:
+            return {"enabled": False}
+        return {
+            "enabled": True,
+            "ttl_seconds": cache.ttl_seconds,
+            "max_entries": cache.max_entries,
+            "size": len(cache),
+            **cache.stats.as_dict(),
+        }
+
+
+@lru_cache(maxsize=8)
+def _shared_triage_cache(ttl_seconds: int, max_entries: int) -> TriageResponseCache:
+    """Process-wide cache shared across registry rebuilds.
+
+    The production factory is invoked once per investigation, so a cache created
+    inside each ``build_registry()`` call would never produce a cross-request hit.
+    Keying the singleton by the validated bounds keeps the cache shared while
+    still honouring configuration changes (a new TTL/size yields a new cache).
+    """
+
+    return TriageResponseCache(ttl_seconds=ttl_seconds, max_entries=max_entries)
+
+
+def build_triage_cache(settings: Settings) -> TriageResponseCache | None:
+    """Build (or reuse) the shared cache described by settings; ``None`` disables it."""
+
+    if not settings.log_analyst_cache_enabled:
+        return None
+    return _shared_triage_cache(
+        settings.log_analyst_cache_ttl_seconds,
+        settings.log_analyst_cache_max_entries,
+    )
+
+
+def clear_shared_triage_cache() -> None:
+    """Drop process-wide cache references (useful after configuration changes)."""
+
+    _shared_triage_cache.cache_clear()
 
 
 def _api_key(settings: Settings) -> str:
@@ -302,9 +375,16 @@ def build_llm_client(settings: Settings) -> OpenAILogAnalystModel:
     )
 
 
-def build_registry() -> AgentRegistry:
-    settings = get_settings()
-    key = _api_key(settings)
+def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
+    """Build the production registry from validated settings.
+
+    A missing/placeholder LLM key keeps the deterministic fallback. With a real
+    key, the real Log Analyst is wired with the shared triage cache (when
+    enabled) and the configured alert-burst compression threshold.
+    """
+
+    resolved = settings if settings is not None else get_settings()
+    key = _api_key(resolved)
     registry = build_team_registry()
     if not key or key.startswith("replace-with-"):
         return registry
@@ -312,9 +392,18 @@ def build_registry() -> AgentRegistry:
         "log_analyst",
         # Transport retries live in the client; node-level retries cover the
         # whole agent stage. Keeping this at 0 avoids multiplicative retries.
-        GroundedLogAnalyst(llm=build_llm_client(settings), max_retries=0),
+        GroundedLogAnalyst(
+            llm=build_llm_client(resolved),
+            max_retries=0,
+            cache=build_triage_cache(resolved),
+            burst_threshold=resolved.log_analyst_burst_threshold,
+        ),
     )
     return registry
+
+
+# Backwards-compatible descriptive alias for the registry factory.
+build_production_agent_registry = build_registry
 
 
 __all__ = [
@@ -323,5 +412,8 @@ __all__ = [
     "OpenAILogAnalystModel",
     "RETRYABLE_STATUS_CODES",
     "build_llm_client",
+    "build_production_agent_registry",
     "build_registry",
+    "build_triage_cache",
+    "clear_shared_triage_cache",
 ]

@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     # Optional attribution headers, sent only when the base URL is OpenRouter.
     llm_http_referer: str = ""
     llm_x_title: str = ""
+    # Log Analyst triage cache & alert-burst compression (deterministic, offline).
+    # The cache is bounded and short-lived; disable it to always call the LLM.
+    log_analyst_cache_enabled: bool = True
+    log_analyst_cache_ttl_seconds: int = Field(default=600, ge=1)
+    log_analyst_cache_max_entries: int = Field(default=256, ge=1)
+    log_analyst_burst_threshold: int = Field(default=3, ge=1)
     investigation_agent_registry: str = ""
     investigation_checkpoint_path: str = "./sentinelx_checkpoints.db"
 
