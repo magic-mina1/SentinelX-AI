@@ -24,6 +24,7 @@ import BarTimeline, { type TimelineBucket } from "@/components/charts/BarTimelin
 import Donut from "@/components/charts/Donut";
 import ConfidenceBars, { type ConfidenceItem } from "@/components/charts/ConfidenceBars";
 import GlobeBackdrop from "@/components/charts/GlobeBackdrop";
+import AttackVolumeTrend from "@/components/charts/AttackVolumeTrend";
 import AssistantBar from "@/components/AssistantBar";
 import KpiTile from "@/components/KpiTile";
 
@@ -585,6 +586,28 @@ export default function SOCOverview() {
 
         {/* RIGHT RAIL: Threat Gauge + Severity Donut + ATT&CK Tactics + AI Confidence */}
         <div className="md:col-span-2 lg:col-span-4 flex flex-col gap-5">
+          {/* Attack Volume Trend */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("????? ??? ???????")}</h2>
+              <span className="text-[10px] font-mono text-[#94A3B8]">{timeRange}</span>
+            </div>
+            {loading ? (
+              <div className="h-24 skeleton" aria-hidden="true" />
+            ) : eventsError ? (
+              <p role="alert" className="text-xs text-[#FDA4AF]">
+                {eventsError}
+              </p>
+            ) : events.length === 0 ? (
+              <p className="text-sm text-[#94A3B8] py-6 text-center">{t("?? ???? ?????")}</p>
+            ) : (
+              <AttackVolumeTrend
+                data={timelineBuckets}
+                ariaLabel={`${t("????? ??? ???????")} (${timeRange}, UTC)`}
+                caption={`${t("?????")} / ${timeRange}`}
+              />
+            )}
+          </section>
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-base font-bold text-[#F8FAFC]">{t("أعلى درجة خطر")}</h2>
