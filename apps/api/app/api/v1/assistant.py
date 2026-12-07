@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.auth import CurrentUser, get_current_user
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
-from app.integrations.production_agent_registry import OpenAILogAnalystModel
+from app.integrations.production_agent_registry import OpenAILogAnalystModel, build_llm_client
 from app.integrations.soc_references import (
     render_reference_context,
     retrieve_soc_references,
@@ -41,15 +41,7 @@ class AssistantResponse(BaseModel):
 
 
 def _llm(settings: Settings) -> OpenAILogAnalystModel:
-    key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
-    if not key or key.startswith("replace-with-"):
-        raise RuntimeError("LLM is not configured on this deployment")
-    return OpenAILogAnalystModel(
-        api_key=key,
-        model=settings.llm_model,
-        timeout=settings.llm_timeout_seconds,
-        base_url=settings.llm_base_url,
-    )
+    return build_llm_client(settings)
 
 
 async def _build_investigation_context(

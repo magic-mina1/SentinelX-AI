@@ -26,10 +26,10 @@ network). The package has no hard dependency on LangChain/LangGraph.
 """
 
 from __future__ import annotations
-import time
 
 import json
 import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
@@ -37,6 +37,7 @@ from typing import Any, Protocol, runtime_checkable
 from pydantic import ValidationError
 
 from ai.interfaces import AgentInput
+from ai.llm_security import sanitize_error_message
 from ai.schemas.outputs import EventContext, EvidenceItem, LogAnalystOutput
 from ai.state import InvestigationState, utcnow_iso
 
@@ -279,6 +280,15 @@ class LogAnalystAgent:
             content = "".join(str(part) for part in content)
         return str(content)
 
+    def _safe_error(self, exc: BaseException) -> str:
+        """Redact provider keys before an error is retried or persisted in state."""
+
+        return sanitize_error_message(
+            f"{type(exc).__name__}: {exc}" if not isinstance(exc, LogAnalystAgentError) else str(exc),
+            _MAX_RETRY_CONTEXT_CHARS,
+            secrets=(getattr(self.llm, "_api_key", "") or "",),
+        )
+
     # -- Main entry point --------------------------------------------------
 
     def analyze(self, agent_input: AgentInput) -> LogAnalystOutput:
@@ -304,15 +314,13 @@ class LogAnalystAgent:
                 validate_log_analyst_references(output, agent_input)
                 return output
             except (LogAnalystAgentError, ValidationError, ValueError) as exc:
-                last_error = str(exc)[:_MAX_RETRY_CONTEXT_CHARS]
+                last_error = self._safe_error(exc)
             except Exception as exc:  # transient LLM/transport failures (e.g. fakes in tests)
-                last_error = f"{type(exc).__name__}: {exc}"[:_MAX_RETRY_CONTEXT_CHARS]
-                # تأخير في حالة Rate Limit (HTTP 429) قبل المحاولة التالية
+                last_error = self._safe_error(exc)
+                # Back off on HTTP 429 (rate limit) before the next attempt.
                 if "429" in str(exc) and attempt < self.total_attempts:
                     time.sleep(5 * attempt)
 
-
-        
         raise LogAnalystAgentError(
             f"Log Analyst failed after {self.total_attempts} attempt(s). Last error: {last_error}",
             attempts=self.total_attempts,
@@ -393,7 +401,11 @@ def run_log_analyst(
         output = agent.analyze(agent_input)
     except Exception as exc:  # node must never crash the pipeline
         attempts = getattr(exc, "attempts", None) or agent.total_attempts
-        message = str(exc)
+        message = sanitize_error_message(
+            str(exc),
+            _MAX_RETRY_CONTEXT_CHARS,
+            secrets=(getattr(llm, "_api_key", "") or "",),
+        )
         agent_errors = [
             *_existing_entries(state, "agent_errors"),
             {"agent": "log_analyst", "error": message, "attempt": attempts},

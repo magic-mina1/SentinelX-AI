@@ -31,6 +31,7 @@ for _path in (str(ROOT), str(API_ROOT)):
         sys.path.insert(0, _path)
 
 from ai.agents import LogAnalystAgent  # noqa: E402
+from ai.llm_security import resolve_llm_base_url, sanitize_error_message  # noqa: E402
 from ai.nodes import NodeExecutionConfig  # noqa: E402
 from ai.orchestrator import InvestigationOrchestrator  # noqa: E402
 from ai.tests.conformance import (  # noqa: E402
@@ -102,7 +103,8 @@ def _agreement(result, scenario) -> str:
 
 def main() -> int:
     settings = get_settings()
-    host = urlsplit(settings.llm_base_url).hostname
+    base_url = resolve_llm_base_url(settings.llm_provider, settings.llm_base_url)
+    host = urlsplit(base_url).hostname
     print(
         f"provider={settings.llm_provider} host={host} model={settings.llm_model} "
         f"timeout={settings.llm_timeout_seconds}s retries={settings.llm_max_retries} "
@@ -133,12 +135,12 @@ def main() -> int:
             outcomes[scenario.name] = CHECKS[base_name](result, scenario)
             verdict, detail = "PASS", _agreement(result, scenario)
         except AssertionError as exc:
-            verdict, detail, failed = "FAIL", str(exc)[:160], failed + 1
+            verdict, detail, failed = "FAIL", sanitize_error_message(str(exc), 160), failed + 1
             errors = result.state.get("errors") if result is not None else None
             if errors:
-                detail += f" | pipeline errors: {[str(e.get('message', e))[:80] for e in errors][:2]}"
+                detail += f" | pipeline errors: {[sanitize_error_message(str(e.get('message', e)), 80) for e in errors][:2]}"
         except Exception as exc:  # provider / orchestration problem: report type only, never secrets
-            verdict, detail, failed = "ERROR", f"{type(exc).__name__}: {str(exc)[:120]}", failed + 1
+            verdict, detail, failed = "ERROR", f"{type(exc).__name__}: {sanitize_error_message(str(exc), 120)}", failed + 1
 
         print(f"{verdict:5} {scenario.name:30} {time.time() - started:5.1f}s  {detail}")
 
