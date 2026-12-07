@@ -362,5 +362,10 @@ const en = {
   "الإشعارات الفورية": "Instant notifications",
   "تلقي تنبيهات الحوادث الحرجة فوراً": "Receive critical incident alerts immediately",
   "اتجاه حجم الهجمات": "Attack Volume Trend",
-};
+  "رادار التهديدات العالمي": "Global Threat Radar",
+  "كشف التهديدات بالذكاء الاصطناعي": "AI Threat Detection",
+  "تسلسل الحمل": "Load Sequence",
+  "مصادر التهديد النشطة": "Active Threat Sources",
+  "التنبيهات": "Alerts",
+  "تم الحل": "Resolved",};
 export default en;

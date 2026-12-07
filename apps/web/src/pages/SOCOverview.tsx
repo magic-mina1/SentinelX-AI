@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import {
   Activity,
   AlertCircle,
+  BarChart3,
+  CheckCircle2,
   ClipboardCheck,
   Pause,
   Play,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -314,6 +317,11 @@ export default function SOCOverview() {
     return (distribution.critical ?? 0) + (distribution.high ?? 0);
   }, [summary, distribution]);
 
+  const resolvedIncidents = useMemo(
+    () => incidents.filter((i) => i.status === "closed").length,
+    [incidents]
+  );
+
   const filteredIncidents = useMemo(() => {
     const base = selectedSeverity
       ? incidents.filter((i) => i.severity === selectedSeverity)
@@ -584,8 +592,99 @@ export default function SOCOverview() {
           </section>
         </div>
 
-        {/* RIGHT RAIL: Threat Gauge + Severity Donut + ATT&CK Tactics + AI Confidence */}
+        {/* RIGHT RAIL: Global Threat Radar + AI Threat Detection + Load Sequence + Gauge + Donut + ATT&CK + AI Confidence */}
         <div className="md:col-span-2 lg:col-span-4 flex flex-col gap-5">
+          {/* Global Threat Radar */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("رادار التهديدات العالمي")}</h2>
+              <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <div className="h-32 skeleton" aria-hidden="true" />
+            ) : !summary ? (
+              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+            ) : (
+              <div className="flex flex-col items-center">
+                <Gauge
+                  value={summary.open_incidents}
+                  max={Math.max(10, summary.open_incidents)}
+                  label={t("مصادر التهديد النشطة")}
+                  bandLabel={summary.critical_count ? `${summary.critical_count} ${t("حرج")}` : undefined}
+                />
+                <p className="mt-2 text-xs text-[#94A3B8]">
+                  {summary.open_incidents} {t("مصادر التهديد النشطة")}
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* AI Threat Detection */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("كشف التهديدات بالذكاء الاصطناعي")}</h2>
+              <Sparkles className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+              </div>
+            ) : !summary ? (
+              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30">
+                  <p className="text-[11px] text-[#FDA4AF] font-medium">{t("عالي")}</p>
+                  <p className="text-xl font-bold text-[#F43F5E] tabular-nums">{distribution.high ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30">
+                  <p className="text-[11px] text-[#FCD34D] font-medium">{t("متوسط")}</p>
+                  <p className="text-xl font-bold text-[#F59E0B] tabular-nums">{distribution.medium ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30">
+                  <p className="text-[11px] text-[#93C5FD] font-medium">{t("منخفض")}</p>
+                  <p className="text-xl font-bold text-[#3B82F6] tabular-nums">{distribution.low ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30">
+                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("محلول")}</p>
+                  <p className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents}</p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Load Sequence */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("تسلسل الحمل")}</h2>
+              <BarChart3 className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <div className="h-24 skeleton" aria-hidden="true" />
+            ) : !summary ? (
+              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                    <span className="text-xs text-[#CBD5E1]">{t("التنبيهات")}</span>
+                  </div>
+                  <span className="text-xl font-bold text-[#F8FAFC] tabular-nums">{summary.events_24h.toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
+                    <span className="text-xs text-[#CBD5E1]">{t("تم الحل")}</span>
+                  </div>
+                  <span className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents.toLocaleString()}</span>
+                </div>
+              </div>
+            )}
+          </section>
           {/* Attack Volume Trend */}
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
