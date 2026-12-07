@@ -50,19 +50,19 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   me: () => apiFetch<UserProfile>("/auth/me"),
-  dashboardSummary: () => apiFetch<DashboardSummary>("/dashboard/summary"),
+  dashboardSummary: (signal?: AbortSignal) => apiFetch<DashboardSummary>("/dashboard/summary", { signal }),
   listEvents: (params = "", signal?: AbortSignal) =>
     apiFetch<{ items: SecurityEvent[]; total: number }>(`/events${params}`, { signal }),
-  listIncidents: () =>
-    apiFetch<{ items: Incident[]; total: number }>("/incidents?limit=50"),
-  getIncident: (id: string) => apiFetch<IncidentDetail>(`/incidents/${id}`),
+  listIncidents: (signal?: AbortSignal, page = 1) =>
+    apiFetch<{ items: Incident[]; total: number }>(`/incidents?page=${page}&limit=100`, { signal }),
+  getIncident: (id: string, signal?: AbortSignal) => apiFetch<IncidentDetail>(`/incidents/${id}`, { signal }),
   triggerInvestigation: (incidentId: string) =>
     apiFetch<{ investigation_id: string; status: string; stream_url: string }>(
       `/incidents/${incidentId}/investigate`,
       { method: "POST", body: JSON.stringify({ force_rerun: false }) }
     ),
-  getInvestigation: (id: string) =>
-    apiFetch<InvestigationDetail>(`/investigations/${id}`),
+  getInvestigation: (id: string, signal?: AbortSignal) =>
+    apiFetch<InvestigationDetail>(`/investigations/${id}`, { signal }),
   getTimeline: (incidentId: string) =>
     apiFetch<{ incident_id: string; items: TimelineEntry[] }>(
       `/incidents/${incidentId}/timeline`
@@ -84,6 +84,24 @@ export const api = {
     }),
   listAutomationRuns: () =>
     apiFetch<{ items: AutomationRun[]; total: number }>("/automation/runs?limit=50"),
+};
+
+export interface AssistantAnswer {
+  answer: string;
+  sources: Array<{ title: string; url?: string }>;
+}
+
+const assistantEnabled = import.meta.env.VITE_ASSISTANT_ENABLED === "true";
+
+export const assistantApi = {
+  enabled: assistantEnabled,
+  ask: (question: string) => {
+    if (!assistantEnabled) return Promise.reject(new Error("Assistant is disabled"));
+    return apiFetch<AssistantAnswer>("/assistant/chat", {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    });
+  },
 };
 
 export async function streamInvestigationEvents(
