@@ -40,7 +40,7 @@ export default function BarTimeline({
       </div>
 
       <div
-        className={`flex items-end gap-1 h-40 pt-2 ${pulseNew ? "motion-safe:animate-pulse" : ""}`}
+        className={`flex items-end gap-0.5 h-40 pt-2 w-full ${pulseNew ? "motion-safe:animate-pulse" : ""}`}
         role="img"
         aria-label={ariaLabel}
       >
@@ -57,7 +57,7 @@ export default function BarTimeline({
               onFocus={() => setActiveIdx(idx)}
               onBlur={() => setActiveIdx((cur) => (cur === idx ? null : cur))}
               aria-label={`${d.rangeLabel || d.label} UTC: ${d.value}`}
-              className="flex-1 flex flex-col justify-end h-full group relative focus:outline-none focus-visible:ring-1 focus-visible:ring-[#2DD4BF] rounded-sm"
+              className="flex-1 min-w-0 flex flex-col justify-end h-full group relative focus:outline-none focus-visible:ring-1 focus-visible:ring-[#2DD4BF] rounded-sm"
             >
               <div
                 className="w-full rounded-t-sm transition-all duration-300 motion-reduce:transition-none"

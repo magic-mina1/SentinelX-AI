@@ -415,8 +415,8 @@ export default function SOCOverview() {
       {/* 3-Zone Main Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 items-stretch">
         {/* LEFT ZONE: Threat Activity Timeline + Top Source IPs */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
-          <section className="card p-5 glass rounded-2xl shadow-card flex-1">
+        <div className="lg:col-span-4 flex flex-col gap-5 h-full">
+          <section className="card p-5 glass rounded-2xl shadow-card flex flex-col">
             <div className="flex items-start justify-between gap-2 mb-3">
               <div>
                 <h2 className="text-base font-bold text-[#F8FAFC]">{t("نشاط التهديدات")}</h2>
@@ -494,10 +494,82 @@ export default function SOCOverview() {
               </div>
             )}
           </section>
-        </div>
+        
+
+
+          {/* Load Sequence */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("تسلسل الحمل")}</h2>
+              <BarChart3 className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <div className="h-24 skeleton" aria-hidden="true" />
+            ) : !summary ? (
+              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                    <span className="text-xs text-[#CBD5E1]">{t("التنبيهات")}</span>
+                  </div>
+                  <span className="text-xl font-bold text-[#F8FAFC] tabular-nums">{summary.events_24h.toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
+                    <span className="text-xs text-[#CBD5E1]">{t("تم الحل")}</span>
+                  </div>
+                  <span className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents.toLocaleString()}</span>
+                </div>
+              </div>
+            )}
+          </section>
+
+
+
+
+          {/* AI Threat Detection */}
+          <section className="card p-5 glass rounded-2xl shadow-card">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("كشف التهديدات بالذكاء الاصطناعي")}</h2>
+              <Sparkles className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+            </div>
+            {loading ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+                <div className="h-16 skeleton" />
+              </div>
+            ) : !summary ? (
+              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30">
+                  <p className="text-[11px] text-[#FDA4AF] font-medium">{t("عالي")}</p>
+                  <p className="text-xl font-bold text-[#F43F5E] tabular-nums">{distribution.high ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30">
+                  <p className="text-[11px] text-[#FCD34D] font-medium">{t("متوسط")}</p>
+                  <p className="text-xl font-bold text-[#F59E0B] tabular-nums">{distribution.medium ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30">
+                  <p className="text-[11px] text-[#93C5FD] font-medium">{t("منخفض")}</p>
+                  <p className="text-xl font-bold text-[#3B82F6] tabular-nums">{distribution.low ?? 0}</p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30">
+                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("محلول")}</p>
+                  <p className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents}</p>
+                </div>
+              </div>
+            )}
+          </section>
+</div>
 
         {/* CENTER HERO ZONE: Globe + Posture Title + Assistant Bar + Recent Incidents */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
+        <div className="lg:col-span-4 flex flex-col gap-5 h-full">
           <section className="relative overflow-hidden card p-5 glass rounded-2xl shadow-card border-[#2DD4BF]/25 flex flex-col items-center justify-between text-center min-h-[370px]">
             <div className="relative z-10 w-full flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2DD4BF]/10 text-[#2DD4BF] border border-[#2DD4BF]/30 font-medium">
@@ -525,8 +597,7 @@ export default function SOCOverview() {
               <AssistantBar />
             </div>
           </section>
-
-          <section className="card p-5 glass rounded-2xl shadow-card flex-1">
+          <section className="card p-5 glass rounded-2xl shadow-card flex flex-col h-[340px]">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-base font-bold text-[#F8FAFC] truncate">
@@ -560,7 +631,7 @@ export default function SOCOverview() {
             ) : filteredIncidents.length === 0 ? (
               <p className="text-sm text-[#94A3B8] py-6 text-center">{t("لا توجد حوادث")}</p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
                 {filteredIncidents.map((inc) => (
                   <Link
                     key={inc.id}
@@ -616,95 +687,6 @@ export default function SOCOverview() {
                   {summary.open_incidents} {t("مصادر التهديد النشطة")}
                 </p>
               </div>
-            )}
-          </section>
-
-          {/* AI Threat Detection */}
-          <section className="card p-5 glass rounded-2xl shadow-card">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("كشف التهديدات بالذكاء الاصطناعي")}</h2>
-              <Sparkles className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
-            </div>
-            {loading ? (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="h-16 skeleton" />
-                <div className="h-16 skeleton" />
-                <div className="h-16 skeleton" />
-                <div className="h-16 skeleton" />
-              </div>
-            ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30">
-                  <p className="text-[11px] text-[#FDA4AF] font-medium">{t("عالي")}</p>
-                  <p className="text-xl font-bold text-[#F43F5E] tabular-nums">{distribution.high ?? 0}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30">
-                  <p className="text-[11px] text-[#FCD34D] font-medium">{t("متوسط")}</p>
-                  <p className="text-xl font-bold text-[#F59E0B] tabular-nums">{distribution.medium ?? 0}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30">
-                  <p className="text-[11px] text-[#93C5FD] font-medium">{t("منخفض")}</p>
-                  <p className="text-xl font-bold text-[#3B82F6] tabular-nums">{distribution.low ?? 0}</p>
-                </div>
-                <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30">
-                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("محلول")}</p>
-                  <p className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents}</p>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Load Sequence */}
-          <section className="card p-5 glass rounded-2xl shadow-card">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("تسلسل الحمل")}</h2>
-              <BarChart3 className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
-            </div>
-            {loading ? (
-              <div className="h-24 skeleton" aria-hidden="true" />
-            ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
-                    <span className="text-xs text-[#CBD5E1]">{t("التنبيهات")}</span>
-                  </div>
-                  <span className="text-xl font-bold text-[#F8FAFC] tabular-nums">{summary.events_24h.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
-                    <span className="text-xs text-[#CBD5E1]">{t("تم الحل")}</span>
-                  </div>
-                  <span className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents.toLocaleString()}</span>
-                </div>
-              </div>
-            )}
-          </section>
-          {/* Attack Volume Trend */}
-          <section className="card p-5 glass rounded-2xl shadow-card">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("اتجاه حجم الهجمات")}</h2>
-              <span className="text-[10px] font-mono text-[#94A3B8]">{timeRange}</span>
-            </div>
-            {loading ? (
-              <div className="h-24 skeleton" aria-hidden="true" />
-            ) : eventsError ? (
-              <p role="alert" className="text-xs text-[#FDA4AF]">
-                {eventsError}
-              </p>
-            ) : events.length === 0 ? (
-              <p className="text-sm text-[#94A3B8] py-6 text-center">{t("لا توجد أحداث")}</p>
-            ) : (
-              <AttackVolumeTrend
-                data={timelineBuckets}
-                ariaLabel={`${t("اتجاه حجم الهجمات")} (${timeRange}, UTC)`}
-                caption={`${t("أحداث")} / ${timeRange}`}
-              />
             )}
           </section>
           <section className="card p-5 glass rounded-2xl shadow-card">
