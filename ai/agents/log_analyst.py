@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
@@ -316,6 +317,9 @@ class LogAnalystAgent:
                 last_error = self._safe_error(exc)
             except Exception as exc:  # transient LLM/transport failures (e.g. fakes in tests)
                 last_error = self._safe_error(exc)
+                # Back off on HTTP 429 (rate limit) before the next attempt.
+                if "429" in str(exc) and attempt < self.total_attempts:
+                    time.sleep(5 * attempt)
 
         raise LogAnalystAgentError(
             f"Log Analyst failed after {self.total_attempts} attempt(s). Last error: {last_error}",

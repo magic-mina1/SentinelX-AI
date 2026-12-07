@@ -11,6 +11,7 @@ from app.api.v1 import (
     health,
     incidents,
     integrations,
+    reports,
     investigations,
 )
 
@@ -21,6 +22,7 @@ api_router.include_router(assistant.router, prefix="/assistant", tags=["assistan
 api_router.include_router(integrations.router, prefix="/integrations", tags=["integrations"])
 api_router.include_router(events.router, prefix="/events", tags=["events"])
 api_router.include_router(incidents.router, prefix="/incidents", tags=["incidents"])
+api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(investigations.router, prefix="/investigations", tags=["investigations"])
 api_router.include_router(automation.router, prefix="/automation", tags=["automation"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
