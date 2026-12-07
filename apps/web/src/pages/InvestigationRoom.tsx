@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Bot, Layers, ShieldAlert, ShieldCheck, Mic, CheckCircle2, XCircle } from "lucide-react";
+import { Bot, Layers, ShieldAlert, ShieldCheck, Mic, CheckCircle2, XCircle, Sparkles, Activity } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import { api, streamInvestigationEvents } from "@/services/api";
 import type { IncidentDetail, InvestigationDetail, ResponseAction } from "@/types/api";
+import AssistantBar from "@/components/AssistantBar";
 
 // Order and names match AGENT_OUTPUTS in the API (apps/api integrations/investigation_graph.py).
 const AGENTS: { key: string; name: string; role: string; icon: typeof Bot }[] = [
@@ -172,7 +173,17 @@ export default function InvestigationRoom() {
               )}
             </div>
             <h1 className="text-3xl font-bold text-white">{incident?.title ?? t("غرفة التحقيق")}</h1>
-            <p className="text-[#64748B] text-sm font-mono">{investigationId}</p>
+                        <p className="text-[#64748B] text-sm font-mono">{investigationId}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#2DD4BF]/15 text-[#2DD4BF] border border-[#2DD4BF]/30">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                AI Agent Investigation
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30">
+                <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+                5 agents
+              </span>
+            </div>
           </div>
           <div className="flex items-end gap-6">
             <div>
@@ -184,6 +195,9 @@ export default function InvestigationRoom() {
               <div className="text-xs text-[#64748B]">{t("قطعة دليل")}</div>
             </div>
           </div>
+        </div>
+        <div className="mb-5">
+          <AssistantBar />
         </div>
         {loadError && (
           <p role="alert" className="mt-4 text-sm text-red-400">
