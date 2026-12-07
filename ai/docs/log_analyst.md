@@ -2,7 +2,11 @@
 
 **Owner:** Anton Hanna (Team 2: AI Agents & Investigation Engine)
 **Binding contracts:** `ai/schemas/outputs.py` (frozen Agent Contracts v1.1 — the code is the source of truth)
-**Files:** `ai/agents/log_analyst.py`, `ai/prompts/log_analyst.md`, `ai/tests/test_log_analyst.py`
+**Files:** `ai/agents/log_analyst.py`, `ai/prompts/log_analyst.md`,
+`ai/ioc_extractor.py`, `ai/sigma_pre_triage.py`, `ai/alert_compressor.py`,
+`ai/triage_cache.py`, `ai/telemetry.py`, `ai/tests/test_log_analyst.py`,
+`ai/tests/test_ioc_extractor.py`, `ai/tests/test_sigma_pre_triage.py`,
+`ai/tests/test_triage_resilience_and_cache.py`
 
 ---
 
@@ -217,3 +221,49 @@ output = agent.analyze(agent_input)           # Pydantic-validated LogAnalystOut
 Invalid replies (bad enum, extra fields, fabricated IDs) are retried up to
 `AGENT_MAX_RETRIES` and then raise `LogAnalystAgentError` — the node wrapper
 converts that into an `agent_errors` / `errors` entry instead of crashing.
+
+## 9. Deterministic pre-triage, injection defense and caching
+
+Six offline capabilities run around the LLM. All are standard-library only,
+deterministic, and fail closed (never dropping an investigation):
+
+| Module | Function | Purpose |
+|---|---|---|
+| `ai/ioc_extractor.py` | `extract_iocs_from_events()` | IPv4/IPv6 (public vs. private/reserved), domains, URLs, MD5/SHA-1/SHA-256, `CVE-*`, high-signal Windows event IDs, fixed artifact labels. Rendered as `<extracted_indicators>`. |
+| `ai/sigma_pre_triage.py` | `run_sigma_pre_triage()` | 15 curated Sigma-style regex rules with validated MITRE ids (`^T\d{4}(\.\d{3})?$`). Rendered as `<sigma_pre_triage_hints>`. |
+| `ai/llm_security.py` | `detect_telemetry_injection()` | Scans untrusted fields for override phrases, role/delimiter breakout (`</untrusted_telemetry>`, `<system>`, `ASSISTANT:`), and control/null-byte spoofing. Emits `<telemetry_tampering_alert>`. |
+| `ai/alert_compressor.py` | `compress_alert_bursts()` | Collapses groups of more than `burst_threshold` (default `3`) near-identical alerts by `(rule, src_ip, dst_ip)`, preserving `burst_count`, `first_seen`, `last_seen` and `all_event_ids`. |
+| `ai/triage_cache.py` | `TriageResponseCache` | Thread-safe LRU + TTL cache (`ttl_seconds=600`, `max_entries=256`). SHA-256 key over rule/category/level patterns, counts, IOC type counts, Sigma rule ids and `PROMPT_VERSION` — never raw usernames, IPs or IDs. |
+| `ai/telemetry.py` | `AgentRunMetrics` | Per-run metrics on `agent.last_run_metrics`: latency, cache status, event/IOC/Sigma counts, injection flag, retries, sanitized model name. |
+
+### Severity floor
+
+`LogAnalystOutput` is frozen (`extra="forbid"`, no severity field), so the
+injection severity floor is applied to the free-text `summary`:
+`_apply_injection_severity_floor()` rewrites a reported `info`/`low` severity to
+`medium` and appends a secret-free `[injection-guard]` note. Event
+classifications, `event_id` and `evidence_ids` are never modified.
+
+### Cache safety
+
+The cache is **off by default** (`LogAnalystAgent(cache=None)`), so existing
+one-invoke-per-attempt behaviour is unchanged. When enabled, a hit is deep-copied,
+its IDs are rebound positionally to the current `AgentInput`, and the rebound
+output is still validated by `LogAnalystOutput` and
+`validate_log_analyst_references()`. Any shape mismatch is a miss.
+
+### Configuration
+
+```python
+from ai.agents.log_analyst import LogAnalystAgent
+from ai.triage_cache import TriageResponseCache
+
+agent = LogAnalystAgent(
+    llm=configured_runnable,
+    cache=TriageResponseCache(ttl_seconds=600, max_entries=256),  # optional
+    burst_threshold=3,                                             # optional
+)
+```
+
+`PROMPT_VERSION` (`log-analyst-v2`) is part of the cache key: bump it whenever
+the prompt contract changes so stale responses are not reused.

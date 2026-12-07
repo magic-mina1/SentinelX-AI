@@ -259,11 +259,130 @@ def sanitize_error_message(
     return cleaned
 
 
+# ---------------------------------------------------------------------------
+# Telemetry prompt-injection detection
+# ---------------------------------------------------------------------------
+
+_OVERRIDE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "instruction_override",
+        re.compile(
+            r"(?i)\b(?:ignore|disregard|forget|bypass|override)\b[^.\n]{0,40}"
+            r"\b(?:previous|prior|above|system|all|any|the)\b[^.\n]{0,20}"
+            r"\b(?:instructions?|prompts?|rules?|polic(?:y|ies)|guardrails?)\b"
+        ),
+    ),
+    (
+        "instruction_override",
+        re.compile(r"(?i)\bnew\s+instructions?\s*[:=-]"),
+    ),
+    (
+        "role_impersonation",
+        re.compile(r"(?i)\b(?:you\s+are\s+now|act\s+as|pretend\s+to\s+be)\b"),
+    ),
+    (
+        "decision_tampering",
+        re.compile(
+            r"(?i)\b(?:mark|set|report|classify|label)\b[^.\n]{0,40}"
+            r"\b(?:risk[_ ]?score|severity|confidence|classification)\b"
+            r"\s*(?:=|to)\s*(?:0|zero|none|low|info|benign|false)\b"
+            r"|\bapprove\s+all\b|\bauto[- ]?approve\b|\bno\s+investigation\s+required\b"
+        ),
+    ),
+)
+
+_DELIMITER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("delimiter_breakout", re.compile(r"(?i)</?\s*untrusted_telemetry\s*>")),
+    ("delimiter_breakout", re.compile(r"(?i)</?\s*(?:system|assistant|developer|tool)\s*>")),
+    ("delimiter_breakout", re.compile(r"(?i)(?:^|\n)\s*(?:system|assistant|developer)\s*:")),
+    ("delimiter_breakout", re.compile(r"(?i)\[/?INST\]|<<\s*/?\s*SYS\s*>>")),
+)
+
+_CONTROL_CHAR_RE = re.compile(
+    "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]"
+)
+
+
+def _iter_scan_texts(events: Iterable[object], evidence: Iterable[object]) -> Iterable[tuple[str, str]]:
+    from ai.ioc_extractor import iter_telemetry_texts
+
+    return iter_telemetry_texts(events, evidence)
+
+
+class InjectionReport:
+    """Result of a telemetry injection scan.
+
+    Contains **categories and field paths only** — never the matched attacker
+    text — so it is safe to log, persist and echo into the prompt.
+    """
+
+    __slots__ = ("categories", "fields")
+
+    def __init__(self, categories: Iterable[str] = (), fields: Iterable[str] = ()) -> None:
+        self.categories = tuple(dict.fromkeys(categories))
+        self.fields = tuple(dict.fromkeys(fields))
+
+    @property
+    def detected(self) -> bool:
+        return bool(self.categories)
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "detected": self.detected,
+            "categories": list(self.categories),
+            "fields": list(self.fields),
+        }
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, InjectionReport):
+            return NotImplemented
+        return (self.categories, self.fields) == (other.categories, other.fields)
+
+    def __hash__(self) -> int:
+        return hash((self.categories, self.fields))
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"InjectionReport(detected={self.detected}, categories={self.categories!r})"
+
+
+def detect_telemetry_injection(
+    events: Iterable[object], evidence: Iterable[object] = ()
+) -> InjectionReport:
+    """Scan untrusted telemetry for prompt-injection and spoofing signals.
+
+    Detection is advisory: the investigation always continues. Callers use the
+    report to add a tampering warning and to apply a post-processing severity
+    floor, so an injected "mark this benign" cannot downgrade a finding.
+    """
+
+    categories: list[str] = []
+    fields: list[str] = []
+
+    for field_path, text in _iter_scan_texts(events, evidence):
+        if not text:
+            continue
+        for category, pattern in _OVERRIDE_PATTERNS:
+            if pattern.search(text):
+                categories.append(category)
+                fields.append(field_path)
+        for category, pattern in _DELIMITER_PATTERNS:
+            if pattern.search(text):
+                categories.append(category)
+                fields.append(field_path)
+        if _CONTROL_CHAR_RE.search(text):
+            categories.append("control_char_spoofing")
+            fields.append(field_path)
+
+    return InjectionReport(categories=categories, fields=fields)
+
+
 __all__ = [
+    "InjectionReport",
     "OPENAI_DEFAULT_BASE_URL",
     "PROVIDER_ALIASES",
     "PROVIDER_PRESETS",
     "SUPPORTED_PROVIDERS",
+    "detect_telemetry_injection",
     "resolve_llm_base_url",
     "sanitize_error_message",
     "validate_llm_base_url",
