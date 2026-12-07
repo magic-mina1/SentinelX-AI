@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    seed_demo_users: bool = True
 
     # Authentication & Security
     jwt_secret_key: str = "dev-secret-key-change-in-production-32b"
