@@ -43,8 +43,14 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: SecretStr | None = None
+    llm_fallback_model: str = ""
     llm_timeout_seconds: float = Field(default=30, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_retry_backoff_seconds: float = Field(default=0.5, ge=0, le=60)
+    llm_retry_max_backoff_seconds: float = Field(default=8.0, ge=0, le=300)
+    # Optional attribution headers, sent only when the base URL is OpenRouter.
+    llm_http_referer: str = ""
+    llm_x_title: str = ""
     investigation_agent_registry: str = ""
     investigation_checkpoint_path: str = "./sentinelx_checkpoints.db"
 

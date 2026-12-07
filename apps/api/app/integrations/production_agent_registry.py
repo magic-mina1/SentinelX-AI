@@ -1,33 +1,136 @@
-"""Connect the team agents to the FastAPI investigation runtime."""
+"""Connect the team agents to the FastAPI investigation runtime.
+
+The transport is deliberately OpenAI Chat Completions compatible, so the same
+code works against OpenRouter, Groq, Google Gemini's OpenAI-compatible endpoint,
+GitHub Models and any other compatible gateway. Free-tier providers are often
+rate limited: ``OpenAILogAnalystModel`` adds bounded jittered retries for HTTP
+429/502/503/504, honours ``Retry-After`` within the request deadline, and can
+fail over to ``LLM_FALLBACK_MODEL`` when configured.
+"""
+from __future__ import annotations
 
 from copy import copy
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import random
+import time
+from typing import Any, Mapping
 from urllib.parse import urlsplit
 
 import httpx
 
 from ai.agents import LogAnalystAgent, build_registry as build_team_registry
 from ai.interfaces import AgentRegistry
+from ai.llm_security import (
+    OPENAI_DEFAULT_BASE_URL,
+    resolve_llm_base_url,
+    validate_llm_base_url,
+)
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.integrations.soc_references import render_reference_context, retrieve_soc_references
 
 OPENAI_HOST = "api.openai.com"
+RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+MAX_RETRIES_LIMIT = 5
+MAX_HEADER_VALUE_LENGTH = 512
+
+# Indirection keeps retry timing fully mockable in tests (no real sleeps).
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _monotonic() -> float:
+    return time.monotonic()
+
+
+def _uniform(low: float, high: float) -> float:
+    return random.uniform(low, high)
+
+
+def _safe_header_value(name: str, value: object) -> str:
+    text = str(value or "").strip()
+    if len(text) > MAX_HEADER_VALUE_LENGTH or any(char in text for char in "\r\n\0"):
+        raise ValueError(f"{name} contains an invalid header value")
+    return text
+
+
+def _provider_headers(settings: Settings) -> dict[str, str]:
+    """Optional OpenRouter attribution headers (sent only to OpenRouter)."""
+
+    headers: dict[str, str] = {}
+    referer = _safe_header_value("LLM_HTTP_REFERER", settings.llm_http_referer)
+    title = _safe_header_value("LLM_X_TITLE", settings.llm_x_title)
+    if referer:
+        headers["HTTP-Referer"] = referer
+    if title:
+        headers["X-Title"] = title
+    return headers
 
 
 def _validated_chat_url(base_url: str) -> tuple[str, bool]:
-    """Return (chat completions URL, is_openai). Never echoes the URL in errors (it may hold secrets)."""
-    parts = urlsplit(base_url.strip())
-    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
-        raise ValueError("LLM_BASE_URL must be an https URL without embedded credentials")
-    return base_url.strip().rstrip("/") + "/chat/completions", parts.hostname == OPENAI_HOST
+    """Return (chat completions URL, is_openai). Never echoes the URL in errors."""
+
+    normalized = validate_llm_base_url(base_url)
+    parts = urlsplit(normalized)
+    path = parts.path.rstrip("/")
+    if path.endswith("/chat/completions"):
+        chat_url = normalized.rstrip("/")
+    else:
+        chat_url = normalized.rstrip("/") + "/chat/completions"
+    is_openai = (parts.hostname or "").rstrip(".").casefold() == OPENAI_HOST
+    return chat_url, is_openai
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Parse ``Retry-After`` as delta-seconds or an HTTP date."""
+
+    raw = response.headers.get("Retry-After")
+    if raw is None:
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    try:
+        return max(0.0, float(text))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(text)
+    except (TypeError, ValueError):
+        return None
+    if when is None:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+
+
+def _extract_content(response: httpx.Response) -> str:
+    """Extract assistant text without exposing the provider body in errors."""
+
+    try:
+        payload = response.json()
+        content = payload["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise RuntimeError("Log Analyst provider did not return a usable response") from None
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError("Log Analyst provider returned no text") from None
+    return content
 
 
 class OpenAILogAnalystModel:
-    """Chat Completions client for OpenAI and OpenAI-compatible providers such as Groq.
+    """Chat Completions client for OpenAI and OpenAI-compatible free-tier providers.
 
-    OpenAI:  LLM_BASE_URL=https://api.openai.com/v1
-    Groq:    LLM_BASE_URL=https://api.groq.com/openai/v1   (keep the /openai/v1 suffix)
+    OpenAI:     LLM_BASE_URL=https://api.openai.com/v1
+    OpenRouter: LLM_BASE_URL=https://openrouter.ai/api/v1
+    Groq:       LLM_BASE_URL=https://api.groq.com/openai/v1
+    Gemini:     LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+    GitHub:     LLM_BASE_URL=https://models.inference.ai.azure.com
+
+    Retry sleeps use ``time.sleep`` via a module-level indirection so unit tests
+    can make the suite deterministic and instantaneous.
     """
 
     def __init__(
@@ -35,38 +138,129 @@ class OpenAILogAnalystModel:
         api_key: str,
         model: str,
         timeout: float,
-        base_url: str = "https://api.openai.com/v1",
+        base_url: str = OPENAI_DEFAULT_BASE_URL,
+        *,
+        fallback_model: str | None = None,
+        max_retries: int = 0,
+        backoff_seconds: float = 0.5,
+        max_backoff_seconds: float = 8.0,
+        extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        self._api_key = api_key
-        self._model = model
-        self._timeout = timeout
+        self._api_key = str(api_key or "").strip()
+        if not self._api_key:
+            raise ValueError("LLM_API_KEY must be configured")
+        self._model = str(model or "").strip()
+        if not self._model:
+            raise ValueError("LLM_MODEL must be configured")
+        self._timeout = float(timeout)
+        if self._timeout <= 0:
+            raise ValueError("LLM_TIMEOUT_SECONDS must be greater than zero")
+        self._fallback_model = str(fallback_model or "").strip() or None
+        if self._fallback_model == self._model:
+            self._fallback_model = None
+        self._max_retries = min(max(0, int(max_retries)), MAX_RETRIES_LIMIT)
+        self._backoff_seconds = max(0.0, float(backoff_seconds))
+        self._max_backoff_seconds = max(0.0, float(max_backoff_seconds))
         self._url, self._is_openai = _validated_chat_url(base_url)
+        self._extra_headers = {
+            _safe_header_value("extra header name", name): _safe_header_value(name, value)
+            for name, value in (extra_headers or {}).items()
+            if str(name).strip()
+        }
+
+    # -- retry helpers ----------------------------------------------------
+
+    def _backoff_delay(self, attempt: int) -> float:
+        """Bounded exponential backoff with up to 25% jitter."""
+
+        if self._backoff_seconds <= 0 or self._max_backoff_seconds <= 0:
+            return 0.0
+        exponential = self._backoff_seconds * (2 ** attempt)
+        capped = min(exponential, self._max_backoff_seconds)
+        jitter = _uniform(0.0, capped * 0.25) if capped > 0 else 0.0
+        return min(capped + jitter, self._max_backoff_seconds)
+
+    @staticmethod
+    def _request_timeout(default_timeout: float, deadline: float, first_attempt: bool) -> float:
+        if first_attempt:
+            return default_timeout
+        remaining = deadline - _monotonic()
+        return max(0.05, min(default_timeout, remaining))
+
+    @staticmethod
+    def _wait_within_deadline(delay: float, deadline: float) -> bool:
+        if delay <= 0:
+            return _monotonic() < deadline
+        if delay > deadline - _monotonic():
+            return False
+        _sleep(delay)
+        return _monotonic() < deadline
+
+    # -- invocation -------------------------------------------------------
 
     def invoke(self, prompt: str, response_format: dict | None = {"type": "json_object"}) -> str:
-        body = {
+        body_base: dict[str, Any] = {
             "model": self._model,
             "messages": [{"role": "user", "content": prompt}],
         }
         if response_format:
-            body["response_format"] = response_format
+            body_base["response_format"] = response_format
         if self._is_openai:
-            body["store"] = False  # OpenAI-only parameter; other providers may reject it
-        try:
-            response = httpx.post(
-                self._url,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json=body,
-                timeout=self._timeout,
-            )
-            response.raise_for_status()
-            content = response.json()["choices"][0]["message"]["content"]
-        except httpx.HTTPStatusError as exc:
-            raise RuntimeError(f"Log Analyst provider returned HTTP {exc.response.status_code}") from None
-        except (httpx.RequestError, KeyError, IndexError, TypeError, ValueError):
-            raise RuntimeError("Log Analyst provider did not return a usable response") from None
-        if not isinstance(content, str) or not content.strip():
-            raise RuntimeError("Log Analyst provider returned no text")
-        return content
+            body_base["store"] = False  # OpenAI-only parameter; other providers may reject it
+
+        headers = {**self._extra_headers, "Authorization": f"Bearer {self._api_key}"}
+        models = [self._model]
+        if self._fallback_model:
+            models.append(self._fallback_model)
+
+        deadline = _monotonic() + self._timeout
+        last_status: int | None = None
+        last_transport_error = False
+
+        for model_index, model in enumerate(models):
+            body = {**body_base, "model": model}
+            for attempt in range(self._max_retries + 1):
+                if _monotonic() >= deadline:
+                    break
+                first_attempt = model_index == 0 and attempt == 0
+                try:
+                    response = httpx.post(
+                        self._url,
+                        headers=headers,
+                        json=body,
+                        timeout=self._request_timeout(self._timeout, deadline, first_attempt),
+                        follow_redirects=False,
+                    )
+                except httpx.RequestError:
+                    last_transport_error = True
+                    last_status = None
+                    if attempt < self._max_retries and self._wait_within_deadline(
+                        self._backoff_delay(attempt), deadline
+                    ):
+                        continue
+                    break
+
+                status = response.status_code
+                if 200 <= status < 300:
+                    return _extract_content(response)
+
+                last_status = status
+                last_transport_error = False
+                if status in RETRYABLE_STATUS_CODES and attempt < self._max_retries:
+                    delay = _retry_after_seconds(response)
+                    if delay is None:
+                        delay = self._backoff_delay(attempt)
+                    if self._wait_within_deadline(delay, deadline):
+                        continue
+                break
+
+            # Only a transient/rate-limit failure justifies trying the fallback model.
+            if not (last_transport_error or last_status in RETRYABLE_STATUS_CODES):
+                break
+
+        if last_status is not None:
+            raise RuntimeError(f"Log Analyst provider returned HTTP {last_status}") from None
+        raise RuntimeError("Log Analyst provider did not return a usable response") from None
 
 
 class GroundedLogAnalyst(LogAnalystAgent):
@@ -78,24 +272,56 @@ class GroundedLogAnalyst(LogAnalystAgent):
         return LogAnalystAgent.analyze(analyst, agent_input)
 
 
+def _api_key(settings: Settings) -> str:
+    value = settings.llm_api_key
+    if value is None:
+        return ""
+    if hasattr(value, "get_secret_value"):
+        return value.get_secret_value().strip()
+    return str(value).strip()
+
+
+def build_llm_client(settings: Settings) -> OpenAILogAnalystModel:
+    """Build the shared OpenAI-compatible client from validated settings."""
+
+    key = _api_key(settings)
+    if not key or key.startswith("replace-with-"):
+        raise RuntimeError("LLM is not configured on this deployment")
+    base_url = resolve_llm_base_url(settings.llm_provider, settings.llm_base_url)
+    is_openrouter = (urlsplit(base_url).hostname or "").rstrip(".").casefold() == "openrouter.ai"
+    return OpenAILogAnalystModel(
+        api_key=key,
+        model=settings.llm_model,
+        timeout=settings.llm_timeout_seconds,
+        base_url=base_url,
+        fallback_model=settings.llm_fallback_model or None,
+        max_retries=settings.llm_max_retries,
+        backoff_seconds=settings.llm_retry_backoff_seconds,
+        max_backoff_seconds=settings.llm_retry_max_backoff_seconds,
+        extra_headers=_provider_headers(settings) if is_openrouter else None,
+    )
+
+
 def build_registry() -> AgentRegistry:
     settings = get_settings()
-    key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
+    key = _api_key(settings)
     registry = build_team_registry()
     if not key or key.startswith("replace-with-"):
         return registry
-    if settings.llm_provider.casefold() != "openai":
-        raise ValueError(
-            "The production registry requires LLM_PROVIDER=openai "
-            "(any OpenAI-compatible API, selected with LLM_BASE_URL)"
-        )
     registry.register(
         "log_analyst",
-        GroundedLogAnalyst(
-            llm=OpenAILogAnalystModel(
-                key, settings.llm_model, settings.llm_timeout_seconds, settings.llm_base_url
-            ),
-            max_retries=settings.llm_max_retries,
-        ),
+        # Transport retries live in the client; node-level retries cover the
+        # whole agent stage. Keeping this at 0 avoids multiplicative retries.
+        GroundedLogAnalyst(llm=build_llm_client(settings), max_retries=0),
     )
     return registry
+
+
+__all__ = [
+    "GroundedLogAnalyst",
+    "OPENAI_HOST",
+    "OpenAILogAnalystModel",
+    "RETRYABLE_STATUS_CODES",
+    "build_llm_client",
+    "build_registry",
+]

@@ -11,6 +11,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ai.llm_security import sanitize_error_message
+
 LOG_FILE = Path("ai_agents_test_log.md")
 PYTHON_EXE = sys.executable
 
@@ -61,7 +63,7 @@ def check_agent_registry():
                 log("registry", f"Agent `{name}` is MISSING.", "FAIL")
         return True
     except Exception as e:
-        log("registry", f"Registry error: {e}", "FAIL")
+        log("registry", f"Registry error: {sanitize_error_message(str(e))}", "FAIL")
         return False
 
 
@@ -120,10 +122,10 @@ def test_individual_agents():
                 # Update prior_outputs for next agent
                 agent_input.prior_outputs[name] = output.model_dump()
             except Exception as e:
-                log("agent", f"{name} FAILED: {e}", "FAIL")
+                log("agent", f"{name} FAILED: {sanitize_error_message(str(e))}", "FAIL")
         return True
     except Exception as e:
-        log("agent", f"Individual agents error: {e}", "FAIL")
+        log("agent", f"Individual agents error: {sanitize_error_message(str(e))}", "FAIL")
         return False
 
 
@@ -156,10 +158,10 @@ async def test_assistant_llm():
                     log("assistant", f"Q: {q} → {duration:.2f}s, {len(resp.sources)} sources.", "PASS")
                     log("assistant", f"A: {resp.answer[:200]}...", "INFO")
                 except Exception as e:
-                    log("assistant", f"Q: {q} FAILED: {e}", "FAIL")
+                    log("assistant", f"Q: {q} FAILED: {sanitize_error_message(str(e))}", "FAIL")
         return True
     except Exception as e:
-        log("assistant", f"Assistant error: {e}", "FAIL")
+        log("assistant", f"Assistant error: {sanitize_error_message(str(e))}", "FAIL")
         return False
 
 

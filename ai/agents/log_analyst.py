@@ -36,6 +36,7 @@ from typing import Any, Protocol, runtime_checkable
 from pydantic import ValidationError
 
 from ai.interfaces import AgentInput
+from ai.llm_security import sanitize_error_message
 from ai.schemas.outputs import EventContext, EvidenceItem, LogAnalystOutput
 from ai.state import InvestigationState, utcnow_iso
 
@@ -278,6 +279,15 @@ class LogAnalystAgent:
             content = "".join(str(part) for part in content)
         return str(content)
 
+    def _safe_error(self, exc: BaseException) -> str:
+        """Redact provider keys before an error is retried or persisted in state."""
+
+        return sanitize_error_message(
+            f"{type(exc).__name__}: {exc}" if not isinstance(exc, LogAnalystAgentError) else str(exc),
+            _MAX_RETRY_CONTEXT_CHARS,
+            secrets=(getattr(self.llm, "_api_key", "") or "",),
+        )
+
     # -- Main entry point --------------------------------------------------
 
     def analyze(self, agent_input: AgentInput) -> LogAnalystOutput:
@@ -303,9 +313,9 @@ class LogAnalystAgent:
                 validate_log_analyst_references(output, agent_input)
                 return output
             except (LogAnalystAgentError, ValidationError, ValueError) as exc:
-                last_error = str(exc)[:_MAX_RETRY_CONTEXT_CHARS]
+                last_error = self._safe_error(exc)
             except Exception as exc:  # transient LLM/transport failures (e.g. fakes in tests)
-                last_error = f"{type(exc).__name__}: {exc}"[:_MAX_RETRY_CONTEXT_CHARS]
+                last_error = self._safe_error(exc)
 
         raise LogAnalystAgentError(
             f"Log Analyst failed after {self.total_attempts} attempt(s). Last error: {last_error}",
@@ -387,7 +397,11 @@ def run_log_analyst(
         output = agent.analyze(agent_input)
     except Exception as exc:  # node must never crash the pipeline
         attempts = getattr(exc, "attempts", None) or agent.total_attempts
-        message = str(exc)
+        message = sanitize_error_message(
+            str(exc),
+            _MAX_RETRY_CONTEXT_CHARS,
+            secrets=(getattr(llm, "_api_key", "") or "",),
+        )
         agent_errors = [
             *_existing_entries(state, "agent_errors"),
             {"agent": "log_analyst", "error": message, "attempt": attempts},

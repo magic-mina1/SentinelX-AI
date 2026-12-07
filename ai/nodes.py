@@ -13,7 +13,6 @@ from dataclasses import dataclass
 import inspect
 import logging
 import os
-import re
 import time
 from typing import Any
 
@@ -28,6 +27,7 @@ from ai.interfaces import (
     AgentTimeoutError,
     get_expected_output_type,
 )
+from ai.llm_security import sanitize_error_message
 from ai.schemas.outputs import (
     AgentInput,
     EventContext,
@@ -64,35 +64,6 @@ class NodeExecutionConfig:
             timeout_seconds=max(0.1, timeout),
             max_retries=max(0, retries),
         )
-
-
-_MAX_ERROR_LENGTH = 300
-
-_SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer [REDACTED]"),
-    (re.compile(r"(?i)(authorization\s*[:=]\s*)(['\"]?)[^\s,'\";]+"), r"\1\2[REDACTED]"),
-    (
-        re.compile(
-            r"(?i)((?:api[_-]?key|secret|token|password|passwd|credential|auth[_-]?token)\s*[:=]\s*)(['\"]?)[^\s,'\";]+"
-        ),
-        r"\1\2[REDACTED]",
-    ),
-    (re.compile(r"\b(?:sk|rk|pk)-[A-Za-z0-9\-_]{8,}\b"), "[REDACTED_KEY]"),
-    (re.compile(r"\bAIza[0-9A-Za-z\-_]{10,}\b"), "[REDACTED_KEY]"),
-    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{10,}\b"), "[REDACTED_KEY]"),
-    (re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{8,}\b"), "[REDACTED_KEY]"),
-)
-
-
-def sanitize_error_message(message: str, max_length: int = _MAX_ERROR_LENGTH) -> str:
-    """Redact potential credentials/tokens and truncate error text for safe state persistence."""
-    cleaned = str(message)
-    for pattern, replacement in _SECRET_PATTERNS:
-        cleaned = pattern.sub(replacement, cleaned)
-    cleaned = " ".join(cleaned.splitlines()).strip()
-    if len(cleaned) > max_length:
-        return cleaned[: max_length - 3] + "..."
-    return cleaned
 
 
 def _run_in_nonblocking_thread(fn: Any, *args: Any, timeout_seconds: float, agent_name: str) -> Any:
