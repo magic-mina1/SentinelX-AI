@@ -362,6 +362,5 @@ const en = {
   "الإشعارات الفورية": "Instant notifications",
   "تلقي تنبيهات الحوادث الحرجة فوراً": "Receive critical incident alerts immediately",
   "اتجاه حجم الهجمات": "Attack Volume Trend",
-  "????? ??? ???????": "Attack Volume Trend",
 };
 export default en;

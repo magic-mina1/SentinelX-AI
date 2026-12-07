@@ -589,7 +589,7 @@ export default function SOCOverview() {
           {/* Attack Volume Trend */}
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("????? ??? ???????")}</h2>
+              <h2 className="text-base font-bold text-[#F8FAFC]">{t("اتجاه حجم الهجمات")}</h2>
               <span className="text-[10px] font-mono text-[#94A3B8]">{timeRange}</span>
             </div>
             {loading ? (
@@ -599,12 +599,12 @@ export default function SOCOverview() {
                 {eventsError}
               </p>
             ) : events.length === 0 ? (
-              <p className="text-sm text-[#94A3B8] py-6 text-center">{t("?? ???? ?????")}</p>
+              <p className="text-sm text-[#94A3B8] py-6 text-center">{t("لا توجد أحداث")}</p>
             ) : (
               <AttackVolumeTrend
                 data={timelineBuckets}
-                ariaLabel={`${t("????? ??? ???????")} (${timeRange}, UTC)`}
-                caption={`${t("?????")} / ${timeRange}`}
+                ariaLabel={`${t("اتجاه حجم الهجمات")} (${timeRange}, UTC)`}
+                caption={`${t("أحداث")} / ${timeRange}`}
               />
             )}
           </section>
