@@ -26,6 +26,7 @@ network). The package has no hard dependency on LangChain/LangGraph.
 """
 
 from __future__ import annotations
+import time
 
 import json
 import os
@@ -306,7 +307,12 @@ class LogAnalystAgent:
                 last_error = str(exc)[:_MAX_RETRY_CONTEXT_CHARS]
             except Exception as exc:  # transient LLM/transport failures (e.g. fakes in tests)
                 last_error = f"{type(exc).__name__}: {exc}"[:_MAX_RETRY_CONTEXT_CHARS]
+                # تأخير في حالة Rate Limit (HTTP 429) قبل المحاولة التالية
+                if "429" in str(exc) and attempt < self.total_attempts:
+                    time.sleep(5 * attempt)
 
+
+        print(f"DEBUG: LogAnalystAgentError - last_error: {last_error}")
         raise LogAnalystAgentError(
             f"Log Analyst failed after {self.total_attempts} attempt(s). Last error: {last_error}",
             attempts=self.total_attempts,

@@ -367,5 +367,6 @@ const en = {
   "تسلسل الحمل": "Load Sequence",
   "مصادر التهديد النشطة": "Active Threat Sources",
   "التنبيهات": "Alerts",
-  "تم الحل": "Resolved",};
+  "تم الحل": "Resolved",  "Fixed": "Fixed",
+};
 export default en;

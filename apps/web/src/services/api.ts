@@ -87,7 +87,12 @@ export const api = {
     }),
   listAutomationRuns: () =>
     apiFetch<{ items: AutomationRun[]; total: number }>("/automation/runs?limit=50"),
-};
+  getIncidentTrend: () =>
+    apiFetch<{ trend: Array<{ date: string; count: number }> }>("/reports/incidents"),
+  getThreatSources: () =>
+    apiFetch<{ sources: Array<{ ip: string; count: number }> }>("/reports/sources"),
+  exportReport: () =>
+    apiFetch<{ report: Record<string, unknown> }>("/reports/export"),};
 
 export const isAssistantEnabled = (): boolean =>
   import.meta.env.VITE_ASSISTANT_ENABLED === "true";

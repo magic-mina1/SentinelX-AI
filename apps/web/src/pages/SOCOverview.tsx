@@ -560,7 +560,7 @@ export default function SOCOverview() {
                   <p className="text-xl font-bold text-[#3B82F6] tabular-nums">{distribution.low ?? 0}</p>
                 </div>
                 <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30">
-                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("محلول")}</p>
+                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("Fixed")}</p>
                   <p className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents}</p>
                 </div>
               </div>
