@@ -34,11 +34,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#080D18] p-4 relative">
+    <div className="min-h-screen flex items-center justify-center bg-[#050B0F] p-4 relative">
       <LanguageToggle className="absolute top-4 end-4" />
-      <div className="max-w-md w-full bg-[#111C2E] rounded-2xl shadow-xl p-8 border border-[#1E2A3E]">
+      <div className="max-w-md w-full bg-[#0B171D] rounded-2xl shadow-xl p-8 border border-[#17292F]">
         <div className="text-center mb-8">
-          <ShieldCheck className="mx-auto h-12 w-12 text-[#3B82F6] mb-2" />
+          <ShieldCheck className="mx-auto h-12 w-12 text-[#2DD4BF] mb-2" />
           <h2 className="text-2xl font-bold text-[#F8FAFC]">{t("تسجيل الدخول")}</h2>
           <p className="text-[#94A3B8] mt-2">SentinelX SOC Platform</p>
         </div>
@@ -55,7 +55,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 bg-[#080D18] text-white border border-[#1E2A3E] rounded-lg focus:ring-2 focus:ring-[#3B82F6] focus:outline-none transition-all"
+              className="w-full px-4 py-2 bg-[#050B0F] text-white border border-[#17292F] rounded-lg focus:ring-2 focus:ring-[#2DD4BF] focus:outline-none transition-all"
               placeholder="analyst@sentinelx.local"
             />
           </div>
@@ -72,7 +72,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2 bg-[#080D18] text-white border border-[#1E2A3E] rounded-lg focus:ring-2 focus:ring-[#3B82F6] focus:outline-none transition-all pe-10"
+                className="w-full px-4 py-2 bg-[#050B0F] text-white border border-[#17292F] rounded-lg focus:ring-2 focus:ring-[#2DD4BF] focus:outline-none transition-all pe-10"
               />
               <Lock className="absolute end-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#94A3B8]" />
             </div>
@@ -87,7 +87,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-[#3B82F6] text-white py-2 rounded-lg font-medium hover:bg-opacity-90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full bg-[#0D9488] text-white py-2 rounded-lg font-medium hover:bg-opacity-90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <User className="h-5 w-5" /> {submitting ? t("جارٍ تسجيل الدخول...") : t("دخول")}
           </button>

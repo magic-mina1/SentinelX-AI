@@ -26,7 +26,7 @@ export default function AgentsInfrastructure() {
           <div key={i} className="card p-5 glass rounded-2xl shadow-card space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#3B82F6]/20 text-[#3B82F6] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#2DD4BF]/20 text-[#2DD4BF] flex items-center justify-center">
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
@@ -39,7 +39,7 @@ export default function AgentsInfrastructure() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs p-3 bg-[#080D18] rounded-xl border border-[#1E2A3E]">
+            <div className="grid grid-cols-2 gap-2 text-xs p-3 bg-[#050B0F] rounded-xl border border-[#17292F]">
               <div>
                 <span className="text-[#64748B]">CPU:</span>
                 <span className="text-white font-mono font-bold ms-1">{ag.cpu}</span>

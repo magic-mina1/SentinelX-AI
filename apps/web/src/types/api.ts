@@ -137,3 +137,14 @@ export interface DashboardSummary {
   mitre_top_tactics: Array<{ tactic: string; count: number }>;
   severity_distribution: Record<string, number>;
 }
+
+export interface AssistantSource {
+  title: string;
+  url?: string;
+  reference_id?: string;
+}
+
+export interface AssistantResponse {
+  answer: string;
+  sources: AssistantSource[];
+}

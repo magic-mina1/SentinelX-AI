@@ -34,9 +34,9 @@ export default function AutomationCenter() {
               <p className="text-xs text-[#94A3B8] leading-relaxed">{wf.desc}</p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#1E2A3E] flex items-center justify-between text-xs text-[#64748B]">
+            <div className="mt-6 pt-4 border-t border-[#17292F] flex items-center justify-between text-xs text-[#64748B]">
               <span>{t('آخر تشغيل:')} {wf.lastRun}</span>
-              <span className="font-mono text-[#3B82F6]">{wf.runs} {t('تشغيل')}</span>
+              <span className="font-mono text-[#2DD4BF]">{wf.runs} {t('تشغيل')}</span>
             </div>
           </div>
         ))}

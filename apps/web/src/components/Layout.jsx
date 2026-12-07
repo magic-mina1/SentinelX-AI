@@ -7,7 +7,7 @@ export default function Layout({ user }) {
   const [collapsed, setCollapsed] = React.useState(false);
 
   return (
-    <div className="min-h-screen bg-[#080D18] text-white">
+    <div className="min-h-screen bg-[#050B0F] text-white">
       <Sidebar collapsed={collapsed} user={user} setCollapsed={setCollapsed} />
       <div className={`flex flex-col transition-all duration-300 ${
         collapsed ? 'md:ms-0' : 'md:ms-64'

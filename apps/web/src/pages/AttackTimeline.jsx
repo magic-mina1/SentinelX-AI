@@ -20,13 +20,13 @@ export default function AttackTimeline() {
       </div>
 
       <div className="card p-6 glass rounded-2xl shadow-card space-y-6">
-        <div className="relative border-s-2 border-[#1E2A3E] ps-6 space-y-8 ms-4">
+        <div className="relative border-s-2 border-[#17292F] ps-6 space-y-8 ms-4">
           {ATTACK_STEPS.map((item, i) => (
             <div key={i} className="relative">
-              <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-[#080D18] ${item.status === 'completed' ? 'bg-[#10B981]' : item.status === 'running' ? 'bg-[#3B82F6] animate-pulse' : 'bg-[#64748B]'}`} />
-              <div className="card p-5 glass rounded-xl border border-[#1E2A3E]">
+              <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-[#050B0F] ${item.status === 'completed' ? 'bg-[#10B981]' : item.status === 'running' ? 'bg-[#0D9488] animate-pulse' : 'bg-[#64748B]'}`} />
+              <div className="card p-5 glass rounded-xl border border-[#17292F]">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-[#3B82F6]">{item.step}</span>
+                  <span className="text-xs font-mono text-[#2DD4BF]">{item.step}</span>
                   <span className="text-xs text-[#64748B] font-mono">{item.time}</span>
                 </div>
                 <h3 className="text-lg font-bold text-white mb-1">{item.title}</h3>

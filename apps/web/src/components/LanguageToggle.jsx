@@ -21,10 +21,10 @@ export default function LanguageToggle({ className = '' }) {
       className={`flex items-center gap-2 ${className}`}
     >
       <Globe className="w-4 h-4 text-[#64748B] hidden sm:block" aria-hidden="true" />
-      <div className="relative flex items-center w-[88px] h-9 p-[3px] rounded-full bg-[#0C1423] border border-[#1E2A3E] shadow-inner">
+      <div className="relative flex items-center w-[88px] h-9 p-[3px] rounded-full bg-[#08131A] border border-[#17292F] shadow-inner">
         <span
           aria-hidden="true"
-          className={`absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-gradient-to-br from-[#3B82F6] to-[#A78BFA] shadow-lg shadow-[#3B82F6]/30 transition-transform duration-300 ease-out ${
+          className={`absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-gradient-to-br from-[#2DD4BF] to-[#A78BFA] shadow-lg shadow-[#2DD4BF]/30 transition-transform duration-300 ease-out ${
             isEn ? 'translate-x-full' : 'translate-x-0'
           }`}
         />

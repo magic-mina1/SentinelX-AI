@@ -54,34 +54,34 @@ export default function Header({ user, onMenuClick }) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-[#080D18]/90 backdrop-blur-md border-b border-[#1E2A3E]">
+    <header className="sticky top-0 z-40 bg-[#050B0F]/90 backdrop-blur-md border-b border-[#17292F]">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-4">
           <button
             onClick={onMenuClick}
-            className="p-2 rounded-lg hover:bg-[#1E2A3E] transition-colors text-[#94A3B8] hover:text-white md:hidden"
+            className="p-2 rounded-lg hover:bg-[#17292F] transition-colors text-[#94A3B8] hover:text-white md:hidden"
             aria-label={t("قائمة التنقل")}
           >
             <Menu className="w-5 h-5" />
           </button>
           <h1 className="text-xl font-bold text-white tracking-tight hidden md:block whitespace-nowrap">SentinelX-AI</h1>
-          <div className="hidden md:flex items-center gap-6 px-4 py-2 bg-[#0C1423] rounded-xl border border-[#1E2A3E]">
+          <div className="hidden md:flex items-center gap-6 px-4 py-2 bg-[#08131A] rounded-xl border border-[#17292F]">
             <div className="relative w-64">
               <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
               <input
                 type="text"
                 placeholder={t("البحث في الأحداث والحوادث...")}
-                className="w-full pe-10 ps-4 py-2 bg-[#080D18] border border-[#1E2A3E] rounded-lg text-sm text-white focus:outline-none focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-all"
+                className="w-full pe-10 ps-4 py-2 bg-[#050B0F] border border-[#17292F] rounded-lg text-sm text-white focus:outline-none focus:border-[#2DD4BF] focus:ring-1 focus:ring-[#2DD4BF] transition-all"
               />
             </div>
             <div className="hidden 2xl:flex items-center gap-3 text-sm whitespace-nowrap">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-[#111C2E] rounded-lg border border-[#1E2A3E]">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0B171D] rounded-lg border border-[#17292F]">
                 <ShieldCheck className="w-4 h-4 text-[#10B981]" />
                 <span className="text-[#10B981] font-medium">{t('النظام آمن')}</span>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-[#111C2E] rounded-lg border border-[#1E2A3E]">
-                <Activity className="w-4 h-4 text-[#3B82F6]" />
-                <span className="text-[#3B82F6] font-medium">{t('142 حدث/ثانية')}</span>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0B171D] rounded-lg border border-[#17292F]">
+                <Activity className="w-4 h-4 text-[#2DD4BF]" />
+                <span className="text-[#2DD4BF] font-medium">{t('142 حدث/ثانية')}</span>
               </div>
             </div>
           </div>
@@ -91,26 +91,26 @@ export default function Header({ user, onMenuClick }) {
           <LanguageToggle />
           <div className="hidden lg:flex flex-col items-end gap-1 whitespace-nowrap">
             <p className="text-xs text-[#64748B]">{t('آخر تحديث')}</p>
-            <p className="text-xs font-mono text-[#3B82F6]">{new Date().toLocaleTimeString(locale)}</p>
+            <p className="text-xs font-mono text-[#2DD4BF]">{new Date().toLocaleTimeString(locale)}</p>
           </div>
 
           <div className="relative">
             <button
               onClick={() => setNotificationsOpen(!notificationsOpen)}
-              className="relative p-2 rounded-lg hover:bg-[#1E2A3E] transition-colors text-[#94A3B8] hover:text-white"
+              className="relative p-2 rounded-lg hover:bg-[#17292F] transition-colors text-[#94A3B8] hover:text-white"
               aria-label={t("الإشعارات")}
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1 end-1 w-2 h-2 bg-[#F43F5E] rounded-full border-2 border-[#080D18]" />
+              <span className="absolute top-1 end-1 w-2 h-2 bg-[#F43F5E] rounded-full border-2 border-[#050B0F]" />
             </button>
             {notificationsOpen && (
-              <div className="absolute end-0 mt-2 w-80 bg-[#111C2E] border border-[#1E2A3E] rounded-xl shadow-2xl z-50 animate-fade-in">
-                <div className="p-3 border-b border-[#1E2A3E]">
+              <div className="absolute end-0 mt-2 w-80 bg-[#0B171D] border border-[#17292F] rounded-xl shadow-2xl z-50 animate-fade-in">
+                <div className="p-3 border-b border-[#17292F]">
                   <h3 className="text-sm font-bold text-white">{t('الإشعارات')}</h3>
                 </div>
                 <div className="max-h-60 overflow-y-auto py-2 space-y-2">
                   {notifications.map((n) => (
-                    <div key={n.id} className="flex items-start gap-3 p-3 rounded-lg bg-[#080D18]/50 hover:bg-[#1E2A3E]/50 cursor-pointer transition-colors">
+                    <div key={n.id} className="flex items-start gap-3 p-3 rounded-lg bg-[#050B0F]/50 hover:bg-[#17292F]/50 cursor-pointer transition-colors">
                       <div className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 ${n.bg} ${n.color}`}>
                         {n.icon === 'AlertTriangle' && (
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -136,10 +136,10 @@ export default function Header({ user, onMenuClick }) {
                     </div>
                   ))}
                 </div>
-                <div className="p-3 border-t border-[#1E2A3E]">
+                <div className="p-3 border-t border-[#17292F]">
                   <button
                     onClick={() => setNotificationsOpen(false)}
-                    className="w-full py-2 text-sm font-medium text-[#3B82F6] hover:text-[#3B82F6]/80 transition-colors"
+                    className="w-full py-2 text-sm font-medium text-[#2DD4BF] hover:text-[#2DD4BF]/80 transition-colors"
                   >
                     {t('عرض كل الإشعارات')}
                   </button>
@@ -148,8 +148,8 @@ export default function Header({ user, onMenuClick }) {
             )}
           </div>
 
-          <div className="flex items-center gap-3 px-4 py-2 bg-[#111C2E] rounded-xl border border-[#1E2A3E]">
-            <div className="w-8 h-8 rounded-full bg-[#3B82F6]/20 flex items-center justify-center overflow-hidden border border-[#3B82F6]/30">
+          <div className="flex items-center gap-3 px-4 py-2 bg-[#0B171D] rounded-xl border border-[#17292F]">
+            <div className="w-8 h-8 rounded-full bg-[#2DD4BF]/20 flex items-center justify-center overflow-hidden border border-[#2DD4BF]/30">
               {user?.name?.charAt(0) || 'U'}
             </div>
             <div className="hidden md:block text-right">

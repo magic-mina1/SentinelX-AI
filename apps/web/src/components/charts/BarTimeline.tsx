@@ -1,28 +1,102 @@
-interface BarTimelineProps { data: { label: string; value: number }[]; color?: string }
+import { useState } from "react";
 
-export default function BarTimeline({ data, color = "#2DD4BF" }: BarTimelineProps) {
+export interface TimelineBucket {
+  label: string;
+  value: number;
+  rangeLabel?: string;
+}
+
+interface BarTimelineProps {
+  data: TimelineBucket[];
+  color?: string;
+  ariaLabel?: string;
+  pulseNew?: boolean;
+}
+
+export default function BarTimeline({
+  data,
+  color = "#2DD4BF",
+  ariaLabel = "Security events timeline (UTC)",
+  pulseNew = false,
+}: BarTimelineProps) {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
+  const activeItem = activeIdx !== null ? data[activeIdx] : null;
+
   return (
-    <div>
-      <div className="flex items-end gap-1 h-40" role="img" aria-label="Events per hour">
-        {data.map((d) => (
-          <div key={d.label} className="flex-1 flex flex-col justify-end h-full group relative">
-            <div
-              className="w-full rounded-t-sm min-h-[2px]"
-              style={{ height: `${(d.value / max) * 100}%`, background: color, opacity: d.value ? 0.9 : 0.15 }}
-            />
-            {d.value > 0 && (
-              <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] text-white opacity-0 group-hover:opacity-100">
-                {d.value}
-              </span>
-            )}
+    <div className="relative">
+      <div className="h-6 mb-1 flex items-center justify-between text-xs">
+        {activeItem ? (
+          <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-[#050B0F]/90 border border-[#2DD4BF]/40 text-[#F8FAFC] font-mono">
+            <span className="text-[#2DD4BF]">{activeItem.rangeLabel || activeItem.label} UTC</span>
+            <span aria-hidden="true">·</span>
+            <span>{activeItem.value}</span>
           </div>
-        ))}
+        ) : (
+          <span className="text-[11px] text-[#64748B]">
+            {data.length > 0 ? `${data[0].label} – ${data[data.length - 1].label} UTC` : ""}
+          </span>
+        )}
       </div>
-      <div className="flex justify-between text-[10px] text-[#64748B] mt-2 font-mono">
-        <span>{data[0]?.label}</span>
-        <span>{data[data.length - 1]?.label}</span>
+
+      <div
+        className={`flex items-end gap-1 h-40 pt-2 ${pulseNew ? "motion-safe:animate-pulse" : ""}`}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        {data.map((d, idx) => {
+          const isActive = activeIdx === idx;
+          const heightPct = d.value > 0 ? Math.max(6, (d.value / max) * 100) : 4;
+          return (
+            <button
+              key={`${d.label}-${idx}`}
+              type="button"
+              tabIndex={0}
+              onMouseEnter={() => setActiveIdx(idx)}
+              onMouseLeave={() => setActiveIdx((cur) => (cur === idx ? null : cur))}
+              onFocus={() => setActiveIdx(idx)}
+              onBlur={() => setActiveIdx((cur) => (cur === idx ? null : cur))}
+              aria-label={`${d.rangeLabel || d.label} UTC: ${d.value}`}
+              className="flex-1 flex flex-col justify-end h-full group relative focus:outline-none focus-visible:ring-1 focus-visible:ring-[#2DD4BF] rounded-sm"
+            >
+              <div
+                className="w-full rounded-t-sm transition-all duration-300 motion-reduce:transition-none"
+                style={{
+                  height: `${heightPct}%`,
+                  background: isActive ? "#5EEAD4" : color,
+                  opacity: d.value ? (isActive ? 1 : 0.85) : 0.16,
+                  boxShadow: isActive && d.value > 0 ? "0 0 10px rgba(45,212,191,0.5)" : "none",
+                }}
+              />
+            </button>
+          );
+        })}
       </div>
+
+      <div className="flex justify-between text-[10px] text-[#94A3B8] mt-2 font-mono">
+        <span>{data[0]?.label ?? ""}</span>
+        <span>{data[Math.floor(data.length / 2)]?.label ?? ""}</span>
+        <span>{data[data.length - 1]?.label ?? ""}</span>
+      </div>
+
+      {/* Screen-reader accessible data table */}
+      <table className="sr-only">
+        <caption>{ariaLabel}</caption>
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Events</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d, idx) => (
+            <tr key={`sr-${d.label}-${idx}`}>
+              <td>{d.rangeLabel || d.label}</td>
+              <td>{d.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

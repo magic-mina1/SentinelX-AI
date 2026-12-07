@@ -8,7 +8,7 @@ import type { Incident, IncidentDetail } from "@/types/api";
 const SEVERITY_STYLE: Record<Incident["severity"], string> = {
   critical: "bg-[#F43F5E]/10 text-[#F43F5E]",
   high: "bg-[#F59E0B]/10 text-[#F59E0B]",
-  medium: "bg-[#3B82F6]/10 text-[#3B82F6]",
+  medium: "bg-[#2DD4BF]/10 text-[#2DD4BF]",
   low: "bg-[#10B981]/10 text-[#10B981]",
 };
 
@@ -148,7 +148,7 @@ export default function IncidentCenter() {
         {stat(
           t("متوسط زمن الحل"),
           stats.avgMinutes === null ? "-" : `${stats.avgMinutes} ${t("دقيقة")}`,
-          "text-[#3B82F6]"
+          "text-[#2DD4BF]"
         )}
       </div>
 
@@ -162,13 +162,13 @@ export default function IncidentCenter() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("البحث في الحوادث...")}
-                className="w-full ps-10 pe-4 py-2 bg-[#080D18] border border-[#1E2A3E] rounded-xl text-sm text-white focus:outline-none focus:border-[#3B82F6]"
+                className="w-full ps-10 pe-4 py-2 bg-[#050B0F] border border-[#17292F] rounded-xl text-sm text-white focus:outline-none focus:border-[#2DD4BF]"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "all" | Incident["status"])}
-              className="px-3 py-2 bg-[#080D18] border border-[#1E2A3E] rounded-xl text-sm text-[#94A3B8]"
+              className="px-3 py-2 bg-[#050B0F] border border-[#17292F] rounded-xl text-sm text-[#94A3B8]"
             >
               <option value="all">{t("جميع الحالات")}</option>
               {(Object.keys(statusLabel) as Incident["status"][]).map((s) => (
@@ -182,8 +182,8 @@ export default function IncidentCenter() {
           <div className="card glass rounded-2xl overflow-hidden shadow-card">
             <div className="overflow-x-auto">
               <table className="w-full text-start border-collapse">
-                <thead className="bg-[#0C1423]">
-                  <tr className="text-[#64748B] text-xs border-b border-[#1E2A3E]">
+                <thead className="bg-[#08131A]">
+                  <tr className="text-[#64748B] text-xs border-b border-[#17292F]">
                     <th className="p-4 font-semibold text-start">{t("رقم الحادثة")}</th>
                     <th className="p-4 font-semibold text-start">{t("الشدة")}</th>
                     <th className="p-4 font-semibold text-start">{t("العنوان")}</th>
@@ -191,13 +191,13 @@ export default function IncidentCenter() {
                     <th className="p-4 font-semibold text-start">{t("درجة المخاطر")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E2A3E]/50">
+                <tbody className="divide-y divide-[#17292F]/50">
                   {visible.map((inc) => (
                     <tr
                       key={inc.id}
                       onClick={() => setSelectedId(inc.id)}
-                      className={`hover:bg-[#1E2A3E]/30 cursor-pointer transition-colors ${
-                        selectedId === inc.id ? "bg-[#3B82F6]/10" : ""
+                      className={`hover:bg-[#17292F]/30 cursor-pointer transition-colors ${
+                        selectedId === inc.id ? "bg-[#2DD4BF]/10" : ""
                       }`}
                     >
                       <td className="p-4 font-mono text-sm text-white">{inc.id.slice(0, 8)}</td>
@@ -207,7 +207,7 @@ export default function IncidentCenter() {
                         </span>
                       </td>
                       <td className="p-4 text-sm font-medium text-white">{inc.title}</td>
-                      <td className="p-4 text-xs font-bold text-[#3B82F6]">{statusLabel[inc.status]}</td>
+                      <td className="p-4 text-xs font-bold text-[#2DD4BF]">{statusLabel[inc.status]}</td>
                       <td className="p-4 text-sm text-[#94A3B8]">{inc.risk_score} / 100</td>
                     </tr>
                   ))}
@@ -228,7 +228,7 @@ export default function IncidentCenter() {
 
         <div className="space-y-4">
           <div className="card p-6 glass rounded-2xl shadow-card space-y-4">
-            <h3 className="text-lg font-bold text-white border-b border-[#1E2A3E] pb-3">{t("تفاصيل الحادثة")}</h3>
+            <h3 className="text-lg font-bold text-white border-b border-[#17292F] pb-3">{t("تفاصيل الحادثة")}</h3>
             {selected ? (
               <>
                 <div className="flex items-center justify-between">
@@ -238,14 +238,14 @@ export default function IncidentCenter() {
                   </span>
                 </div>
                 <p className="text-sm text-[#94A3B8]">{selected.summary ?? selected.title}</p>
-                <div className="p-4 bg-[#080D18] rounded-xl border border-[#1E2A3E] flex items-center justify-between">
+                <div className="p-4 bg-[#050B0F] rounded-xl border border-[#17292F] flex items-center justify-between">
                   <div>
                     <p className="text-xs text-[#64748B]">{t("درجة المخاطر")}</p>
                     <p className="text-2xl font-bold text-[#F43F5E]">{selected.risk_score} / 100</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#64748B]">{t("الحالة")}</p>
-                    <p className="text-sm font-bold text-[#3B82F6]">{statusLabel[selected.status]}</p>
+                    <p className="text-sm font-bold text-[#2DD4BF]">{statusLabel[selected.status]}</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
@@ -270,7 +270,7 @@ export default function IncidentCenter() {
                 <button
                   onClick={openInvestigation}
                   disabled={starting}
-                  className="w-full py-3 bg-[#3B82F6] text-white rounded-xl font-medium hover:bg-[#2563EB] transition-colors shadow-glow-blue flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full py-3 bg-[#0D9488] text-white rounded-xl font-medium hover:bg-[#0F766E] transition-colors shadow-glow-blue flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <ShieldAlert className="w-4 h-4" />{" "}
                   {starting ? t("جارٍ بدء التحقيق...") : t("فتح غرفة التحقيق الذكية")}

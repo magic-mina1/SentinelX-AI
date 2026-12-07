@@ -29,7 +29,7 @@ export default function ResponseCenter() {
           <div key={act.id} className="card p-5 glass rounded-2xl shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-[#3B82F6]">{act.id}</span>
+                <span className="text-xs font-mono text-[#2DD4BF]">{act.id}</span>
                 <span className="text-xs text-[#64748B]">{act.incident}</span>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${act.risk === t('عالي') ? 'bg-[#F43F5E]/10 text-[#F43F5E]' : 'bg-[#F59E0B]/10 text-[#F59E0B]'}`}>
                   {t('خطر:')} {act.risk}
@@ -51,7 +51,7 @@ export default function ResponseCenter() {
                   </button>
                   <button
                     onClick={() => handleAction(act.id, 'rejected')}
-                    className="flex items-center gap-1 px-4 py-2 bg-[#111C2E] border border-[#1E2A3E] text-[#F43F5E] rounded-xl text-sm font-medium hover:bg-[#F43F5E]/10 transition-colors"
+                    className="flex items-center gap-1 px-4 py-2 bg-[#0B171D] border border-[#17292F] text-[#F43F5E] rounded-xl text-sm font-medium hover:bg-[#F43F5E]/10 transition-colors"
                   >
                     <XCircle className="w-4 h-4" /> {t('رفض')}
                   </button>

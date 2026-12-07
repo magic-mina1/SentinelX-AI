@@ -139,7 +139,7 @@ export default function InvestigationRoom() {
   };
   const agentStyle: Record<string, string> = {
     completed: "bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20",
-    running: "bg-[#3B82F6]/10 text-[#3B82F6] border-[#3B82F6]/20 animate-pulse",
+    running: "bg-[#2DD4BF]/10 text-[#2DD4BF] border-[#2DD4BF]/20 animate-pulse",
     failed: "bg-[#F43F5E]/10 text-[#F43F5E] border-[#F43F5E]/20",
     pending: "bg-[#64748B]/10 text-[#64748B] border-[#64748B]/20",
   };
@@ -153,7 +153,7 @@ export default function InvestigationRoom() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="card p-6 glass rounded-3xl shadow-card border border-[#2A374C]">
+      <div className="card p-6 glass rounded-3xl shadow-card border border-[#20363D]">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-3">
@@ -162,7 +162,7 @@ export default function InvestigationRoom() {
                   {incident.severity}
                 </span>
               )}
-              <span className="px-3 py-1 rounded-full bg-[#3B82F6]/10 border border-[#3B82F6]/30 text-[#3B82F6] text-xs font-bold">
+              <span className="px-3 py-1 rounded-full bg-[#2DD4BF]/10 border border-[#2DD4BF]/30 text-[#2DD4BF] text-xs font-bold">
                 {detail ? statusText[detail.status] ?? detail.status : "..."}
               </span>
               {detail && !detail.evidence_sufficient && detail.status !== "queued" && (
@@ -180,7 +180,7 @@ export default function InvestigationRoom() {
               <div className="text-xs text-[#64748B]">{t("درجة المخاطر / 100")}</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-[#3B82F6]">{detail ? detail.evidence.length : "-"}</div>
+              <div className="text-2xl font-bold text-[#2DD4BF]">{detail ? detail.evidence.length : "-"}</div>
               <div className="text-xs text-[#64748B]">{t("قطعة دليل")}</div>
             </div>
           </div>
@@ -201,7 +201,7 @@ export default function InvestigationRoom() {
         <div className="lg:col-span-1">
           <div className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center gap-3 mb-5">
-              <Bot className="w-5 h-5 text-[#3B82F6]" />
+              <Bot className="w-5 h-5 text-[#2DD4BF]" />
               <h3 className="text-lg font-bold text-white">{t("التنسيق الذكي للوكلاء")}</h3>
             </div>
             <div className="space-y-3">
@@ -211,9 +211,9 @@ export default function InvestigationRoom() {
                 const label =
                   state === "completed" ? t("مكتمل") : state === "running" ? t("جاري التشغيل") : state === "failed" ? t("فشل") : t("في الانتظار");
                 return (
-                  <div key={agent.key} className="p-3 rounded-xl bg-[#111C2E]/50 border border-[#1E2A3E]/50">
+                  <div key={agent.key} className="p-3 rounded-xl bg-[#0B171D]/50 border border-[#17292F]/50">
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#1E2A3E] text-[#3B82F6]">
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#17292F] text-[#2DD4BF]">
                         <agent.icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1">
@@ -228,7 +228,7 @@ export default function InvestigationRoom() {
                       <div className="flex items-start justify-between gap-2 mt-2">
                         <p className="text-xs text-[#94A3B8]">{run.output_payload?.summary ?? ""}</p>
                         {run.duration_ms !== null && (
-                          <span className="text-xs font-mono text-[#3B82F6] shrink-0">
+                          <span className="text-xs font-mono text-[#2DD4BF] shrink-0">
                             {(run.duration_ms / 1000).toFixed(1)}s
                           </span>
                         )}
@@ -268,10 +268,10 @@ export default function InvestigationRoom() {
             </div>
             <div className="space-y-3">
               {detail?.evidence.map((ev) => (
-                <div key={ev.id} className="p-3 rounded-xl bg-[#111C2E]/50 border border-[#1E2A3E]/50">
+                <div key={ev.id} className="p-3 rounded-xl bg-[#0B171D]/50 border border-[#17292F]/50">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-[#64748B]">{ev.evidence_type}</span>
-                    <span className="text-[10px] font-mono text-[#3B82F6]">
+                    <span className="text-[10px] font-mono text-[#2DD4BF]">
                       {new Date(ev.created_at).toLocaleString(locale)}
                     </span>
                   </div>
@@ -292,7 +292,7 @@ export default function InvestigationRoom() {
             </div>
             <div className="space-y-3">
               {detail?.attack_techniques.map((tech) => (
-                <div key={tech.id} className="p-3 rounded-xl bg-[#111C2E]/50 border border-[#1E2A3E]/50 space-y-2">
+                <div key={tech.id} className="p-3 rounded-xl bg-[#0B171D]/50 border border-[#17292F]/50 space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="px-2 h-8 rounded-lg bg-[#A78BFA]/20 flex items-center justify-center text-[#A78BFA] text-xs font-mono">
@@ -325,18 +325,18 @@ export default function InvestigationRoom() {
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t("تعليق على القرار (اختياري)")}
-                className="w-full mb-4 px-4 py-2 bg-[#080D18] border border-[#1E2A3E] rounded-xl text-sm text-white focus:outline-none focus:border-[#3B82F6]"
+                className="w-full mb-4 px-4 py-2 bg-[#050B0F] border border-[#17292F] rounded-xl text-sm text-white focus:outline-none focus:border-[#2DD4BF]"
               />
             )}
             <div className="space-y-3">
               {detail?.response_actions.map((action) => (
                 <div
                   key={action.id}
-                  className="p-4 rounded-xl bg-[#111C2E]/50 border border-[#1E2A3E]/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="p-4 rounded-xl bg-[#0B171D]/50 border border-[#17292F]/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono text-[#3B82F6]">{action.action_type}</span>
+                      <span className="font-mono text-[#2DD4BF]">{action.action_type}</span>
                       <span className="text-[#64748B]">{action.priority}</span>
                       <span className="text-[#F59E0B]">{action.operational_risk}</span>
                     </div>
@@ -354,13 +354,13 @@ export default function InvestigationRoom() {
                       <button
                         onClick={() => decide(action, "rejected")}
                         disabled={deciding !== null}
-                        className="flex items-center gap-1 px-4 py-2 bg-[#111C2E] border border-[#1E2A3E] text-[#F43F5E] rounded-xl text-sm font-medium hover:bg-[#F43F5E]/10 transition-colors disabled:opacity-60"
+                        className="flex items-center gap-1 px-4 py-2 bg-[#0B171D] border border-[#17292F] text-[#F43F5E] rounded-xl text-sm font-medium hover:bg-[#F43F5E]/10 transition-colors disabled:opacity-60"
                       >
                         <XCircle className="w-4 h-4" /> {t("رفض")}
                       </button>
                     </div>
                   ) : (
-                    <span className="px-3 py-1 rounded-xl text-xs font-bold bg-[#3B82F6]/10 text-[#3B82F6] shrink-0">
+                    <span className="px-3 py-1 rounded-xl text-xs font-bold bg-[#2DD4BF]/10 text-[#2DD4BF] shrink-0">
                       {actionStatusText[action.approval_status]}
                     </span>
                   )}
