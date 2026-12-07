@@ -10,6 +10,7 @@ from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.database import Base, engine
 from app.core.errors import register_exception_handlers
+from app.core.seed import ensure_demo_users
 
 
 @asynccontextmanager
@@ -18,6 +19,7 @@ async def lifespan(_app: FastAPI):
     if settings.database_url.startswith("sqlite"):
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+    await ensure_demo_users()
     yield
     await engine.dispose()
 

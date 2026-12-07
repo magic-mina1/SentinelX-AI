@@ -24,7 +24,17 @@ and API-local `.env` files. On staging and production, configure dedicated
 JWT and Wazuh secrets of at least 32 characters. A configured n8n endpoint
 also requires HTTPS and a dedicated webhook secret.
 
-Seed demo users (`admin@sentinelx.local`, `analyst@sentinelx.local`, `viewer@sentinelx.local` — password `SentinelX123!`) using `database/seed.sql`.
+Migrations create the users table. For a shared database, create a user against
+the same `DATABASE_URL` the API uses. Run this from `apps/api` after migrations:
+
+```bash
+python -m app.create_user --email qa@example.com --name "QA Viewer" --role viewer
+```
+
+The command prompts for a password and refuses to replace an existing
+account. Use `analyst` when the tester needs to exercise investigations and
+approvals. `database/seed.sql` uses a published demo password and is for
+disposable local databases.
 
 ## Run API Server & Swagger Docs
 

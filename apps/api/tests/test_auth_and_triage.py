@@ -112,3 +112,32 @@ async def test_new_incident_auto_triggers_triage_workflow(
     assert len(runs) == 1
     assert runs[0]["workflow_name"] == "workflow_a_triage"
     assert runs[0]["idempotency_key"] == f"incident-created-{incident_id}"
+
+
+@pytest.mark.asyncio
+async def test_ensure_demo_users_seeds_and_logs_in(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from contextlib import asynccontextmanager
+    from app.core import seed as seed_mod
+
+    @asynccontextmanager
+    async def _test_session_ctx():
+        yield db_session
+
+    monkeypatch.setattr(seed_mod, "AsyncSessionLocal", _test_session_ctx)
+    await seed_mod.ensure_demo_users()
+    # Calling twice is idempotent
+    await seed_mod.ensure_demo_users()
+
+    for email, expected_role in (
+        ("admin@sentinelx.local", "admin"),
+        ("analyst@sentinelx.local", "analyst"),
+        ("viewer@sentinelx.local", "viewer"),
+    ):
+        res = await client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": "SentinelX123!"},
+        )
+        assert res.status_code == 200
+        assert res.json()["user"]["role"] == expected_role
