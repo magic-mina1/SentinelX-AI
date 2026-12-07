@@ -1,5 +1,5 @@
 """Reports API endpoints for the Reports & Analytics page."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from datetime import datetime, timedelta, timezone
@@ -17,7 +17,7 @@ router = APIRouter()
 
 @router.get("/incidents", response_model=IncidentTrendResponse)
 async def get_incident_trend(
-    days: int = 30,
+    days: int = Query(30, ge=1, le=365),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -44,7 +44,7 @@ async def get_incident_trend(
 
 @router.get("/sources", response_model=ThreatSourceResponse)
 async def get_threat_sources(
-    limit: int = 10,
+    limit: int = Query(10, ge=1, le=100),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
