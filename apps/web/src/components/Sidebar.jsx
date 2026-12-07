@@ -47,16 +47,15 @@ export default function Sidebar({ collapsed, user, setCollapsed }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const [collapsedState, setCollapsedState] = React.useState(collapsed ?? false);
+  const collapsedState = collapsed ?? false;
+  const setCollapsedState = (v) => setCollapsed && setCollapsed(v);
 
   const isActive = (path) => {
     const currentPath = location.pathname;
     return currentPath === path || currentPath.startsWith(path + '/');
   };
 
-  React.useEffect(() => {
-    if (collapsed !== undefined) setCollapsedState(collapsed);
-  }, [collapsed]);
+  
 
   return (
     <aside
