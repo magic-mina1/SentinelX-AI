@@ -42,12 +42,13 @@ class OpenAILogAnalystModel:
         self._timeout = timeout
         self._url, self._is_openai = _validated_chat_url(base_url)
 
-    def invoke(self, prompt: str) -> str:
+    def invoke(self, prompt: str, response_format: dict | None = {"type": "json_object"}) -> str:
         body = {
             "model": self._model,
             "messages": [{"role": "user", "content": prompt}],
-            "response_format": {"type": "json_object"},
         }
+        if response_format:
+            body["response_format"] = response_format
         if self._is_openai:
             body["store"] = False  # OpenAI-only parameter; other providers may reject it
         try:

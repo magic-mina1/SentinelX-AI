@@ -45,3 +45,6 @@ yarn-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+apps/api/check_db.py
+apps/api/reset_password.py
