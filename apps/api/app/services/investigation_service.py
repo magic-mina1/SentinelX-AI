@@ -1,7 +1,5 @@
 """Services for investigations, SSE streaming, approvals, closing, automation, and dashboard."""
 
-import sys
-
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from datetime import datetime, timezone
@@ -318,21 +316,16 @@ class InvestigationService:
         )
 
     async def _stream_langgraph(self, inv, events, evidence, factory: str) -> AsyncGenerator[str, None]:
+        from app.integrations.investigation_graph import AGENT_OUTPUTS, load_registry, stream_graph
+
         investigation_id = inv.id
         runs: dict[str, AgentRun] = {}
         start_times: dict[str, float] = {}
         state: dict = {}
         interrupted = False
         try:
-            from app.integrations.investigation_graph import AGENT_OUTPUTS, load_registry, stream_graph
-            logger.error(f"DEBUG: _stream_langgraph: load_registry OK")
-            logger.error(f"DEBUG: BEFORE load_registry")
             registry = load_registry(factory)
-            logger.error(f"DEBUG: AFTER load_registry")
-            logger.error(f"DEBUG: _stream_langgraph: registry loaded")
-            logger.error(f"DEBUG: BEFORE stream_graph")
             async with aclosing(stream_graph(registry, inv, events, evidence)) as graph_progress:
-                logger.error(f"DEBUG: INSIDE stream_graph")
                 async for mode, payload in graph_progress:
                     if mode == "values":
                         state = payload
@@ -373,7 +366,6 @@ class InvestigationService:
                         run.status = "completed" if output is not None else "failed"
                         run.output_payload = output or {}
                         if output is None:
-                            logger.error(f"DEBUG: Agent failed - {type(e).__name__}: {e}")
                             run.error_message = "Agent execution failed. See investigation limitations."
                         run.completed_at = _utcnow()
                         run.duration_ms = int((monotonic() - start_times[name]) * 1000)
@@ -382,8 +374,7 @@ class InvestigationService:
 
             pending = await self._save_graph_results(inv, state, interrupted)
             await self.session.commit()
-        except Exception as e:
-            logger.error(f"DEBUG: _stream_langgraph failed - {type(e).__name__}: {e}")
+        except Exception:
             logger.error("LangGraph execution failed for investigation %s", investigation_id)
             await self.session.rollback()
             inv = await self.inv_repo.get_investigation(investigation_id)
