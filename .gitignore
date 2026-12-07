@@ -48,3 +48,5 @@ Thumbs.db
 
 apps/api/check_db.py
 apps/api/reset_password.py
+
+*.db
