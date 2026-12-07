@@ -173,7 +173,7 @@ export default function InvestigationRoom() {
               )}
             </div>
             <h1 className="text-3xl font-bold text-white">{incident?.title ?? t("غرفة التحقيق")}</h1>
-                        <p className="text-[#64748B] text-sm font-mono">{investigationId}</p>
+            <p className="text-[#64748B] text-sm font-mono">{investigationId}</p>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#2DD4BF]/15 text-[#2DD4BF] border border-[#2DD4BF]/30">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
