@@ -1,0 +1,59 @@
+{
+  "name": "SentinelX SOC Notifications",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "workflow_a_triage", "authentication": "headerAuth", "responseMode": "responseNode", "options": {} },
+      "id": "6f1d2a10-0000-4000-8000-00000000000a",
+      "name": "Webhook A Triage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "6f1d2a10-1111-4000-8000-00000000000a"
+    },
+    {
+      "parameters": { "httpMethod": "POST", "path": "workflow_b_approval", "authentication": "headerAuth", "responseMode": "responseNode", "options": {} },
+      "id": "6f1d2a10-0000-4000-8000-00000000000b",
+      "name": "Webhook B Approval",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 200],
+      "webhookId": "6f1d2a10-1111-4000-8000-00000000000b"
+    },
+    {
+      "parameters": { "httpMethod": "POST", "path": "workflow_c_lifecycle", "authentication": "headerAuth", "responseMode": "responseNode", "options": {} },
+      "id": "6f1d2a10-0000-4000-8000-00000000000c",
+      "name": "Webhook C Lifecycle",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 400],
+      "webhookId": "6f1d2a10-1111-4000-8000-00000000000c"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ 'SentinelX AI: ' + $json.body.event + '\\nIncident: ' + $json.body.title + '\\nSeverity: ' + $json.body.severity + ' | Risk: ' + $json.body.risk_score + '\\nStatus: ' + $json.body.status + '\\nRef: ' + $json.body.idempotency_key }}",
+        "additionalFields": { "appendAttribution": false, "parse_mode": "HTML" }
+      },
+      "id": "6f1d2a10-0000-4000-8000-0000000000d1",
+      "name": "Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [320, 200]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ { status: 'accepted', execution_id: $execution.id } }}", "options": {} },
+      "id": "6f1d2a10-0000-4000-8000-0000000000e1",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [640, 200]
+    }
+  ],
+  "connections": {
+    "Webhook A Triage": { "main": [[{ "node": "Telegram Alert", "type": "main", "index": 0 }]] },
+    "Webhook B Approval": { "main": [[{ "node": "Telegram Alert", "type": "main", "index": 0 }]] },
+    "Webhook C Lifecycle": { "main": [[{ "node": "Telegram Alert", "type": "main", "index": 0 }]] },
+    "Telegram Alert": { "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
