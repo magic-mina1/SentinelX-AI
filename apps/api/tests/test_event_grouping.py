@@ -1,11 +1,14 @@
 """Tests for identical-event grouping."""
 
-import httpx
 
 from ai.schemas.outputs import AgentInput, EventClassification, LogAnalystOutput
 
-from app.integrations.production_agent_registry import OpenAILogAnalystModel
-from app.integrations.event_grouping import expand_output, group_events, merge_outputs, split_batches
+from app.integrations.event_grouping import (
+    expand_output,
+    group_events,
+    merge_outputs,
+    split_batches,
+)
 
 
 def _input(usernames):

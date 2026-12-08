@@ -9,18 +9,19 @@ fail over to ``LLM_FALLBACK_MODEL`` when configured.
 """
 from __future__ import annotations
 
-from copy import copy
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
-from functools import lru_cache
 import random
 import time
-from typing import Any, Mapping
+from collections.abc import Mapping
+from copy import copy
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from functools import lru_cache
+from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-
-from ai.agents import LogAnalystAgent, build_registry as build_team_registry
+from ai.agents import LogAnalystAgent
+from ai.agents import build_registry as build_team_registry
 from ai.alert_compressor import DEFAULT_BURST_THRESHOLD
 from ai.interfaces import AgentRegistry
 from ai.llm_security import (
@@ -32,7 +33,10 @@ from ai.schemas.outputs import AgentInput, LogAnalystOutput
 from ai.triage_cache import TriageResponseCache
 
 from app.core.config import Settings, get_settings
-from app.integrations.soc_references import render_reference_context, retrieve_soc_references
+from app.integrations.soc_references import (
+    render_reference_context,
+    retrieve_soc_references,
+)
 
 OPENAI_HOST = "api.openai.com"
 RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
@@ -106,8 +110,8 @@ def _retry_after_seconds(response: httpx.Response) -> float | None:
     if when is None:
         return None
     if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
-    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
+        when = when.replace(tzinfo=UTC)
+    return max(0.0, (when - datetime.now(UTC)).total_seconds())
 
 
 def _extract_content(response: httpx.Response) -> str:
@@ -419,10 +423,10 @@ build_production_agent_registry = build_registry
 
 
 __all__ = [
-    "GroundedLogAnalyst",
     "OPENAI_HOST",
-    "OpenAILogAnalystModel",
     "RETRYABLE_STATUS_CODES",
+    "GroundedLogAnalyst",
+    "OpenAILogAnalystModel",
     "build_llm_client",
     "build_production_agent_registry",
     "build_registry",
