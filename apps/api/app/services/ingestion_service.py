@@ -57,6 +57,24 @@ class IngestionService:
                     idempotency_key=f"incident-created-{incident.id}",
                 )
             )
+        elif incident.severity in {"high", "critical"}:
+            inv_repo = InvestigationRepository(self.repo.session)
+            prior_run = await inv_repo.get_automation_by_idempotency_key(
+                f"incident-created-{incident.id}"
+            )
+            prior_sev = (
+                (prior_run.request_payload or {}).get("severity")
+                if prior_run is not None
+                else None
+            )
+            if prior_sev not in {"high", "critical"}:
+                await self.automation.trigger(
+                    AutomationTriggerRequest(
+                        incident_id=incident.id,
+                        workflow_name="workflow_a_triage",
+                        idempotency_key=f"incident-escalated-{incident.id}",
+                    )
+                )
 
         return WazuhAlertIngestResponse(
             event_id=event.id,

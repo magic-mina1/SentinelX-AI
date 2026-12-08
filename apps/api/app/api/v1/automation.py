@@ -1,4 +1,4 @@
-"""Automation endpoints (trigger n8n workflow and list runs)."""
+"""Automation endpoints (trigger n8n workflow, callbacks, and list runs)."""
 
 from uuid import UUID
 
@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.security import require_roles
+from app.core.security import require_roles, verify_n8n_webhook
 from app.repositories.investigation_repository import InvestigationRepository
 from app.schemas.investigations import (
+    AutomationCallbackRequest,
+    AutomationCallbackResponse,
     AutomationRunOut,
     AutomationTriggerRequest,
     AutomationTriggerResponse,
@@ -34,6 +36,21 @@ async def trigger_automation(
     return await service.trigger(payload)
 
 
+@router.post(
+    "/callback",
+    response_model=AutomationCallbackResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_n8n_webhook)],
+)
+async def automation_callback(
+    payload: AutomationCallbackRequest,
+    db: AsyncSession = Depends(get_db),
+) -> AutomationCallbackResponse:
+    """Receive signed execution status callbacks from n8n workflows."""
+    service = AutomationService(InvestigationRepository(db))
+    return await service.record_callback(payload)
+
+
 @router.get(
     "/runs",
     response_model=PaginatedAutomationRunsResponse,
@@ -44,6 +61,8 @@ async def list_automation_runs(
     limit: int = Query(default=20, ge=1, le=100),
     incident_id: UUID | None = Query(default=None),
     status_filter: str | None = Query(default=None, alias="status"),
+    idempotency_key: str | None = Query(default=None),
+    workflow_name: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> PaginatedAutomationRunsResponse:
     """List automation workflow runs with pagination and filters."""
@@ -53,6 +72,8 @@ async def list_automation_runs(
         limit=limit,
         incident_id=incident_id,
         status=status_filter,
+        idempotency_key=idempotency_key,
+        workflow_name=workflow_name,
     )
     return PaginatedAutomationRunsResponse(
         items=[AutomationRunOut.model_validate(item) for item in items],

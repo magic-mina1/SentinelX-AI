@@ -34,9 +34,10 @@ class N8nClient:
             }
 
         url = f"{self.base_url}/{workflow_name.lstrip('/')}"
-        raw_body = json.dumps(payload, default=str).encode("utf-8")
+        raw_body = json.dumps(payload, default=str, separators=(",", ":")).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.secret}",
             "X-SentinelX-Webhook-Key": self.secret,
             "X-N8N-Signature": self._sign_payload(raw_body),
         }

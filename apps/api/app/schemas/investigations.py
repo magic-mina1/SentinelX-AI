@@ -21,6 +21,10 @@ class CloseIncidentRequest(BaseModel):
     resolution_note: str = Field(..., min_length=3, max_length=2000)
 
 
+class ContainIncidentRequest(BaseModel):
+    containment_note: str | None = Field(default=None, max_length=2000)
+
+
 class AgentRunOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -131,6 +135,25 @@ class AutomationTriggerRequest(BaseModel):
 class AutomationTriggerResponse(BaseModel):
     automation_run_id: UUID
     status: str
+
+
+class AutomationCallbackRequest(BaseModel):
+    idempotency_key: str = Field(..., min_length=1, max_length=255)
+    incident_id: UUID
+    workflow_name: Literal["workflow_a_triage", "workflow_b_approval", "workflow_c_lifecycle"]
+    status: Literal["running", "succeeded", "failed"]
+    external_reference: str | None = Field(default=None, max_length=255)
+    response_payload: dict[str, Any] = Field(default_factory=dict)
+    error_message: str | None = Field(default=None, max_length=2000)
+
+
+class AutomationCallbackResponse(BaseModel):
+    automation_run_id: UUID
+    incident_id: UUID
+    workflow_name: str
+    idempotency_key: str
+    status: str
+    external_reference: str | None = None
 
 
 class AutomationRunOut(BaseModel):

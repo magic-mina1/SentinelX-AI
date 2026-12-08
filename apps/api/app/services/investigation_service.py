@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import json
 import logging
 from time import monotonic
+from typing import Any
 from uuid import UUID
 
 from anyio import CancelScope
@@ -28,9 +29,12 @@ from app.repositories.event_repository import EventRepository
 from app.repositories.investigation_repository import InvestigationRepository
 from app.schemas.investigations import (
     ApprovalRequest,
+    AutomationCallbackRequest,
+    AutomationCallbackResponse,
     AutomationTriggerRequest,
     AutomationTriggerResponse,
     CloseIncidentRequest,
+    ContainIncidentRequest,
     DashboardSummaryResponse,
     IncidentTimelineResponse,
     InvestigateTriggerResponse,
@@ -76,6 +80,7 @@ class AutomationService:
             raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
 
         key = req.idempotency_key
+        action = None
         if req.workflow_name == "workflow_b_approval":
             action = (
                 await self.inv_repo.get_response_action(req.response_action_id, req.incident_id)
@@ -87,9 +92,9 @@ class AutomationService:
         elif req.response_action_id is not None:
             raise AppError(status_code=422, code="INVALID_ACTION", message="Only the approval workflow accepts a response action")
         elif req.workflow_name == "workflow_c_lifecycle":
-            if incident.status != "closed":
-                raise AppError(status_code=409, code="INCIDENT_OPEN", message="The incident must be closed")
-            key = f"close-{incident.id}"
+            if incident.status not in {"contained", "closed"}:
+                raise AppError(status_code=409, code="INCIDENT_OPEN", message="The incident must be contained or closed")
+            key = f"close-{incident.id}" if incident.status == "closed" else f"contain-{incident.id}"
 
         existing = await self.inv_repo.get_automation_by_idempotency_key(key)
         if existing is not None:
@@ -99,22 +104,43 @@ class AutomationService:
                 status=existing.status,
             )
 
-        event_name = {
-            "workflow_a_triage": "incident.created",
-            "workflow_b_approval": "response_action.approved",
-            "workflow_c_lifecycle": "incident.closed",
-        }[req.workflow_name]
-        payload = {
+        if req.workflow_name == "workflow_c_lifecycle":
+            event_name = "incident.closed" if incident.status == "closed" else "incident.contained"
+        else:
+            event_name = {
+                "workflow_a_triage": "incident.created",
+                "workflow_b_approval": "response_action.approved",
+            }[req.workflow_name]
+
+        prior_ref = await self.inv_repo.get_latest_external_reference_for_incident(req.incident_id)
+        payload: dict[str, Any] = {
             "event": event_name,
             "incident_id": str(req.incident_id),
             "title": incident.title,
+            "summary": incident.summary,
             "severity": incident.severity,
             "risk_score": incident.risk_score,
             "status": incident.status,
             "workflow_name": req.workflow_name,
             "response_action_id": str(req.response_action_id) if req.response_action_id else None,
             "idempotency_key": key,
+            "external_reference": prior_ref,
         }
+        if action is not None:
+            payload.update(
+                {
+                    "decision": action.approval_status,
+                    "approved_by": str(action.approved_by) if action.approved_by else None,
+                    "approved_at": action.approved_at.isoformat() if action.approved_at else None,
+                    "action_type": action.action_type,
+                    "action_priority": action.priority,
+                    "action_description": action.description,
+                    "operational_risk": action.operational_risk,
+                    "approval_comment": action.approval_comment,
+                }
+            )
+        if req.workflow_name == "workflow_c_lifecycle":
+            payload["closed_at"] = incident.closed_at.isoformat() if incident.closed_at else None
 
         run = AutomationRun(
             incident_id=req.incident_id,
@@ -138,14 +164,106 @@ class AutomationService:
             self._validate_existing_run(existing, req)
             return AutomationTriggerResponse(automation_run_id=existing.id, status=existing.status)
 
-        run.status, run.response_payload = await self.n8n.trigger_workflow(req.workflow_name, payload)
-        execution_id = run.response_payload.get("execution_id")
-        if isinstance(execution_id, (str, int)) and len(str(execution_id)) <= 255:
-            run.external_reference = str(execution_id)
-        if run.status in {"succeeded", "failed"}:
-            run.completed_at = _utcnow()
+        # Persist the triggered record before outbound HTTP so n8n callbacks see it immediately.
+        await session.commit()
+
+        n8n_status, n8n_response = await self.n8n.trigger_workflow(req.workflow_name, payload)
+        await session.refresh(run)
+        if run.status == "triggered":
+            run.status = n8n_status
+            run.response_payload = n8n_response
+            ext_ref = n8n_response.get("external_reference") or n8n_response.get("execution_id")
+            if isinstance(ext_ref, (str, int)) and len(str(ext_ref)) <= 255:
+                run.external_reference = str(ext_ref)
+            if run.status in {"succeeded", "failed"}:
+                run.completed_at = _utcnow()
+        else:
+            # Callback already updated final status/external_reference during the HTTP call.
+            run.response_payload = {**n8n_response, **(run.response_payload or {})}
+
         await session.commit()
         return AutomationTriggerResponse(automation_run_id=run.id, status=run.status)
+
+    async def record_callback(self, req: AutomationCallbackRequest) -> AutomationCallbackResponse:
+        """Record or update an automation_runs execution result from an n8n callback."""
+        incident = await EventRepository(self.inv_repo.session).get_incident_by_id(req.incident_id)
+        if incident is None:
+            raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
+
+        session = self.inv_repo.session
+        existing = await self.inv_repo.get_automation_by_idempotency_key(req.idempotency_key)
+        merged_payload = dict(req.response_payload)
+        if req.error_message:
+            merged_payload["error_message"] = req.error_message
+        merged_payload["callback_received"] = True
+
+        if existing is not None:
+            if existing.incident_id != req.incident_id or existing.workflow_name != req.workflow_name:
+                raise AppError(
+                    status_code=409,
+                    code="IDEMPOTENCY_CONFLICT",
+                    message="The key belongs to another workflow request",
+                )
+            existing.status = req.status
+            if req.external_reference:
+                existing.external_reference = req.external_reference
+            existing.response_payload = {**(existing.response_payload or {}), **merged_payload}
+            if req.status in {"succeeded", "failed"} and existing.completed_at is None:
+                existing.completed_at = _utcnow()
+            run = existing
+        else:
+            run = AutomationRun(
+                incident_id=req.incident_id,
+                workflow_name=req.workflow_name,
+                idempotency_key=req.idempotency_key,
+                status=req.status,
+                external_reference=req.external_reference,
+                request_payload={},
+                response_payload=merged_payload,
+                completed_at=_utcnow() if req.status in {"succeeded", "failed"} else None,
+            )
+            try:
+                async with session.begin_nested():
+                    session.add(run)
+                    await session.flush()
+            except IntegrityError:
+                run = await self.inv_repo.get_automation_by_idempotency_key(req.idempotency_key)
+                if run is None:
+                    raise
+                if run.incident_id != req.incident_id or run.workflow_name != req.workflow_name:
+                    raise AppError(
+                        status_code=409,
+                        code="IDEMPOTENCY_CONFLICT",
+                        message="The key belongs to another workflow request",
+                    )
+                run.status = req.status
+                if req.external_reference:
+                    run.external_reference = req.external_reference
+                run.response_payload = {**(run.response_payload or {}), **merged_payload}
+                if req.status in {"succeeded", "failed"} and run.completed_at is None:
+                    run.completed_at = _utcnow()
+
+        self.inv_repo.add_audit_log(
+            actor_id=None,
+            action=f"automation.{req.status}",
+            resource_type="automation_run",
+            resource_id=run.id,
+            details={
+                "incident_id": str(req.incident_id),
+                "workflow_name": req.workflow_name,
+                "idempotency_key": req.idempotency_key,
+                "external_reference": run.external_reference,
+            },
+        )
+        await session.commit()
+        return AutomationCallbackResponse(
+            automation_run_id=run.id,
+            incident_id=run.incident_id,
+            workflow_name=run.workflow_name,
+            idempotency_key=run.idempotency_key,
+            status=run.status,
+            external_reference=run.external_reference,
+        )
 
 
 class InvestigationService:
@@ -582,6 +700,42 @@ class InvestigationService:
             )
 
         return ResponseActionOut.model_validate(action)
+
+    async def contain_incident(
+        self,
+        incident_id: UUID,
+        req: ContainIncidentRequest | None,
+        *,
+        actor_id: UUID,
+    ):
+        incident = await self.event_repo.get_incident_by_id(incident_id)
+        if incident is None:
+            raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
+        if incident.status == "closed":
+            raise AppError(status_code=409, code="INCIDENT_CLOSED", message="The incident is already closed")
+
+        note = req.containment_note if req and req.containment_note else None
+        incident.status = "contained"
+        if note and not incident.summary:
+            incident.summary = note
+
+        self.inv_repo.add_audit_log(
+            actor_id=actor_id,
+            action="incident.contained",
+            resource_type="incident",
+            resource_id=incident.id,
+            details={"containment_note": note},
+        )
+        await self.session.commit()
+
+        await self.automation.trigger(
+            AutomationTriggerRequest(
+                incident_id=incident_id,
+                workflow_name="workflow_c_lifecycle",
+                idempotency_key=f"contain-{incident.id}",
+            )
+        )
+        return incident
 
     async def close_incident(
         self,

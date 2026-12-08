@@ -113,6 +113,20 @@ class InvestigationRepository:
         stmt = select(AutomationRun).where(AutomationRun.idempotency_key == idempotency_key)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
+    async def get_latest_external_reference_for_incident(
+        self, incident_id: UUID
+    ) -> str | None:
+        stmt = (
+            select(AutomationRun.external_reference)
+            .where(
+                AutomationRun.incident_id == incident_id,
+                AutomationRun.external_reference.is_not(None),
+            )
+            .order_by(AutomationRun.triggered_at.desc())
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
     async def list_automation_runs(
         self,
         *,
@@ -120,12 +134,18 @@ class InvestigationRepository:
         limit: int = 20,
         incident_id: UUID | None = None,
         status: str | None = None,
+        idempotency_key: str | None = None,
+        workflow_name: str | None = None,
     ) -> tuple[list[AutomationRun], int]:
         filters = []
         if incident_id is not None:
             filters.append(AutomationRun.incident_id == incident_id)
         if status is not None:
             filters.append(AutomationRun.status == status)
+        if idempotency_key is not None:
+            filters.append(AutomationRun.idempotency_key == idempotency_key)
+        if workflow_name is not None:
+            filters.append(AutomationRun.workflow_name == workflow_name)
 
         base_stmt = select(AutomationRun)
         count_stmt = select(func.count()).select_from(AutomationRun)

@@ -19,6 +19,7 @@ from app.schemas.events import (
 from app.schemas.investigations import (
     ApprovalRequest,
     CloseIncidentRequest,
+    ContainIncidentRequest,
     EvidenceOut,
     IncidentEvidenceResponse,
     IncidentTimelineResponse,
@@ -101,6 +102,26 @@ async def trigger_investigation(
     service = InvestigationService(db)
     force_rerun = payload.force_rerun if payload else False
     return await service.trigger_investigation(incident_id, force_rerun=force_rerun, actor_id=UUID(user.id))
+
+
+@router.post(
+    "/{incident_id}/contain",
+    response_model=IncidentSummary,
+)
+async def contain_incident(
+    incident_id: UUID,
+    payload: ContainIncidentRequest | None = None,
+    user: CurrentUser = Depends(require_roles("admin", "analyst")),
+    db: AsyncSession = Depends(get_db),
+) -> IncidentSummary:
+    """Transition an incident to contained, log audit trail, and trigger lifecycle automation."""
+    service = InvestigationService(db)
+    incident = await service.contain_incident(
+        incident_id,
+        payload,
+        actor_id=UUID(user.id),
+    )
+    return IncidentSummary.model_validate(incident)
 
 
 @router.post(

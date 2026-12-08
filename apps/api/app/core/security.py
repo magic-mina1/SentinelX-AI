@@ -7,7 +7,7 @@ import secrets
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
@@ -76,6 +76,49 @@ def verify_wazuh_api_key(
             message="Invalid or missing X-Wazuh-API-Key header",
         )
     return x_wazuh_api_key
+
+
+async def verify_n8n_webhook(
+    request: Request,
+    x_n8n_signature: Annotated[str | None, Header(alias="X-N8N-Signature")] = None,
+    x_sentinelx_webhook_key: Annotated[str | None, Header(alias="X-SentinelX-Webhook-Key")] = None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)] = None,
+    settings: Settings = Depends(get_settings),
+) -> str:
+    """Authenticate inbound n8n callbacks via HMAC-SHA256 signature or shared secret."""
+    secret = settings.n8n_webhook_secret
+    if not secret:
+        raise AppError(
+            status_code=401,
+            code="UNAUTHORIZED",
+            message="n8n webhook secret is not configured",
+        )
+
+    if x_n8n_signature is not None:
+        raw_body = await request.body()
+        expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        provided = x_n8n_signature.removeprefix("sha256=").strip().lower()
+        if not provided or not hmac.compare_digest(provided, expected):
+            raise AppError(
+                status_code=401,
+                code="UNAUTHORIZED",
+                message="Invalid X-N8N-Signature header",
+            )
+        return "signature"
+
+    if x_sentinelx_webhook_key and hmac.compare_digest(x_sentinelx_webhook_key, secret):
+        return "webhook_key"
+
+    if credentials and credentials.credentials and hmac.compare_digest(
+        credentials.credentials, secret
+    ):
+        return "bearer"
+
+    raise AppError(
+        status_code=401,
+        code="UNAUTHORIZED",
+        message="Invalid or missing n8n webhook authentication",
+    )
 
 
 def get_current_user(

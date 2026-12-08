@@ -55,13 +55,15 @@ pytest -v
 ## n8n webhook integration
 
 Configure the three production webhook paths as `workflow_a_triage`,
-`workflow_b_approval`, and `workflow_c_lifecycle`. For n8n Webhook Header
-Auth, use `X-SentinelX-Webhook-Key` with the value of `N8N_WEBHOOK_SECRET`.
-The existing `X-N8N-Signature` signs the raw request body with HMAC-SHA256.
-Workflows can return `{"execution_id":"…"}` to populate the run's
-`external_reference`. With an empty base URL, runs are recorded in dry-run mode.
-The approval webhook requires an approved action for the incident. The
-lifecycle webhook requires a closed incident.
+`workflow_b_approval`, and `workflow_c_lifecycle` (importable exports live in
+`automation/workflows/`). Outbound requests include `Authorization: Bearer`,
+`X-SentinelX-Webhook-Key`, and an HMAC-SHA256 `X-N8N-Signature` over the raw
+request body. Workflows report execution status (`running`/`succeeded`/`failed`)
+and `external_reference` back to `POST /api/v1/automation/callback` using the
+same `X-N8N-Signature` or secret authentication. With an empty base URL, runs
+are recorded in dry-run mode. The approval webhook requires an approved action
+for the incident; the lifecycle webhook supports `contained` and `closed`
+incidents. See `automation/README.md` for full setup instructions.
 
 Incident detail includes `latest_investigation_id`, which clients can use to
 load saved agent runs, evidence, MITRE mappings, and response actions.

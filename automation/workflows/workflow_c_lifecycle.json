@@ -1,0 +1,1395 @@
+{
+  "name": "SentinelX — Workflow C: Incident Lifecycle",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "workflow_c_lifecycle",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "8eae9cb2-0e30-5d0f-955d-505f2cd56c0d",
+      "name": "Lifecycle Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "c9c8c5b1-7a4b-4b64-9a21-000000000003"
+    },
+    {
+      "parameters": {
+        "jsCode": "function utf8Bytes(str) {\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) {\n    let c = str.charCodeAt(i);\n    if (c < 0x80) {\n      bytes.push(c);\n    } else if (c < 0x800) {\n      bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {\n      const c2 = str.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      bytes.push(\n        0xf0 | (cp >> 18),\n        0x80 | ((cp >> 12) & 0x3f),\n        0x80 | ((cp >> 6) & 0x3f),\n        0x80 | (cp & 0x3f)\n      );\n    } else {\n      bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return bytes;\n}\n\nfunction sha256Bytes(msgBytes) {\n  const K = [\n    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2\n  ];\n  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];\n  const l = msgBytes.length;\n  const padded = msgBytes.slice();\n  padded.push(0x80);\n  while ((padded.length % 64) !== 56) padded.push(0);\n  const bitLenHi = Math.floor((l * 8) / 0x100000000);\n  const bitLenLo = (l * 8) >>> 0;\n  padded.push((bitLenHi >>> 24) & 0xff, (bitLenHi >>> 16) & 0xff, (bitLenHi >>> 8) & 0xff, bitLenHi & 0xff);\n  padded.push((bitLenLo >>> 24) & 0xff, (bitLenLo >>> 16) & 0xff, (bitLenLo >>> 8) & 0xff, bitLenLo & 0xff);\n\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  const W = new Array(64);\n  for (let offset = 0; offset < padded.length; offset += 64) {\n    for (let i = 0; i < 16; i++) {\n      const j = offset + i * 4;\n      W[i] = ((padded[j] << 24) | (padded[j + 1] << 16) | (padded[j + 2] << 8) | padded[j + 3]) >>> 0;\n    }\n    for (let i = 16; i < 64; i++) {\n      const s0 = (rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3)) >>> 0;\n      const s1 = (rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10)) >>> 0;\n      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      const S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;\n      const ch = ((e & f) ^ ((~e) & g)) >>> 0;\n      const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;\n      const S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;\n      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;\n      const temp2 = (S0 + maj) >>> 0;\n      h = g; g = f; f = e; e = (d + temp1) >>> 0;\n      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;\n    }\n    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;\n    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;\n  }\n  const out = [];\n  for (const word of H) {\n    out.push((word >>> 24) & 0xff, (word >>> 16) & 0xff, (word >>> 8) & 0xff, word & 0xff);\n  }\n  return out;\n}\n\nfunction hmacSha256Hex(secret, message) {\n  let keyBytes = utf8Bytes(String(secret));\n  if (keyBytes.length > 64) keyBytes = sha256Bytes(keyBytes);\n  while (keyBytes.length < 64) keyBytes.push(0);\n  const oPad = keyBytes.map(b => b ^ 0x5c);\n  const iPad = keyBytes.map(b => b ^ 0x36);\n  const inner = sha256Bytes(iPad.concat(utf8Bytes(String(message))));\n  const outer = sha256Bytes(oPad.concat(inner));\n  return outer.map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nfunction safeEqual(a, b) {\n  const s1 = String(a || '');\n  const s2 = String(b || '');\n  let diff = s1.length ^ s2.length;\n  const maxLen = Math.max(s1.length, s2.length);\n  for (let i = 0; i < maxLen; i++) {\n    const c1 = i < s1.length ? s1.charCodeAt(i) : 0;\n    const c2 = i < s2.length ? s2.charCodeAt(i) : 0;\n    diff |= (c1 ^ c2);\n  }\n  return diff === 0;\n}\n\nfunction isUuid(val) {\n  return typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());\n}\n\nfunction getRawBody(item, body) {\n  if (typeof item.json.rawBody === 'string') return item.json.rawBody;\n  if (item.binary && item.binary.data && item.binary.data.data && typeof Buffer !== 'undefined') {\n    try { return Buffer.from(item.binary.data.data, 'base64').toString('utf8'); } catch (e) {}\n  }\n  return JSON.stringify(body || {});\n}\n\nfunction authenticateWebhook(item, body) {\n  const headers = {};\n  for (const [k, v] of Object.entries(item.json.headers || {})) {\n    headers[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;\n  }\n  const secret = String($env.N8N_WEBHOOK_SECRET || '');\n  if (!secret) {\n    return { authenticated: false, reason: 'N8N_WEBHOOK_SECRET is not configured' };\n  }\n  const sigHeader = headers['x-n8n-signature'];\n  if (sigHeader !== undefined && sigHeader !== null && String(sigHeader).trim() !== '') {\n    const rawBody = getRawBody(item, body);\n    const provided = String(sigHeader).replace(/^sha256=/i, '').trim().toLowerCase();\n    const expectedRaw = hmacSha256Hex(secret, rawBody);\n    const expectedJson = hmacSha256Hex(secret, JSON.stringify(body || {}));\n    const ok = safeEqual(provided, expectedRaw) || safeEqual(provided, expectedJson);\n    return ok ? { authenticated: true, method: 'x-n8n-signature' } : { authenticated: false, reason: 'Invalid X-N8N-Signature' };\n  }\n  const keyHeader = headers['x-sentinelx-webhook-key'];\n  if (keyHeader && safeEqual(String(keyHeader).trim(), secret)) {\n    return { authenticated: true, method: 'x-sentinelx-webhook-key' };\n  }\n  const authHeader = headers['authorization'] || '';\n  if (/^Bearer\\s+/i.test(authHeader)) {\n    const token = authHeader.replace(/^Bearer\\s+/i, '').trim();\n    if (safeEqual(token, secret)) {\n      return { authenticated: true, method: 'bearer' };\n    }\n  }\n  return { authenticated: false, reason: 'Missing or invalid webhook authentication credentials' };\n}\n\nconst item = $input.first();\nconst body = item.json.body || item.json;\nconst auth = authenticateWebhook(item, body);\n\nif (!auth.authenticated) {\n  return [{\n    json: {\n      auth_ok: false,\n      valid_ok: false,\n      response_code: 401,\n      http_response: { status: 'unauthorized', error: auth.reason }\n    }\n  }];\n}\n\nconst errors = [];\nif (!isUuid(body.incident_id)) errors.push('incident_id must be a valid UUID');\nconst key = typeof body.idempotency_key === 'string' ? body.idempotency_key.trim() : '';\nif (!key) errors.push('idempotency_key is required');\nconst targetStatus = typeof body.status === 'string' ? body.status.trim().toLowerCase() : '';\nif (!['contained', 'closed'].includes(targetStatus)) errors.push('status must be contained or closed');\n\nif (errors.length > 0) {\n  return [{\n    json: {\n      auth_ok: true,\n      valid_ok: false,\n      response_code: 422,\n      http_response: { status: 'validation_error', error: 'Invalid lifecycle webhook payload', details: errors }\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    auth_ok: true,\n    valid_ok: true,\n    auth_method: auth.method,\n    incident_id: body.incident_id.trim(),\n    idempotency_key: key,\n    requested_status: targetStatus,\n    payload: body,\n    github_owner: String($env.GITHUB_OWNER || 'magic-mina1').trim(),\n    github_repo: String($env.GITHUB_REPO || 'SentinelX-AI').trim(),\n    app_url: String($env.SENTINELX_APP_URL || 'http://localhost:5173').replace(/\\/+$/, '')\n  }\n}];"
+      },
+      "id": "e6030f86-850d-5842-b613-29f722c96863",
+      "name": "Authenticate & Validate Lifecycle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "28371dd0-6e53-53fd-8471-7863c68bbf6b",
+              "leftValue": "={{ $json.auth_ok && $json.valid_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "335c8bd4-09b8-59c2-99fd-37f34f35294b",
+      "name": "Auth & Schema Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.http_response || $json) }}",
+        "options": {
+          "responseCode": "={{ $json.response_code }}"
+        }
+      },
+      "id": "bbb3be02-20de-540d-9f9d-0e289611f314",
+      "name": "Respond Auth/Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $input.first().json;\nconst staticToken = String($env.SENTINELX_API_TOKEN || '').trim();\nconst apiBase = String($env.SENTINELX_API_BASE_URL || 'http://localhost:8000').replace(/\\/+$/, '');\nconst email = String($env.SENTINELX_SERVICE_EMAIL || '').trim();\nconst password = String($env.SENTINELX_SERVICE_PASSWORD || '');\nreturn [{\n  json: {\n    ...ctx,\n    api_base: apiBase,\n    has_static_token: Boolean(staticToken),\n    api_token: staticToken,\n    login_body: { email, password }\n  }\n}];"
+      },
+      "id": "98472984-f831-5b5e-a6da-dd93ea8c8b81",
+      "name": "Resolve Backend Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "6387827d-7fa2-54a2-b359-a43488377fec",
+              "leftValue": "={{ $json.has_static_token }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4a160a06-3786-58bc-b199-5312e852d71e",
+      "name": "Has Static API Token?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.api_base }}/api/v1/auth/login",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.login_body) }}"
+      },
+      "id": "ca15613c-d482-5bc7-a544-5c3137db7bd5",
+      "name": "Backend Login",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        420
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('Resolve Backend Auth').first().json;\nconst res = $input.first().json;\nlet token = prev.api_token || '';\nlet authError = null;\nif (!prev.has_static_token) {\n  if (res.statusCode >= 200 && res.statusCode < 300 && res.body && res.body.access_token) {\n    token = res.body.access_token;\n  } else {\n    authError = `Backend login failed (${res.statusCode || 'network_error'}). Set SENTINELX_SERVICE_EMAIL/PASSWORD or SENTINELX_API_TOKEN.`;\n  }\n}\nreturn [{\n  json: {\n    ...prev,\n    api_token: token,\n    backend_auth_ok: Boolean(token) && !authError,\n    backend_auth_error: authError\n  }\n}];"
+      },
+      "id": "c4ec6d78-c1ca-5f73-8f45-355222ad89cd",
+      "name": "Extract Bearer Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api_base }}/api/v1/automation/runs?idempotency_key={{ encodeURIComponent($json.idempotency_key) }}&limit=1",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_token }}"
+            }
+          ]
+        }
+      },
+      "id": "04123e1a-1c82-56c5-a599-82b70a261dbf",
+      "name": "Check Idempotency Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1820,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Extract Bearer Token').first().json;\nconst res = $input.first().json;\nif (!ctx.backend_auth_ok) {\n  return [{\n    json: {\n      ...ctx,\n      is_duplicate: false,\n      backend_error: true,\n      http_response: { status: 'failed', error: ctx.backend_auth_error }\n    }\n  }];\n}\nconst items = (res.statusCode >= 200 && res.statusCode < 300 && res.body && Array.isArray(res.body.items)) ? res.body.items : [];\nconst existing = items[0] || null;\nconst alreadyCompleted = Boolean(\n  existing &&\n  existing.status === 'succeeded' &&\n  (existing.external_reference || (existing.response_payload && existing.response_payload.callback_received))\n);\nreturn [{\n  json: {\n    ...ctx,\n    backend_error: false,\n    is_duplicate: alreadyCompleted,\n    http_response: alreadyCompleted ? {\n      status: 'duplicate',\n      duplicate: true,\n      idempotency_key: ctx.idempotency_key,\n      incident_id: ctx.incident_id,\n      external_reference: existing.external_reference || null\n    } : null\n  }\n}];"
+      },
+      "id": "eeb70c70-93db-59f2-b85e-647bb598fe3d",
+      "name": "Evaluate Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "6ec0f901-33ac-5cef-a112-01b2a9c2314b",
+              "leftValue": "={{ !$json.is_duplicate && !$json.backend_error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a8bdd89a-9e4c-52e6-b75a-c0adced0498b",
+      "name": "Should Proceed (Not Duplicate)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.http_response || $json) }}",
+        "options": {
+          "responseCode": "={{ $json.backend_error ? 502 : 200 }}"
+        }
+      },
+      "id": "8e3a633d-8657-58cf-89ba-1f6589a0e897",
+      "name": "Respond Duplicate or Auth Failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2260,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api_base }}/api/v1/incidents/{{ $json.incident_id }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.api_token }}"
+            }
+          ]
+        }
+      },
+      "id": "53878981-aa2e-5b5a-b759-308870326774",
+      "name": "Fetch Authoritative Incident",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2480,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Evaluate Idempotency').first().json.api_base }}/api/v1/automation/runs?incident_id={{ $('Evaluate Idempotency').first().json.incident_id }}&limit=20",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Evaluate Idempotency').first().json.api_token }}"
+            }
+          ]
+        }
+      },
+      "id": "987e63f5-a38b-50d0-9021-6c78809d1bdb",
+      "name": "Fetch Incident Automation Runs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2700,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Evaluate Idempotency').first().json;\nconst incRes = $('Fetch Authoritative Incident').first().json;\nconst runsRes = $input.first().json;\n\nif (incRes.statusCode < 200 || incRes.statusCode >= 300 || !incRes.body) {\n  return [{\n    json: {\n      ...ctx,\n      transition_valid: false,\n      execution_failed: true,\n      failure_http_code: incRes.statusCode === 404 ? 404 : 502,\n      error_message: `Failed to fetch incident ${ctx.incident_id} (status ${incRes.statusCode || 'network_error'})`,\n      execution_details: { stage: 'fetch_incident' }\n    }\n  }];\n}\n\nconst inc = incRes.body;\nconst authStatus = String(inc.status || '').toLowerCase();\nif (!['contained', 'closed'].includes(authStatus)) {\n  return [{\n    json: {\n      ...ctx,\n      incident: inc,\n      authoritative_status: authStatus,\n      transition_valid: false,\n      execution_failed: true,\n      failure_http_code: 409,\n      error_message: `Authoritative incident status '${authStatus}' is not contained or closed`,\n      execution_details: { stage: 'verify_lifecycle', authoritative_status: authStatus }\n    }\n  }];\n}\n\n// Resolve existing GitHub Issue number/URL from payload or prior automation_runs\nconst runs = (runsRes.statusCode >= 200 && runsRes.statusCode < 300 && runsRes.body && Array.isArray(runsRes.body.items)) ? runsRes.body.items : [];\nlet knownRef = (ctx.payload && ctx.payload.external_reference) || null;\nif (!knownRef) {\n  const refRun = runs.find(r => typeof r.external_reference === 'string' && /\\/issues\\/\\d+/.test(r.external_reference));\n  if (refRun) knownRef = refRun.external_reference;\n}\nlet issueNumber = null;\nif (typeof knownRef === 'string') {\n  const m = knownRef.match(/\\/issues\\/(\\d+)/) || knownRef.match(/^#?(\\d+)$/);\n  if (m) issueNumber = Number(m[1]);\n}\n\nconst incidentUrl = `${ctx.app_url}/incidents/${ctx.incident_id}`;\nconst isClosed = authStatus === 'closed';\nconst note = inc.summary || (ctx.payload && ctx.payload.summary) || (isClosed ? 'Incident closed in SentinelX AI.' : 'Incident marked as contained in SentinelX AI.');\nconst commentBody = [\n  `## SentinelX AI — Incident Lifecycle Update (\\`${authStatus.toUpperCase()}\\`)`,\n  '',\n  `| Field | Value |`,\n  `|---|---|`,\n  `| **Incident ID** | \\`${ctx.incident_id}\\` |`,\n  `| **New Status** | **${authStatus.toUpperCase()}** |`,\n  `| **Severity** | ${String(inc.severity || '').toUpperCase()} |`,\n  `| **Closed At** | ${inc.closed_at || 'N/A (not closed)'} |`,\n  `| **Incident Link** | ${incidentUrl} |`,\n  '',\n  `### ${isClosed ? 'Resolution Note' : 'Containment Summary'}`,\n  note,\n  '',\n  `_Synced by SentinelX AI (Workflow C) · Idempotency Key: \\`${ctx.idempotency_key}\\`_`\n].join('\\n');\n\nreturn [{\n  json: {\n    ...ctx,\n    incident: inc,\n    severity: String(inc.severity || '').toLowerCase(),\n    authoritative_status: authStatus,\n    is_closed: isClosed,\n    transition_valid: true,\n    execution_failed: false,\n    incident_url: incidentUrl,\n    known_issue_url: knownRef,\n    known_issue_number: issueNumber,\n    lifecycle_comment: commentBody,\n    resolution_note: note,\n    execution_details: {\n      authoritative_status: authStatus,\n      should_close_issue: isClosed\n    }\n  }\n}];"
+      },
+      "id": "5ee736bd-4a07-5ccb-8aad-0453e9315478",
+      "name": "Verify Lifecycle Transition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "4e4823c3-fd2b-554a-b93a-9984b5a023c7",
+              "leftValue": "={{ $json.transition_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3a9faf97-4147-534d-8cad-4f19c4b5f461",
+      "name": "Valid Lifecycle State?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function utf8Bytes(str) {\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) {\n    let c = str.charCodeAt(i);\n    if (c < 0x80) {\n      bytes.push(c);\n    } else if (c < 0x800) {\n      bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {\n      const c2 = str.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      bytes.push(\n        0xf0 | (cp >> 18),\n        0x80 | ((cp >> 12) & 0x3f),\n        0x80 | ((cp >> 6) & 0x3f),\n        0x80 | (cp & 0x3f)\n      );\n    } else {\n      bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return bytes;\n}\n\nfunction sha256Bytes(msgBytes) {\n  const K = [\n    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2\n  ];\n  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];\n  const l = msgBytes.length;\n  const padded = msgBytes.slice();\n  padded.push(0x80);\n  while ((padded.length % 64) !== 56) padded.push(0);\n  const bitLenHi = Math.floor((l * 8) / 0x100000000);\n  const bitLenLo = (l * 8) >>> 0;\n  padded.push((bitLenHi >>> 24) & 0xff, (bitLenHi >>> 16) & 0xff, (bitLenHi >>> 8) & 0xff, bitLenHi & 0xff);\n  padded.push((bitLenLo >>> 24) & 0xff, (bitLenLo >>> 16) & 0xff, (bitLenLo >>> 8) & 0xff, bitLenLo & 0xff);\n\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  const W = new Array(64);\n  for (let offset = 0; offset < padded.length; offset += 64) {\n    for (let i = 0; i < 16; i++) {\n      const j = offset + i * 4;\n      W[i] = ((padded[j] << 24) | (padded[j + 1] << 16) | (padded[j + 2] << 8) | padded[j + 3]) >>> 0;\n    }\n    for (let i = 16; i < 64; i++) {\n      const s0 = (rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3)) >>> 0;\n      const s1 = (rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10)) >>> 0;\n      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      const S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;\n      const ch = ((e & f) ^ ((~e) & g)) >>> 0;\n      const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;\n      const S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;\n      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;\n      const temp2 = (S0 + maj) >>> 0;\n      h = g; g = f; f = e; e = (d + temp1) >>> 0;\n      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;\n    }\n    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;\n    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;\n  }\n  const out = [];\n  for (const word of H) {\n    out.push((word >>> 24) & 0xff, (word >>> 16) & 0xff, (word >>> 8) & 0xff, word & 0xff);\n  }\n  return out;\n}\n\nfunction hmacSha256Hex(secret, message) {\n  let keyBytes = utf8Bytes(String(secret));\n  if (keyBytes.length > 64) keyBytes = sha256Bytes(keyBytes);\n  while (keyBytes.length < 64) keyBytes.push(0);\n  const oPad = keyBytes.map(b => b ^ 0x5c);\n  const iPad = keyBytes.map(b => b ^ 0x36);\n  const inner = sha256Bytes(iPad.concat(utf8Bytes(String(message))));\n  const outer = sha256Bytes(oPad.concat(inner));\n  return outer.map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nfunction safeEqual(a, b) {\n  const s1 = String(a || '');\n  const s2 = String(b || '');\n  let diff = s1.length ^ s2.length;\n  const maxLen = Math.max(s1.length, s2.length);\n  for (let i = 0; i < maxLen; i++) {\n    const c1 = i < s1.length ? s1.charCodeAt(i) : 0;\n    const c2 = i < s2.length ? s2.charCodeAt(i) : 0;\n    diff |= (c1 ^ c2);\n  }\n  return diff === 0;\n}\n\nfunction isUuid(val) {\n  return typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());\n}\n\nfunction getRawBody(item, body) {\n  if (typeof item.json.rawBody === 'string') return item.json.rawBody;\n  if (item.binary && item.binary.data && item.binary.data.data && typeof Buffer !== 'undefined') {\n    try { return Buffer.from(item.binary.data.data, 'base64').toString('utf8'); } catch (e) {}\n  }\n  return JSON.stringify(body || {});\n}\n\nfunction authenticateWebhook(item, body) {\n  const headers = {};\n  for (const [k, v] of Object.entries(item.json.headers || {})) {\n    headers[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;\n  }\n  const secret = String($env.N8N_WEBHOOK_SECRET || '');\n  if (!secret) {\n    return { authenticated: false, reason: 'N8N_WEBHOOK_SECRET is not configured' };\n  }\n  const sigHeader = headers['x-n8n-signature'];\n  if (sigHeader !== undefined && sigHeader !== null && String(sigHeader).trim() !== '') {\n    const rawBody = getRawBody(item, body);\n    const provided = String(sigHeader).replace(/^sha256=/i, '').trim().toLowerCase();\n    const expectedRaw = hmacSha256Hex(secret, rawBody);\n    const expectedJson = hmacSha256Hex(secret, JSON.stringify(body || {}));\n    const ok = safeEqual(provided, expectedRaw) || safeEqual(provided, expectedJson);\n    return ok ? { authenticated: true, method: 'x-n8n-signature' } : { authenticated: false, reason: 'Invalid X-N8N-Signature' };\n  }\n  const keyHeader = headers['x-sentinelx-webhook-key'];\n  if (keyHeader && safeEqual(String(keyHeader).trim(), secret)) {\n    return { authenticated: true, method: 'x-sentinelx-webhook-key' };\n  }\n  const authHeader = headers['authorization'] || '';\n  if (/^Bearer\\s+/i.test(authHeader)) {\n    const token = authHeader.replace(/^Bearer\\s+/i, '').trim();\n    if (safeEqual(token, secret)) {\n      return { authenticated: true, method: 'bearer' };\n    }\n  }\n  return { authenticated: false, reason: 'Missing or invalid webhook authentication credentials' };\n}\n\nconst ctx = $input.first().json;\nconst cbPayload = {\n  idempotency_key: ctx.idempotency_key,\n  incident_id: ctx.incident_id,\n  workflow_name: 'workflow_c_lifecycle',\n  status: 'failed',\n  external_reference: null,\n  error_message: ctx.error_message || 'Invalid lifecycle transition',\n  response_payload: {\n    ...(ctx.execution_details || {}),\n    execution_id: $execution.id\n  }\n};\nconst cbBody = JSON.stringify(cbPayload);\nconst secret = String($env.N8N_WEBHOOK_SECRET || '');\nreturn [{\n  json: {\n    ...ctx,\n    callback_body: cbBody,\n    callback_signature: secret ? hmacSha256Hex(secret, cbBody) : '',\n    webhook_secret: secret,\n    response_code: ctx.failure_http_code || 409,\n    http_response: {\n      status: 'failed',\n      execution_id: $execution.id,\n      incident_id: ctx.incident_id,\n      error: ctx.error_message || 'Invalid lifecycle transition'\n    }\n  }\n}];"
+      },
+      "id": "49aa5228-c1eb-5b16-ab18-8796647f0c2e",
+      "name": "Prepare Lifecycle Failure Callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.api_base }}/api/v1/automation/callback",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.callback_signature }}"
+            },
+            {
+              "name": "X-SentinelX-Webhook-Key",
+              "value": "={{ $json.webhook_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.callback_body }}"
+      },
+      "id": "f8599db5-e39d-55e5-bc40-61937b2a6e7f",
+      "name": "Record Lifecycle Failure Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.http_response || $json) }}",
+        "options": {
+          "responseCode": "={{ $('Prepare Lifecycle Failure Callback').first().json.response_code }}"
+        }
+      },
+      "id": "ac2490af-ad2a-570f-b9ae-1c7e091bd393",
+      "name": "Respond Lifecycle Failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3580,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "f2d348a7-cd29-59de-a068-1941629936ea",
+              "leftValue": "={{ Boolean($json.known_issue_number) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb0bf791-5752-59fa-9e4b-c38bb6f5b093",
+      "name": "Issue Number Already Known?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.github.com/search/issues?q=' + encodeURIComponent('repo:' + $json.github_owner + '/' + $json.github_repo + ' is:issue \"' + $json.incident_id + '\"') }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "SentinelX-AI-n8n"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        }
+      },
+      "id": "4c539367-7a24-5eb5-97fe-aab854b28d47",
+      "name": "Search Related GitHub Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3580,
+        320
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "CONFIGURE_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub SentinelX Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Verify Lifecycle Transition').first().json;\nconst searchRes = $input.first().json;\nlet issueNumber = ctx.known_issue_number;\nlet issueUrl = ctx.known_issue_url;\n\nif (!issueNumber && searchRes && searchRes.statusCode >= 200 && searchRes.statusCode < 300 && searchRes.body && Array.isArray(searchRes.body.items)) {\n  const found = searchRes.body.items[0] || null;\n  if (found) {\n    issueNumber = found.number;\n    issueUrl = found.html_url;\n  }\n}\n\nreturn [{\n  json: {\n    ...ctx,\n    issue_found: Boolean(issueNumber),\n    issue_number: issueNumber,\n    issue_url: issueUrl\n  }\n}];"
+      },
+      "id": "d46a8ef9-6bfe-5637-8851-88ad9c8c774a",
+      "name": "Resolve GitHub Issue Target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3800,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "6eb5b31c-f549-5943-af90-830495d027a8",
+              "leftValue": "={{ $json.issue_found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a3c12745-62f6-5a6a-a578-bb1e615d3d88",
+      "name": "Related GitHub Issue Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4020,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $json.github_owner + '/' + $json.github_repo + '/issues/' + $json.issue_number + '/comments' }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "SentinelX-AI-n8n"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: $json.lifecycle_comment }) }}"
+      },
+      "id": "013c43d1-8351-51b9-90c3-70f8b085fed9",
+      "name": "Add Lifecycle Comment on Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4240,
+        100
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "CONFIGURE_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub SentinelX Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "def74916-c80b-5d1b-931c-e1029c17d694",
+              "leftValue": "={{ $('Resolve GitHub Issue Target').first().json.is_closed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4d60881c-f2ae-5549-b149-feac888e863b",
+      "name": "Should Close Issue (Status Closed)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        4460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/' + $('Resolve GitHub Issue Target').first().json.github_owner + '/' + $('Resolve GitHub Issue Target').first().json.github_repo + '/issues/' + $('Resolve GitHub Issue Target').first().json.issue_number }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "SentinelX-AI-n8n"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ state: 'closed', state_reason: 'completed' }) }}"
+      },
+      "id": "7c5e49e5-eb2c-5761-aa72-e00055b549ed",
+      "name": "Close GitHub Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4680,
+        20
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "CONFIGURE_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub SentinelX Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://api.github.com/repos/' + $('Resolve GitHub Issue Target').first().json.github_owner + '/' + $('Resolve GitHub Issue Target').first().json.github_repo + '/issues/' + $('Resolve GitHub Issue Target').first().json.issue_number + '/labels' }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "User-Agent",
+              "value": "SentinelX-AI-n8n"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ labels: ['status:contained'] }) }}"
+      },
+      "id": "8dcba0fb-7c01-51e0-a5d5-5f2d26fe3bc5",
+      "name": "Label Issue Contained",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4680,
+        180
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "CONFIGURE_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub SentinelX Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Resolve GitHub Issue Target').first().json;\nconst lastRes = $input.first().json;\nlet issueClosed = false;\nlet issueUpdated = false;\nlet failed = false;\nlet errMsg = null;\n\nif (ctx.issue_found) {\n  const ok = lastRes && lastRes.statusCode >= 200 && lastRes.statusCode < 300;\n  if (!ok) {\n    failed = true;\n    errMsg = `Failed to update GitHub issue #${ctx.issue_number} (status ${(lastRes && lastRes.statusCode) || 'network_error'})`;\n  } else {\n    issueUpdated = true;\n    issueClosed = Boolean(ctx.is_closed);\n  }\n}\n\nconst statusLabel = ctx.authoritative_status.toUpperCase();\nreturn [{\n  json: {\n    ...ctx,\n    external_reference: ctx.issue_url || null,\n    execution_failed: failed,\n    failure_http_code: failed ? 502 : 200,\n    error_message: errMsg,\n    notification_title: `[SentinelX] Incident ${statusLabel}`,\n    notification_summary: ctx.incident.title,\n    notification_text: `*Incident:* \\`${ctx.incident_id}\\`\\n*Lifecycle Status:* ${statusLabel}\\n*Note:* ${ctx.resolution_note}\\n*GitHub Issue:* ${ctx.issue_url || 'No linked issue'}\\n*Dashboard:* ${ctx.incident_url}`,\n    execution_details: {\n      ...ctx.execution_details,\n      github_issue_found: ctx.issue_found,\n      github_issue_number: ctx.issue_number || null,\n      github_issue_updated: issueUpdated,\n      github_issue_closed: issueClosed\n    }\n  }\n}];"
+      },
+      "id": "64c70c50-677c-585e-897c-eade649ef421",
+      "name": "Summarize Lifecycle Execution",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4920,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $input.first().json;\nconst webhookUrl = String($env.SOC_NOTIFICATION_WEBHOOK_URL || '').trim();\nconst channel = String($env.SOC_NOTIFICATION_CHANNEL || 'slack').trim().toLowerCase();\nconst configured = Boolean(webhookUrl) && !webhookUrl.includes('replace-with');\n\nlet notifyBody = {};\nif (channel === 'discord') {\n  notifyBody = {\n    content: ctx.notification_text,\n    embeds: [\n      {\n        title: ctx.notification_title,\n        description: ctx.notification_summary,\n        color: ctx.severity === 'critical' ? 15158332 : ctx.severity === 'high' ? 15105570 : 3447003,\n        fields: [\n          { name: 'Incident ID', value: ctx.incident_id, inline: true },\n          { name: 'Severity', value: String(ctx.severity || 'unknown').toUpperCase(), inline: true },\n          { name: 'Status', value: String(ctx.authoritative_status || ctx.status || 'open'), inline: true },\n          { name: 'Reference', value: ctx.external_reference || 'N/A', inline: false }\n        ]\n      }\n    ]\n  };\n} else {\n  notifyBody = {\n    text: `${ctx.notification_title}\\n${ctx.notification_text}`,\n    blocks: [\n      { type: 'header', text: { type: 'plain_text', text: ctx.notification_title.slice(0, 150) } },\n      { type: 'section', text: { type: 'mrkdwn', text: ctx.notification_text } }\n    ]\n  };\n}\nreturn [{ json: { ...ctx, notification_configured: configured, notification_url: webhookUrl, notification_channel: channel, notification_body: notifyBody } }];"
+      },
+      "id": "2ac9b991-820c-5d4d-92ef-4602d98ad2c4",
+      "name": "Build SOC Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "4289fd2e-0c6d-528a-adf5-eb5a0e431afe",
+              "leftValue": "={{ $json.notification_configured }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "80426f59-4c9d-5596-9f77-1bed01c0ca40",
+      "name": "Notification Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        5360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.notification_url }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.notification_body) }}"
+      },
+      "id": "71aa461c-f816-529d-94a5-f4c5cf7db057",
+      "name": "Send SOC Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5580,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "function utf8Bytes(str) {\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) {\n    let c = str.charCodeAt(i);\n    if (c < 0x80) {\n      bytes.push(c);\n    } else if (c < 0x800) {\n      bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {\n      const c2 = str.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      bytes.push(\n        0xf0 | (cp >> 18),\n        0x80 | ((cp >> 12) & 0x3f),\n        0x80 | ((cp >> 6) & 0x3f),\n        0x80 | (cp & 0x3f)\n      );\n    } else {\n      bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return bytes;\n}\n\nfunction sha256Bytes(msgBytes) {\n  const K = [\n    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,\n    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,\n    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,\n    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,\n    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,\n    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,\n    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,\n    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2\n  ];\n  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];\n  const l = msgBytes.length;\n  const padded = msgBytes.slice();\n  padded.push(0x80);\n  while ((padded.length % 64) !== 56) padded.push(0);\n  const bitLenHi = Math.floor((l * 8) / 0x100000000);\n  const bitLenLo = (l * 8) >>> 0;\n  padded.push((bitLenHi >>> 24) & 0xff, (bitLenHi >>> 16) & 0xff, (bitLenHi >>> 8) & 0xff, bitLenHi & 0xff);\n  padded.push((bitLenLo >>> 24) & 0xff, (bitLenLo >>> 16) & 0xff, (bitLenLo >>> 8) & 0xff, bitLenLo & 0xff);\n\n  const rotr = (x, n) => (x >>> n) | (x << (32 - n));\n  const W = new Array(64);\n  for (let offset = 0; offset < padded.length; offset += 64) {\n    for (let i = 0; i < 16; i++) {\n      const j = offset + i * 4;\n      W[i] = ((padded[j] << 24) | (padded[j + 1] << 16) | (padded[j + 2] << 8) | padded[j + 3]) >>> 0;\n    }\n    for (let i = 16; i < 64; i++) {\n      const s0 = (rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3)) >>> 0;\n      const s1 = (rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10)) >>> 0;\n      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      const S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;\n      const ch = ((e & f) ^ ((~e) & g)) >>> 0;\n      const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;\n      const S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;\n      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;\n      const temp2 = (S0 + maj) >>> 0;\n      h = g; g = f; f = e; e = (d + temp1) >>> 0;\n      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;\n    }\n    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;\n    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;\n  }\n  const out = [];\n  for (const word of H) {\n    out.push((word >>> 24) & 0xff, (word >>> 16) & 0xff, (word >>> 8) & 0xff, word & 0xff);\n  }\n  return out;\n}\n\nfunction hmacSha256Hex(secret, message) {\n  let keyBytes = utf8Bytes(String(secret));\n  if (keyBytes.length > 64) keyBytes = sha256Bytes(keyBytes);\n  while (keyBytes.length < 64) keyBytes.push(0);\n  const oPad = keyBytes.map(b => b ^ 0x5c);\n  const iPad = keyBytes.map(b => b ^ 0x36);\n  const inner = sha256Bytes(iPad.concat(utf8Bytes(String(message))));\n  const outer = sha256Bytes(oPad.concat(inner));\n  return outer.map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nfunction safeEqual(a, b) {\n  const s1 = String(a || '');\n  const s2 = String(b || '');\n  let diff = s1.length ^ s2.length;\n  const maxLen = Math.max(s1.length, s2.length);\n  for (let i = 0; i < maxLen; i++) {\n    const c1 = i < s1.length ? s1.charCodeAt(i) : 0;\n    const c2 = i < s2.length ? s2.charCodeAt(i) : 0;\n    diff |= (c1 ^ c2);\n  }\n  return diff === 0;\n}\n\nfunction isUuid(val) {\n  return typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());\n}\n\nfunction getRawBody(item, body) {\n  if (typeof item.json.rawBody === 'string') return item.json.rawBody;\n  if (item.binary && item.binary.data && item.binary.data.data && typeof Buffer !== 'undefined') {\n    try { return Buffer.from(item.binary.data.data, 'base64').toString('utf8'); } catch (e) {}\n  }\n  return JSON.stringify(body || {});\n}\n\nfunction authenticateWebhook(item, body) {\n  const headers = {};\n  for (const [k, v] of Object.entries(item.json.headers || {})) {\n    headers[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;\n  }\n  const secret = String($env.N8N_WEBHOOK_SECRET || '');\n  if (!secret) {\n    return { authenticated: false, reason: 'N8N_WEBHOOK_SECRET is not configured' };\n  }\n  const sigHeader = headers['x-n8n-signature'];\n  if (sigHeader !== undefined && sigHeader !== null && String(sigHeader).trim() !== '') {\n    const rawBody = getRawBody(item, body);\n    const provided = String(sigHeader).replace(/^sha256=/i, '').trim().toLowerCase();\n    const expectedRaw = hmacSha256Hex(secret, rawBody);\n    const expectedJson = hmacSha256Hex(secret, JSON.stringify(body || {}));\n    const ok = safeEqual(provided, expectedRaw) || safeEqual(provided, expectedJson);\n    return ok ? { authenticated: true, method: 'x-n8n-signature' } : { authenticated: false, reason: 'Invalid X-N8N-Signature' };\n  }\n  const keyHeader = headers['x-sentinelx-webhook-key'];\n  if (keyHeader && safeEqual(String(keyHeader).trim(), secret)) {\n    return { authenticated: true, method: 'x-sentinelx-webhook-key' };\n  }\n  const authHeader = headers['authorization'] || '';\n  if (/^Bearer\\s+/i.test(authHeader)) {\n    const token = authHeader.replace(/^Bearer\\s+/i, '').trim();\n    if (safeEqual(token, secret)) {\n      return { authenticated: true, method: 'bearer' };\n    }\n  }\n  return { authenticated: false, reason: 'Missing or invalid webhook authentication credentials' };\n}\n\nconst ctx = $('Build SOC Notification').first().json;\nconst notifyInput = $input.first().json;\nlet notificationResult = { sent: false, channel: ctx.notification_channel, reason: 'SOC_NOTIFICATION_WEBHOOK_URL not configured' };\nif (ctx.notification_configured) {\n  const code = notifyInput.statusCode || 0;\n  if (code >= 200 && code < 300) {\n    notificationResult = { sent: true, channel: ctx.notification_channel, status_code: code };\n  } else {\n    notificationResult = { sent: false, channel: ctx.notification_channel, status_code: code, error: 'Notification delivery failed' };\n  }\n}\n\nconst finalStatus = ctx.execution_failed ? 'failed' : 'succeeded';\nconst cbPayload = {\n  idempotency_key: ctx.idempotency_key,\n  incident_id: ctx.incident_id,\n  workflow_name: 'workflow_c_lifecycle',\n  status: finalStatus,\n  external_reference: ctx.external_reference || null,\n  error_message: ctx.error_message || null,\n  response_payload: {\n    ...(ctx.execution_details || {}),\n    execution_id: $execution.id,\n    notification: notificationResult\n  }\n};\nconst cbBody = JSON.stringify(cbPayload);\nconst secret = String($env.N8N_WEBHOOK_SECRET || '');\nconst cbSig = secret ? hmacSha256Hex(secret, cbBody) : '';\n\nreturn [{\n  json: {\n    ...ctx,\n    final_status: finalStatus,\n    callback_body: cbBody,\n    callback_signature: cbSig,\n    webhook_secret: secret,\n    http_response: {\n      status: finalStatus,\n      execution_id: $execution.id,\n      incident_id: ctx.incident_id,\n      idempotency_key: ctx.idempotency_key,\n      external_reference: ctx.external_reference || null,\n      notification: notificationResult,\n      ...(ctx.execution_details || {})\n    },\n    response_code: ctx.execution_failed ? (ctx.failure_http_code || 502) : 200\n  }\n}];"
+      },
+      "id": "50e4ede8-dde7-5c2e-91ee-de44b3478035",
+      "name": "Prepare Callback Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5820,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.api_base }}/api/v1/automation/callback",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-N8N-Signature",
+              "value": "={{ $json.callback_signature }}"
+            },
+            {
+              "name": "X-SentinelX-Webhook-Key",
+              "value": "={{ $json.webhook_secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.callback_body }}"
+      },
+      "id": "2cf986d0-9021-5cda-bfcb-48fb795de39f",
+      "name": "Record Automation Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6040,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('Prepare Callback Payload').first().json;\nconst cbRes = $input.first().json;\nconst cbOk = cbRes.statusCode >= 200 && cbRes.statusCode < 300;\nreturn [{\n  json: {\n    response_code: prev.response_code,\n    http_response: {\n      ...prev.http_response,\n      callback_recorded: cbOk,\n      callback_status_code: cbRes.statusCode || null\n    }\n  }\n}];"
+      },
+      "id": "b30a6ceb-5fe9-5652-b523-9d6ee9e0c5b0",
+      "name": "Build Final Webhook Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6260,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.http_response || $json) }}",
+        "options": {
+          "responseCode": "={{ $json.response_code }}"
+        }
+      },
+      "id": "9918344c-6127-563c-93c6-1a5623229d66",
+      "name": "Respond Final Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        6480,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Lifecycle Webhook": {
+      "main": [
+        [
+          {
+            "node": "Authenticate & Validate Lifecycle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate & Validate Lifecycle": {
+      "main": [
+        [
+          {
+            "node": "Auth & Schema Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth & Schema Valid?": {
+      "main": [
+        [
+          {
+            "node": "Resolve Backend Auth",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Auth/Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Backend Auth": {
+      "main": [
+        [
+          {
+            "node": "Has Static API Token?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Static API Token?": {
+      "main": [
+        [
+          {
+            "node": "Extract Bearer Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Backend Login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backend Login": {
+      "main": [
+        [
+          {
+            "node": "Extract Bearer Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Bearer Token": {
+      "main": [
+        [
+          {
+            "node": "Check Idempotency Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Idempotency Run": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Idempotency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Idempotency": {
+      "main": [
+        [
+          {
+            "node": "Should Proceed (Not Duplicate)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Proceed (Not Duplicate)?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Authoritative Incident",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Duplicate or Auth Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Authoritative Incident": {
+      "main": [
+        [
+          {
+            "node": "Fetch Incident Automation Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Incident Automation Runs": {
+      "main": [
+        [
+          {
+            "node": "Verify Lifecycle Transition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Lifecycle Transition": {
+      "main": [
+        [
+          {
+            "node": "Valid Lifecycle State?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Lifecycle State?": {
+      "main": [
+        [
+          {
+            "node": "Issue Number Already Known?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Lifecycle Failure Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lifecycle Failure Callback": {
+      "main": [
+        [
+          {
+            "node": "Record Lifecycle Failure Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Lifecycle Failure Callback": {
+      "main": [
+        [
+          {
+            "node": "Respond Lifecycle Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Issue Number Already Known?": {
+      "main": [
+        [
+          {
+            "node": "Resolve GitHub Issue Target",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Related GitHub Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Related GitHub Issue": {
+      "main": [
+        [
+          {
+            "node": "Resolve GitHub Issue Target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve GitHub Issue Target": {
+      "main": [
+        [
+          {
+            "node": "Related GitHub Issue Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Related GitHub Issue Found?": {
+      "main": [
+        [
+          {
+            "node": "Add Lifecycle Comment on Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Lifecycle Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Lifecycle Comment on Issue": {
+      "main": [
+        [
+          {
+            "node": "Should Close Issue (Status Closed)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Close Issue (Status Closed)?": {
+      "main": [
+        [
+          {
+            "node": "Close GitHub Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label Issue Contained",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close GitHub Issue": {
+      "main": [
+        [
+          {
+            "node": "Summarize Lifecycle Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Issue Contained": {
+      "main": [
+        [
+          {
+            "node": "Summarize Lifecycle Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Lifecycle Execution": {
+      "main": [
+        [
+          {
+            "node": "Build SOC Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build SOC Notification": {
+      "main": [
+        [
+          {
+            "node": "Notification Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notification Configured?": {
+      "main": [
+        [
+          {
+            "node": "Send SOC Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Callback Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send SOC Notification": {
+      "main": [
+        [
+          {
+            "node": "Prepare Callback Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Callback Payload": {
+      "main": [
+        [
+          {
+            "node": "Record Automation Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Automation Callback": {
+      "main": [
+        [
+          {
+            "node": "Build Final Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Webhook Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Final Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "e4d693c2-cf4f-5eaa-80f8-c8512a5ee2a6",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "sentinelx-ai"
+  },
+  "id": "sentinelx-workflow-c-lifecycle",
+  "tags": [
+    {
+      "name": "sentinelx"
+    },
+    {
+      "name": "lifecycle"
+    }
+  ]
+}
