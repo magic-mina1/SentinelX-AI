@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 124" width="1200" height="124" role="img" aria-label="SentinelX AI Investigation Pipeline">
+  <defs>
+    <style>
+      .box { fill: #0d1626; stroke: #1e293b; stroke-width: 1.4; }
+      .step { font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #38bdf8; }
+      .lbl { font: 700 13px ui-sans-serif, -apple-system, 'Segoe UI', sans-serif; fill: #f8fafc; }
+      .dsc { font: 500 11px ui-sans-serif, -apple-system, 'Segoe UI', sans-serif; fill: #94a3b8; }
+      .arrow { stroke: #10b981; stroke-width: 2; stroke-dasharray: 5 5; animation: moveArrow 1.4s linear infinite; }
+      @keyframes moveArrow { to { stroke-dashoffset: -20; } }
+    </style>
+  </defs>
+  <rect width="1200" height="124" rx="12" fill="#070d19" stroke="#1e293b"/>
+  <g transform="translate(18, 18)">
+    <rect width="172" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">01 · INGEST</text>
+    <text x="14" y="46" class="lbl">Wazuh Bridge</text>
+    <text x="14" y="66" class="dsc">Normalize &amp; Deduplicate</text>
+  </g>
+  <line x1="192" y1="62" x2="216" y2="62" class="arrow"/>
+  <g transform="translate(218, 18)">
+    <rect width="172" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">02 · PRE-TRIAGE</text>
+    <text x="14" y="46" class="lbl">Deterministic Guard</text>
+    <text x="14" y="66" class="dsc">IOC · Sigma · Burst · TTL</text>
+  </g>
+  <line x1="392" y1="62" x2="416" y2="62" class="arrow"/>
+  <g transform="translate(418, 18)">
+    <rect width="172" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">03 · INVESTIGATE</text>
+    <text x="14" y="46" class="lbl">5 LangGraph Agents</text>
+    <text x="14" y="66" class="dsc">Evidence &amp; Correlation</text>
+  </g>
+  <line x1="592" y1="62" x2="616" y2="62" class="arrow"/>
+  <g transform="translate(618, 18)">
+    <rect width="172" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">04 · INTEL &amp; RISK</text>
+    <text x="14" y="46" class="lbl">MITRE ATT&amp;CK</text>
+    <text x="14" y="66" class="dsc">Severity &amp; SOC RAG</text>
+  </g>
+  <line x1="792" y1="62" x2="816" y2="62" class="arrow"/>
+  <g transform="translate(818, 18)">
+    <rect width="172" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">05 · GOVERNANCE</text>
+    <text x="14" y="46" class="lbl">HITL Checkpoint</text>
+    <text x="14" y="66" class="dsc">Analyst Approve / Reject</text>
+  </g>
+  <line x1="992" y1="62" x2="1016" y2="62" class="arrow"/>
+  <g transform="translate(1018, 18)">
+    <rect width="164" height="88" rx="10" class="box"/>
+    <text x="14" y="24" class="step">06 · AUTOMATE</text>
+    <text x="14" y="46" class="lbl">n8n Workflows</text>
+    <text x="14" y="66" class="dsc">Triage · Action · Close</text>
+  </g>
+</svg>
