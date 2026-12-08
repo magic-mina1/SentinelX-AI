@@ -7,15 +7,19 @@ import { api } from '@/services/api';
 function LineChart({ data }) {
   if (!data || data.length === 0) return <div className="h-full flex items-center justify-center text-[#64748B]">No data available</div>;
   
-  const max = Math.max(...data.map(d => d.count), 1);
+  const max = Math.max(...data.map(d => Number(d.count) || 0), 1);
   const w = 500;
   const h = 150;
   const pad = 20;
   
   const points = data.map((d, i) => {
-    const x = pad + (i / (data.length - 1)) * (w - 2 * pad);
-    const y = h - pad - (d.count / max) * (h - 2 * pad);
-    return { x, y, ...d };
+    const count = Number(d.count) || 0;
+    // A single bucket has no span; centre it instead of dividing by zero.
+    const x = data.length === 1
+      ? w / 2
+      : pad + (i / (data.length - 1)) * (w - 2 * pad);
+    const y = h - pad - (count / max) * (h - 2 * pad);
+    return { ...d, count, x, y };
   });
   
   const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
@@ -33,7 +37,7 @@ function LineChart({ data }) {
       {points.map((p, i) => (
         <g key={i}>
           <circle cx={p.x} cy={p.y} r="3" fill="#2DD4BF" />
-          <text x={p.x} y={h - 5} textAnchor="middle" fill="#64748B" fontSize="10">{p.date.slice(5)}</text>
+          <text x={p.x} y={h - 5} textAnchor="middle" fill="#64748B" fontSize="10">{String(p.date ?? "").slice(5)}</text>
         </g>
       ))}
     </svg>
@@ -44,22 +48,22 @@ function LineChart({ data }) {
 function BarChart({ data }) {
   if (!data || data.length === 0) return <div className="h-full flex items-center justify-center text-[#64748B]">No data available</div>;
   
-  const max = Math.max(...data.map(d => d.count), 1);
+  const max = Math.max(...data.map(d => Number(d.count) || 0), 1);
   const w = 500;
   const h = 150;
   const pad = 20;
-  const barW = (w - 2 * pad) / data.length - 5;
+  const barW = Math.max(2, (w - 2 * pad) / data.length - 5);
   
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-full">
       {data.map((d, i) => {
-        const barH = (d.count / max) * (h - 2 * pad);
+        const barH = ((Number(d.count) || 0) / max) * (h - 2 * pad);
         const x = pad + i * ((w - 2 * pad) / data.length);
         const y = h - pad - barH;
         return (
           <g key={i}>
             <rect x={x} y={y} width={barW} height={barH} fill="#2DD4BF" rx="2" opacity="0.8" />
-            <text x={x + barW / 2} y={h - 5} textAnchor="middle" fill="#64748B" fontSize="10">{d.ip}</text>
+            <text x={x + barW / 2} y={h - 5} textAnchor="middle" fill="#64748B" fontSize="10">{d.ip ?? ""}</text>
           </g>
         );
       })}
