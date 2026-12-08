@@ -197,7 +197,7 @@ export default function InvestigationRoom() {
           </div>
         </div>
         <div className="mb-5">
-          <AssistantBar />
+          <AssistantBar investigationId={investigationId} />
         </div>
         {loadError && (
           <p role="alert" className="mt-4 text-sm text-red-400">

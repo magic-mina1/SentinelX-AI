@@ -4,7 +4,13 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { assistantApi, isAssistantEnabled } from "@/services/api";
 import type { AssistantResponse } from "@/types/api";
 
-export default function AssistantBar() {
+type AssistantBarProps = {
+  investigationId?: string | null;
+};
+
+export default function AssistantBar({
+  investigationId = null,
+}: AssistantBarProps) {
   const { t } = useLanguage();
   const enabled = isAssistantEnabled();
   const [question, setQuestion] = useState("");
@@ -32,7 +38,7 @@ export default function AssistantBar() {
     setLoading(true);
     setError(null);
     try {
-      const res = await assistantApi.ask(trimmed, controller.signal);
+      const res = await assistantApi.ask(trimmed, controller.signal, investigationId);
       if (!controller.signal.aborted) {
         setResponse(res);
       }

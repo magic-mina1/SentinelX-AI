@@ -98,13 +98,17 @@ export const isAssistantEnabled = (): boolean =>
   import.meta.env.VITE_ASSISTANT_ENABLED === "true";
 
 export const assistantApi = {
-  ask: async (question: string, signal?: AbortSignal): Promise<AssistantResponse> => {
+  ask: async (question: string, signal?: AbortSignal, investigationId?: string | null): Promise<AssistantResponse> => {
     if (!isAssistantEnabled()) {
       throw new Error("Assistant is disabled");
     }
     return apiFetch<AssistantResponse>("/assistant/chat", {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(
+        investigationId
+          ? { question, investigation_id: investigationId }
+          : { question }
+      ),
       signal,
     });
   },

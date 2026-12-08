@@ -1,4 +1,4 @@
-"""Idempotent demo user seeding for development and staging environments."""
+"""Idempotent demo user seeding for development environments only."""
 
 import logging
 from uuid import UUID
@@ -11,6 +11,8 @@ from app.core.security import hash_password
 from app.models.users import User
 
 logger = logging.getLogger(__name__)
+
+DEMO_SEED_ENVIRONMENTS = {"development", "local", "test"}
 
 DEMO_USERS = [
     (
@@ -38,6 +40,12 @@ async def ensure_demo_users() -> None:
     """Seed default demo accounts if they do not exist yet."""
     settings = get_settings()
     if not settings.seed_demo_users:
+        return
+    if settings.app_env.strip().casefold() not in DEMO_SEED_ENVIRONMENTS:
+        logger.warning(
+            "Demo user seeding skipped: APP_ENV=%s is not allowed",
+            settings.app_env,
+        )
         return
 
     try:
