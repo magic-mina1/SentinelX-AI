@@ -291,14 +291,26 @@ class GroundedLogAnalyst(LogAnalystAgent):
         )
 
     def analyze(self, agent_input: AgentInput) -> LogAnalystOutput:
-        references = retrieve_soc_references(event.event_category for event in agent_input.events)
-        # Keep the shared agent's prompt unchanged across concurrent investigations.
-        analyst = copy(self)
-        analyst.system_prompt += "\n\n" + render_reference_context(references)
-        output = LogAnalystAgent.analyze(analyst, agent_input)
-        # Observability only: last completed run wins. Prompt and cache stay isolated.
-        self.last_run_metrics = analyst.last_run_metrics
-        return output
+        from app.integrations.event_grouping import merge_outputs, split_batches
+
+        # Small inputs keep the original single-call path (cache + burst compression).
+        batches = (
+            split_batches(agent_input, size=4)
+            if len(agent_input.events) > 20
+            else [agent_input]
+        )
+        outputs: list[LogAnalystOutput] = []
+        for batch in batches:
+            # References are selected per batch: each request stays small but grounded.
+            references = retrieve_soc_references(event.event_category for event in batch.events)
+            # Keep the shared agent's prompt unchanged across concurrent investigations.
+            analyst = copy(self)
+            analyst.system_prompt += "\n\n" + render_reference_context(references)
+            outputs.append(LogAnalystAgent.analyze(analyst, batch))
+            # Observability only: last completed run wins. Prompt and cache stay isolated.
+            self.last_run_metrics = analyst.last_run_metrics
+
+        return outputs[0] if len(outputs) == 1 else merge_outputs(outputs)
 
     def triage_cache_stats(self) -> dict[str, Any]:
         """Return secret-free cache counters for health/diagnostic endpoints."""
