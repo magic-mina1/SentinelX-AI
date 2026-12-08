@@ -3,10 +3,11 @@
 import json
 from uuid import uuid4
 
+import app.api.v1.assistant as assistant_module
 import pytest
+from app.core.config import get_settings
 from httpx import AsyncClient
 
-import app.api.v1.assistant as assistant_module
 from tests.conftest import make_jwt
 
 
@@ -153,3 +154,175 @@ async def test_assistant_includes_investigation_context_as_untrusted_json(
         "nist-ir",
         "ir-reading",
     }
+
+
+@pytest.mark.asyncio
+async def test_assistant_uses_deterministic_fallback_without_llm_in_development(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "development")
+
+    def missing_llm(_settings):
+        raise RuntimeError("LLM is not configured on this deployment")
+
+    monkeypatch.setattr(assistant_module, "_llm", missing_llm)
+
+    async def fake_investigation_context(db, received_id):
+        return (
+            (
+                "Investigation inv-1 status=partial\n"
+                "Evidence items: 13\n"
+                "- evidence[e1] security_event: SSH authentication failed (rule 5710, level 10)\n"
+                "- evidence[e2] security_event: SSH authentication failed (rule 5710, level 10)\n"
+                "- evidence[e3] security_event: SSH authentication succeeded (rule 5715, level 6)\n"
+                "ATT&CK techniques:\n"
+                "- T1110 Brute Force confidence=0.90\n"
+                "Proposed/recorded response actions:\n"
+                "- action create_ticket status=pending: Open a tracking ticket.\n"
+                "- action recommend_block_ip status=pending: Consider blocking the source IP.\n"
+            ),
+            [],
+        )
+
+    async def fake_incident_snapshot(db, received_id):
+        return (
+            "Incident inc-1 status=pending_approval severity=high risk=71\n"
+            "Title: Correlated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\n"
+            "Linked events: 13\n"
+            "Event categories: authentication_failure (12), authentication_success (1)\n"
+            "Source IPs: 203.0.113.50 (13)\n"
+            "Agents: linux-prod-01 (13)\n"
+            "Usernames: root (13)"
+        )
+
+    monkeypatch.setattr(
+        assistant_module,
+        "_build_investigation_context",
+        fake_investigation_context,
+    )
+    monkeypatch.setattr(
+        assistant_module,
+        "_build_incident_snapshot",
+        fake_incident_snapshot,
+    )
+
+    response = await client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "question": (
+                "Summarize the brute force activity from 203.0.113.50 on "
+                "linux-prod-01 and the recommended response actions."
+            ),
+            "investigation_id": str(uuid4()),
+            "incident_id": str(uuid4()),
+        },
+        headers={"Authorization": f"Bearer {make_jwt('analyst')}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    answer = body["answer"]
+
+    assert answer.startswith("Local deterministic summary")
+    assert "203.0.113.50" in answer
+    assert "linux-prod-01" in answer
+    assert "authentication_failure (12)" in answer
+    assert "SSH authentication failed (rule 5710, level 10) (x2)" in answer
+    assert "T1110" in answer
+    assert "Evidence (first 3 of 13):" in answer
+    assert "Response actions:" in answer
+    assert "- -" not in answer
+    assert "create_ticket status=pending" in answer
+    assert "recommend_block_ip status=pending" in answer
+    assert "not an LLM response" in answer
+    source_ids = {source["reference_id"] for source in body["sources"]}
+    assert {"nist-ir", "mitre-t1110"} <= source_ids
+
+
+@pytest.mark.asyncio
+async def test_assistant_derives_incident_from_investigation(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "development")
+
+    def missing_llm(_settings):
+        raise RuntimeError("LLM is not configured on this deployment")
+
+    monkeypatch.setattr(assistant_module, "_llm", missing_llm)
+
+    incident_id = uuid4()
+
+    class FakeInvestigation:
+        def __init__(self, parent_id):
+            self.incident_id = parent_id
+
+    async def fake_get_investigation(self, received_id):
+        return FakeInvestigation(incident_id)
+
+    async def fake_investigation_context(db, received_id):
+        return (
+            "Investigation inv-1 status=partial\nEvidence items: 0",
+            [],
+        )
+
+    seen_incident_ids = []
+
+    async def fake_incident_snapshot(db, received_id):
+        seen_incident_ids.append(received_id)
+        return "Incident inc-1 status=open severity=high risk=71"
+
+    monkeypatch.setattr(
+        assistant_module.InvestigationRepository,
+        "get_investigation",
+        fake_get_investigation,
+    )
+    monkeypatch.setattr(
+        assistant_module,
+        "_build_investigation_context",
+        fake_investigation_context,
+    )
+    monkeypatch.setattr(
+        assistant_module,
+        "_build_incident_snapshot",
+        fake_incident_snapshot,
+    )
+
+    response = await client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "question": "Summarize this investigation.",
+            "investigation_id": str(uuid4()),
+        },
+        headers={"Authorization": f"Bearer {make_jwt('analyst')}"},
+    )
+
+    assert response.status_code == 200
+    assert seen_incident_ids == [incident_id]
+    assert "Incident inc-1" in response.json()["answer"]
+
+
+@pytest.mark.asyncio
+async def test_assistant_returns_503_without_llm_outside_development(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+
+    def missing_llm(_settings):
+        raise RuntimeError("LLM is not configured on this deployment")
+
+    monkeypatch.setattr(assistant_module, "_llm", missing_llm)
+
+    response = await client.post(
+        "/api/v1/assistant/chat",
+        json={"question": "Explain failed SSH logins."},
+        headers={"Authorization": f"Bearer {make_jwt('analyst')}"},
+    )
+
+    assert response.status_code == 503
+    assert "LLM is not configured" in response.json()["error"]["message"]
