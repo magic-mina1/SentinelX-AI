@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+
 from ai.agents import LogAnalystAgent
 from ai.agents import build_registry as build_team_registry
 from ai.alert_compressor import DEFAULT_BURST_THRESHOLD
@@ -31,7 +32,6 @@ from ai.llm_security import (
 )
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
 from ai.triage_cache import TriageResponseCache
-
 from app.core.config import Settings, get_settings
 from app.integrations.soc_references import (
     render_reference_context,

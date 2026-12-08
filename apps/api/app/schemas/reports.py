@@ -1,20 +1,22 @@
 """Pydantic schemas for reports API."""
+from typing import Any
+
 from pydantic import BaseModel
-from typing import List, Dict, Any
+
 
 class IncidentTrendItem(BaseModel):
     date: str
     count: int
 
 class IncidentTrendResponse(BaseModel):
-    trend: List[IncidentTrendItem]
+    trend: list[IncidentTrendItem]
 
 class ThreatSourceItem(BaseModel):
     ip: str
     count: int
 
 class ThreatSourceResponse(BaseModel):
-    sources: List[ThreatSourceItem]
+    sources: list[ThreatSourceItem]
 
 class ReportExportResponse(BaseModel):
-    report: Dict[str, Any]
+    report: dict[str, Any]

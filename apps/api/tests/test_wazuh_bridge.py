@@ -5,9 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
-from httpx import AsyncClient
-
 from app.core.config import get_settings
+from httpx import AsyncClient
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BRIDGE_PATH = REPO_ROOT / "apps" / "wazuh-bridge" / "custom-sentinelx.py"

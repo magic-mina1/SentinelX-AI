@@ -6,8 +6,8 @@ prevention, and Human-in-the-Loop pause/resume operations.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
+from dataclasses import dataclass
 from threading import Lock
 from typing import Any, Literal
 
@@ -98,7 +98,7 @@ class InvestigationOrchestrator:
         run_config = {"configurable": {"thread_id": effective_thread_id}}
         try:
             raw_state = self.graph.invoke(initial_state, run_config)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             safe_msg = sanitize_error_message(str(exc))
             logger.error(
                 "Unhandled orchestrator error for investigation_id=%s error_type=%s detail=%s",

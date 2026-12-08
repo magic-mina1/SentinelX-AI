@@ -1,13 +1,13 @@
 ﻿
-import pytest
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
+from ai.agents.correlation_agent import correlation_agent
 from ai.schemas.outputs import (
     AgentInput,
     EventContext,
     Relationship,
 )
-from ai.agents.correlation_agent import correlation_agent
+
 
 def make_event(
     event_id,
@@ -17,7 +17,7 @@ def make_event(
     username=None,
     agent_id="agent-1",
 ):
-    timestamp = datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
     timestamp += timedelta(minutes=minutes)
 
     return EventContext(

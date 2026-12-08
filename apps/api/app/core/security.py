@@ -1,9 +1,9 @@
 """Authentication & authorization dependencies (Wazuh Bridge Key + JWT RBAC)."""
 
-from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import secrets
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import jwt
@@ -42,7 +42,7 @@ def create_access_token(
     """Issue a signed JWT access token and return (token, expires_in_seconds)."""
     cfg = settings or get_settings()
     expires_in = cfg.jwt_access_token_expire_minutes * 60
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": user_id,
         "email": email,

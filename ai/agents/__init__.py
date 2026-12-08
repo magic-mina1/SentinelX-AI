@@ -4,9 +4,9 @@ from __future__ import annotations
 from ai.agents.correlation_agent import correlation_agent
 from ai.agents.incident_analyst import incident_analyst
 from ai.agents.log_analyst import (
+    LLMRunnable,
     LogAnalystAgent,
     LogAnalystAgentError,
-    LLMRunnable,
     run_log_analyst,
     validate_log_analyst_references,
 )

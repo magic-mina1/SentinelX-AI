@@ -6,7 +6,7 @@ Every point in the score is traceable to a RiskFactor.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from ai.schemas.outputs import EventCategory
@@ -57,7 +57,7 @@ def event_time(event: Any) -> datetime | None:
             return None
     else:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def severity_from_score(score: int) -> str:

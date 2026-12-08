@@ -1,8 +1,8 @@
 """Deterministic Wazuh alert parser and normalizer."""
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from app.schemas.events import EventCategory, WazuhAlertIngestRequest
@@ -49,7 +49,7 @@ def classify_event_category(groups: list[str], description: str) -> EventCategor
     lower_groups = {g.lower() for g in groups}
     desc = description.lower()
 
-    if "authentication_failed" in lower_groups or "invalid_login" in lower_groups or "failed" in desc and "ssh" in desc:
+    if "authentication_failed" in lower_groups or "invalid_login" in lower_groups or ("failed" in desc and "ssh" in desc):
         return EventCategory.AUTHENTICATION_FAILURE
     if "authentication_success" in lower_groups or ("accepted" in desc and ("ssh" in desc or "login" in desc)):
         return EventCategory.AUTHENTICATION_SUCCESS
@@ -71,7 +71,7 @@ def classify_event_category(groups: list[str], description: str) -> EventCategor
 def normalize_wazuh_alert(payload: WazuhAlertIngestRequest) -> NormalizedEventData:
     """Convert an incoming Wazuh alert into the Unified Security Event model."""
     external_id = _first_non_empty(payload.external_event_id, payload.id) or _compute_fallback_external_id(payload)
-    occurred_at = payload.timestamp.astimezone(timezone.utc)
+    occurred_at = payload.timestamp.astimezone(UTC)
 
     data = payload.data or {}
     agent_id = _first_non_empty(payload.agent.id if payload.agent else None)

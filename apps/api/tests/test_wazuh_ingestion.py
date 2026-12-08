@@ -1,9 +1,9 @@
 """Tests for health, Wazuh ingestion, deduplication, correlation, and events/incidents APIs."""
 
 import pytest
+from app.core.config import get_settings
 from httpx import AsyncClient
 
-from app.core.config import get_settings
 from tests.conftest import make_jwt
 
 

@@ -2,12 +2,12 @@
 
 import httpx
 import pytest
-from pydantic import SecretStr
-
-from ai.agents import LogAnalystAgent
 from app.core.config import get_settings
 from app.integrations import production_agent_registry as reg
 from app.integrations.production_agent_registry import OpenAILogAnalystModel, build_registry
+from pydantic import SecretStr
+
+from ai.agents import LogAnalystAgent
 
 GROQ = "https://api.groq.com/openai/v1"
 OK_BODY = {"choices": [{"message": {"content": '{"ok": true}'}}]}

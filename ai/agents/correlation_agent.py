@@ -8,7 +8,7 @@ chronological network relationships.
 No LLM calls. No fabricated event or evidence IDs.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from itertools import combinations
 from math import ceil
 
@@ -26,9 +26,9 @@ def _parse_timestamp(value: str) -> datetime:
     timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
 
     if timestamp.tzinfo is None:
-        timestamp = timestamp.replace(tzinfo=timezone.utc)
+        timestamp = timestamp.replace(tzinfo=UTC)
 
-    return timestamp.astimezone(timezone.utc)
+    return timestamp.astimezone(UTC)
 
 def _agent_identity(event) -> str | None:
     """Return a usable agent identity."""

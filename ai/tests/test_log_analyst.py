@@ -767,7 +767,7 @@ class TestFrozenContractAlignment:
         assert "evidence_id" not in EvidenceItem.model_fields
 
     def test_interfaces_reexport_the_frozen_agent_input(self) -> None:
-        import ai.interfaces as interfaces
-        import ai.schemas.outputs as outputs
+        from ai import interfaces
+        from ai.schemas import outputs
 
         assert interfaces.AgentInput is outputs.AgentInput

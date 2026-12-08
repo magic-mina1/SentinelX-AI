@@ -2,9 +2,15 @@ import pytest
 from pydantic import ValidationError
 
 from ai.schemas.outputs import (
-    AGENT_OUTPUT_MODELS, AgentInput, CorrelationOutput, IncidentAnalystOutput,
-    LogAnalystOutput, ResponseAdvisorOutput, ThreatHunterOutput,
-    UnknownReferenceError, validate_references,
+    AGENT_OUTPUT_MODELS,
+    AgentInput,
+    CorrelationOutput,
+    IncidentAnalystOutput,
+    LogAnalystOutput,
+    ResponseAdvisorOutput,
+    ThreatHunterOutput,
+    UnknownReferenceError,
+    validate_references,
 )
 
 EVENTS = {"e1", "e2"}

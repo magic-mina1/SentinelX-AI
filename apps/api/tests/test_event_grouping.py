@@ -1,14 +1,14 @@
 """Tests for identical-event grouping."""
 
 
-from ai.schemas.outputs import AgentInput, EventClassification, LogAnalystOutput
-
 from app.integrations.event_grouping import (
     expand_output,
     group_events,
     merge_outputs,
     split_batches,
 )
+
+from ai.schemas.outputs import AgentInput, EventClassification, LogAnalystOutput
 
 
 def _input(usernames):

@@ -55,7 +55,7 @@ def write_lock(lock: dict) -> None:
 
 def base_lock(ref: str) -> dict | None:
     result = subprocess.run(
-        ["git", "show", f"{ref}:{LOCK_REL}"], cwd=ROOT, capture_output=True, text=True
+        ["git", "show", f"{ref}:{LOCK_REL}"], check=False, cwd=ROOT, capture_output=True, text=True
     )
     if result.returncode != 0:
         return None

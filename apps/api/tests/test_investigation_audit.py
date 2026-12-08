@@ -1,14 +1,14 @@
 """Audit trail for investigation start and failure."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from app.core.config import get_settings
+from app.models.investigations import AuditLog
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
-from app.models.investigations import AuditLog
 from tests.conftest import make_jwt
 from tests.test_wazuh_ingestion import _ssh_failed_alert
 
@@ -18,7 +18,7 @@ ANALYST_ID = "00000000-0000-0000-0000-0000000000a1"
 async def _incident_with_failures(client: AsyncClient) -> str:
     settings = get_settings()
     wazuh = {"X-Wazuh-API-Key": settings.wazuh_ingest_api_key}
-    base = datetime.now(timezone.utc) - timedelta(minutes=5)
+    base = datetime.now(UTC) - timedelta(minutes=5)
     incident_id = None
     for i in range(4):
         ts = (base + timedelta(seconds=30 * i)).isoformat()

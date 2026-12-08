@@ -377,11 +377,11 @@ def detect_telemetry_injection(
 
 
 __all__ = [
-    "InjectionReport",
     "OPENAI_DEFAULT_BASE_URL",
     "PROVIDER_ALIASES",
     "PROVIDER_PRESETS",
     "SUPPORTED_PROVIDERS",
+    "InjectionReport",
     "detect_telemetry_injection",
     "resolve_llm_base_url",
     "sanitize_error_message",

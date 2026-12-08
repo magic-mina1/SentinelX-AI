@@ -11,8 +11,8 @@ from app.api.v1 import (
     health,
     incidents,
     integrations,
-    reports,
     investigations,
+    reports,
 )
 
 api_router = APIRouter()

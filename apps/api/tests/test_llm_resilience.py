@@ -1,15 +1,10 @@
 """Offline tests for free-tier provider support and LLM retry/resilience."""
 from __future__ import annotations
 
+from datetime import UTC
+
 import httpx
 import pytest
-from pydantic import SecretStr
-
-from ai.agents import LogAnalystAgent, LogAnalystAgentError
-from ai.agents.log_analyst import run_log_analyst
-from ai.llm_security import OPENAI_DEFAULT_BASE_URL, PROVIDER_PRESETS
-from ai.tests.scenarios import failures_only
-
 from app.core.config import Settings, get_settings
 from app.integrations import production_agent_registry as reg
 from app.integrations.production_agent_registry import (
@@ -17,6 +12,12 @@ from app.integrations.production_agent_registry import (
     build_llm_client,
     build_registry,
 )
+from pydantic import SecretStr
+
+from ai.agents import LogAnalystAgent, LogAnalystAgentError
+from ai.agents.log_analyst import run_log_analyst
+from ai.llm_security import OPENAI_DEFAULT_BASE_URL, PROVIDER_PRESETS
+from ai.tests.scenarios import failures_only
 
 SECRET = "sk-test-SECRET-do-not-leak"
 GROQ = PROVIDER_PRESETS["groq"]
@@ -97,11 +98,11 @@ def test_retry_after_header_is_honoured(monkeypatch):
 
 
 def test_retry_after_http_date_is_honoured(monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     from email.utils import format_datetime
 
     sleeps = _no_real_sleep(monkeypatch)
-    retry_at = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=3), usegmt=True)
+    retry_at = format_datetime(datetime.now(UTC) + timedelta(seconds=3), usegmt=True)
     _capture(monkeypatch, [_resp(429, headers={"Retry-After": retry_at}), _resp(200)])
     client = OpenAILogAnalystModel(SECRET, "m", 10, GROQ, max_retries=1)
     assert client.invoke("p") == '{"ok": true}'
@@ -256,7 +257,7 @@ def test_attribution_headers_are_not_leaked_to_other_providers(monkeypatch):
 
 
 def test_registry_wires_retry_and_fallback_settings(monkeypatch):
-    settings = _configure(
+    _configure(
         monkeypatch,
         llm_api_key=SecretStr(SECRET),
         llm_provider="groq",

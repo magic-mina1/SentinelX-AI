@@ -10,14 +10,14 @@ unexpected exception while formatting cannot leak a key.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import json
 import logging
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from ai.llm_security import sanitize_error_message
 
-__all__ = ["AgentRunMetrics", "CACHE_STATUSES", "detect_model_name", "log_run_metrics"]
+__all__ = ["CACHE_STATUSES", "AgentRunMetrics", "detect_model_name", "log_run_metrics"]
 
 LOGGER = logging.getLogger("sentinelx.ai.log_analyst")
 

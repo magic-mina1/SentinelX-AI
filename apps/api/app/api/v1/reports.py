@@ -1,16 +1,17 @@
 """Reports API endpoints for the Reports & Analytics page."""
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from datetime import datetime, timedelta, timezone
 
 from app.api.v1.auth import CurrentUser, get_current_user
 from app.core.database import get_db
-from app.models.events import SecurityEvent, Incident
+from app.models.events import Incident, SecurityEvent
 from app.schemas.reports import (
     IncidentTrendResponse,
-    ThreatSourceResponse,
     ReportExportResponse,
+    ThreatSourceResponse,
 )
 
 router = APIRouter()
@@ -22,7 +23,7 @@ async def get_incident_trend(
     db: AsyncSession = Depends(get_db),
 ):
     """Return incident counts grouped by day for the last N days."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     stmt = (
         select(Incident.created_at, func.count(Incident.id).label('count'))
         .where(Incident.created_at >= cutoff)
@@ -69,7 +70,7 @@ async def export_report(
 ):
     """Export a monthly report (JSON for now)."""
     # نجيب بيانات الشهر
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     
     # عدد الحوادث

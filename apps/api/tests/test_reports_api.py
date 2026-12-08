@@ -1,11 +1,10 @@
 """Auth and input-bound tests for the reports API."""
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.api.v1.auth import get_current_user
 from app.core.database import get_db
 from app.main import app
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

@@ -13,7 +13,6 @@ from ai.agents.log_analyst import (
     INJECTION_FLOOR,
     PROMPT_VERSION,
     LogAnalystAgent,
-    _apply_injection_severity_floor,
     _build_user_message,
     _prepare_pre_triage,
     run_log_analyst,

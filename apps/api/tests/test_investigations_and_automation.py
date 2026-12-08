@@ -1,16 +1,16 @@
 """End-to-end tests for investigations, SSE streaming, approvals, automation, close, and dashboard."""
 
-from datetime import datetime, timezone
-from functools import partial
 import hashlib
 import hmac
 import json
+from datetime import UTC, datetime
+from functools import partial
 
 import httpx
 import pytest
+from app.core.config import get_settings
 from httpx import AsyncClient
 
-from app.core.config import get_settings
 from tests.conftest import make_jwt
 
 
@@ -51,7 +51,7 @@ async def test_full_investigation_approval_and_close_flow(
         "/api/v1/integrations/wazuh/alerts",
         json={
             "external_event_id": "e2e-ssh-1",
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "rule": {
                 "id": "5710",
                 "level": 10,
@@ -71,7 +71,7 @@ async def test_full_investigation_approval_and_close_flow(
 
         extra = await client.post(
             "/api/v1/integrations/wazuh/alerts",
-            json=_ssh_failed_alert("e2e-ssh-2", datetime.now(timezone.utc).isoformat(), "203.0.113.50"),
+            json=_ssh_failed_alert("e2e-ssh-2", datetime.now(UTC).isoformat(), "203.0.113.50"),
             headers=wazuh_headers,
         )
         assert extra.status_code == 201

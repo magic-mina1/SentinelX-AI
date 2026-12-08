@@ -11,9 +11,9 @@ validated at import time so a typo fails fast instead of leaking into prompts.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -23,8 +23,8 @@ __all__ = [
     "SIGMA_RULES",
     "SigmaHint",
     "SigmaRule",
-    "run_sigma_pre_triage",
     "render_sigma_hints",
+    "run_sigma_pre_triage",
     "validate_technique_id",
 ]
 

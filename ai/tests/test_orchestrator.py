@@ -5,11 +5,11 @@ Uses injected test mocks from ``ai/mocks.py``; never tests teammate business log
 """
 from __future__ import annotations
 
-from copy import deepcopy
 import time
+from copy import deepcopy
 
-from langgraph.types import Command
 import pytest
+from langgraph.types import Command
 
 from ai.interfaces import AgentRegistry
 from ai.mocks import (
@@ -451,7 +451,7 @@ def test_approval_rejects_missing_or_blank_identity(bad_approver):
         config=NodeExecutionConfig(timeout_seconds=5.0, max_retries=0),
     )
     paused = orch.start_investigation(
-        investigation_id=f"inv-bad-id-{repr(bad_approver)}",
+        investigation_id=f"inv-bad-id-{bad_approver!r}",
         incident_id="inc-bad-id",
         events=_sample_events(),
         evidence=_sample_evidence(),

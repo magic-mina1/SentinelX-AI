@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from functools import partial
 import hashlib
 import hmac
 import json
-from pathlib import Path
 import re
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
 
 import httpx
 import pytest
+from app.core.config import get_settings
+from app.models.investigations import AuditLog
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
-from app.models.investigations import AuditLog
 from tests.conftest import make_jwt
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -43,7 +43,7 @@ def _high_severity_alert(external_id: str, src_ip: str = "203.0.113.99") -> dict
     # rule_level=14 -> 56 + malware_detection (+15) = 71 -> high severity
     return {
         "external_event_id": external_id,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "rule": {
             "id": "87105",
             "level": 14,
@@ -59,7 +59,7 @@ def _medium_alert(external_id: str, src_ip: str = "203.0.113.55") -> dict:
     # rule_level=10 -> 40 -> medium severity
     return {
         "external_event_id": external_id,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "rule": {
             "id": "5710",
             "level": 10,

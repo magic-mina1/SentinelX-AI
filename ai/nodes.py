@@ -8,12 +8,13 @@ Human-in-the-Loop approval checkpoint without ever auto-executing actions.
 from __future__ import annotations
 
 import asyncio
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
-from dataclasses import dataclass
 import inspect
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
+from dataclasses import dataclass
 from typing import Any
 
 from langgraph.types import interrupt
@@ -239,7 +240,7 @@ def _execute_agent_stage(
                 total_attempts,
                 state["investigation_id"],
             )
-        except Exception as exc:  # noqa: BLE001 - intentional boundary catch for node reliability
+        except Exception as exc:
             last_error_type = type(exc).__name__
             last_error_msg = sanitize_error_message(str(exc))
             logger.error(

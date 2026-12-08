@@ -1,15 +1,14 @@
 import json
 
 import httpx
+from app.core.config import get_settings
+from app.integrations.production_agent_registry import build_registry
+from app.integrations.soc_references import retrieve_soc_references
 from pydantic import SecretStr
 
 from ai.mocks import mock_log_analyst
 from ai.schemas.outputs import AgentInput
 from ai.tests.scenarios import failures_then_success
-
-from app.core.config import get_settings
-from app.integrations.production_agent_registry import build_registry
-from app.integrations.soc_references import retrieve_soc_references
 
 
 def test_openai_agent_receives_reviewed_references(monkeypatch):

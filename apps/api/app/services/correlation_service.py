@@ -1,6 +1,6 @@
 """Deterministic event correlation and risk scoring engine."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.core.config import get_settings
@@ -10,7 +10,7 @@ from app.repositories.event_repository import EventRepository
 
 def _as_utc(dt: datetime) -> datetime:
     """Normalize naive datetimes (e.g. from SQLite) to UTC-aware."""
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
 
 
 def compute_risk_and_severity(events: list[SecurityEvent]) -> tuple[int, str, Decimal]:

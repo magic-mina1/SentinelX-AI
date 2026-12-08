@@ -13,15 +13,15 @@ from app.models.investigations import (
 from app.models.users import User
 
 __all__ = [
-    "User",
-    "SecurityEvent",
+    "AgentRun",
+    "AttackTechnique",
+    "AuditLog",
+    "AutomationRun",
+    "Evidence",
     "Incident",
     "IncidentEvent",
     "Investigation",
-    "AgentRun",
-    "Evidence",
-    "AttackTechnique",
     "ResponseAction",
-    "AutomationRun",
-    "AuditLog",
+    "SecurityEvent",
+    "User",
 ]

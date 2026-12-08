@@ -7,7 +7,7 @@ and never fabricates results when an agent implementation is missing.
 """
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from ai.schemas.outputs import (

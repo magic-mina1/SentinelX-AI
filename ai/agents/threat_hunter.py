@@ -4,7 +4,7 @@ Contract: (AgentInput) -> ThreatHunterOutput
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from ai.schemas.outputs import (
@@ -48,7 +48,7 @@ def _ts(event: Any) -> datetime | None:
             return None
     else:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def brute_force_confidence(failures: int, distinct_usernames: int) -> float:

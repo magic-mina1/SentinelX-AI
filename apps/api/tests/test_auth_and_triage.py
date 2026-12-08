@@ -1,12 +1,11 @@
 """Tests for JWT authentication (/auth/login, /auth/me) and auto triage workflow trigger."""
 
 import pytest
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.config import get_settings
 from app.core.security import hash_password
 from app.models.users import User
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.asyncio
@@ -119,6 +118,7 @@ async def test_ensure_demo_users_seeds_and_logs_in(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from contextlib import asynccontextmanager
+
     from app.core import seed as seed_mod
 
     @asynccontextmanager

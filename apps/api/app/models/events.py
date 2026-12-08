@@ -1,6 +1,6 @@
 """ORM models for security_events, incidents, and incident_events."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -24,7 +24,7 @@ JSONVariant = JSON().with_variant(JSONB, "postgresql")
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class SecurityEvent(Base):

@@ -1,13 +1,12 @@
 """ORM models for investigations, agent runs, evidence, MITRE techniques, responses, automation, and audit logs."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import JSON
 
 from app.core.database import Base
 
@@ -15,7 +14,7 @@ JSONVariant = JSON().with_variant(JSONB, "postgresql")
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Investigation(Base):

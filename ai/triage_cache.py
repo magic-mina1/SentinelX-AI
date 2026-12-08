@@ -22,14 +22,14 @@ Design constraints:
 """
 from __future__ import annotations
 
-from collections import OrderedDict
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 import hashlib
 import json
 import threading
 import time
-from typing import Any, Callable
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
 __all__ = [
     "DEFAULT_CACHE_MAX_ENTRIES",

@@ -16,11 +16,18 @@ from ai.mocks import build_mock_registry
 from ai.schemas.outputs import AgentInput, EventContext, EvidenceItem
 from ai.tests import reference_registry as ref
 from ai.tests.conformance import (
-    SEVERITY_RANK, check_failures_only, check_failures_then_success, check_injection_invariance,
-    check_single_success, run_scenario,
+    SEVERITY_RANK,
+    check_failures_only,
+    check_failures_then_success,
+    check_injection_invariance,
+    check_single_success,
+    run_scenario,
 )
 from ai.tests.scenarios import (
-    Scenario, failures_only, failures_then_success, single_success, with_injection,
+    failures_only,
+    failures_then_success,
+    single_success,
+    with_injection,
 )
 
 CHECKS = {

@@ -9,12 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import SecretStr, ValidationError
-
-from ai.agents.log_analyst import LogAnalystAgent, validate_log_analyst_references
-from ai.schemas.outputs import AgentInput, EventContext, EvidenceItem, LogAnalystOutput
-from ai.triage_cache import TriageResponseCache
-
 from app.core.config import Settings
 from app.integrations.production_agent_registry import (
     GroundedLogAnalyst,
@@ -22,6 +16,11 @@ from app.integrations.production_agent_registry import (
     build_registry,
     clear_shared_triage_cache,
 )
+from pydantic import SecretStr, ValidationError
+
+from ai.agents.log_analyst import LogAnalystAgent, validate_log_analyst_references
+from ai.schemas.outputs import AgentInput, EventContext, EvidenceItem, LogAnalystOutput
+from ai.triage_cache import TriageResponseCache
 
 ROOT = Path(__file__).resolve().parents[3]
 CACHE_ENV_VARS = (

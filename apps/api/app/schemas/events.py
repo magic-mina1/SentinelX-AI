@@ -1,6 +1,6 @@
 """Pydantic v2 contracts for Wazuh alert ingestion, normalized events, and incidents."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any, Literal
 from uuid import UUID
@@ -59,8 +59,8 @@ class WazuhAlertIngestRequest(BaseModel):
     @classmethod
     def ensure_utc_timestamp(cls, value: datetime) -> datetime:
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class WazuhAlertIngestResponse(BaseModel):
@@ -101,8 +101,8 @@ class SecurityEventSummary(BaseModel):
     @classmethod
     def serialize_utc(cls, value: datetime) -> datetime:
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class SecurityEventDetail(SecurityEventSummary):
@@ -144,8 +144,8 @@ class IncidentSummary(BaseModel):
         if value is None:
             return None
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class PaginatedIncidentsResponse(BaseModel):

@@ -1,7 +1,6 @@
 """Deployed environments must not run on SQLite."""
 
 import pytest
-
 from app.core.config import Settings
 
 SECRET = "x" * 40

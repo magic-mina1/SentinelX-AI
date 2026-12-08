@@ -1,6 +1,6 @@
 """Data access repository for investigations, evidence, approvals, automation, and audit logs."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, func, select
@@ -182,7 +182,7 @@ class InvestigationRepository:
                 )
             ).scalar_one()
         )
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+        cutoff = datetime.now(UTC) - timedelta(hours=24)
         events_24h = int(
             (
                 await self.session.execute(

@@ -1,24 +1,22 @@
 """Translate persisted telemetry and LangGraph progress at the API boundary."""
 
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC
 from importlib import import_module
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-from sqlalchemy.engine import make_url
 from langgraph.types import Command
+from sqlalchemy.engine import make_url
 
 from ai.graph import build_investigation_graph
 from ai.interfaces import AgentRegistry
 from ai.nodes import NodeExecutionConfig
 from ai.schemas.outputs import EventContext, EvidenceItem
 from ai.state import create_initial_state
-
 from app.core.config import get_settings
 from app.models.events import SecurityEvent
 from app.models.investigations import Evidence, Investigation
-
 
 AGENT_OUTPUTS = {
     "log_analyst": "classified_events",
@@ -76,10 +74,10 @@ async def stream_graph(
     for event in events:
         timestamp = event.occurred_at
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+            timestamp = timestamp.replace(tzinfo=UTC)
         context.append(EventContext(
             id=str(event.id),
-            occurred_at=timestamp.astimezone(timezone.utc).isoformat(),
+            occurred_at=timestamp.astimezone(UTC).isoformat(),
             event_category=event.event_category,
             rule_id=event.rule_id,
             rule_level=event.rule_level,

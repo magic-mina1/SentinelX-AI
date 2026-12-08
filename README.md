@@ -142,14 +142,26 @@ SentinelX-AI/
 
 ## API & SOC Analyst Console
 
-- **Core REST & SSE Endpoints (`/api/v1`):**
-  - `POST /auth/login` & `GET /auth/me` - JWT authentication with RBAC (`admin`, `analyst`, `viewer`).
-  - `POST /integrations/wazuh/alerts` - Authenticated Wazuh ingestion (`X-Wazuh-API-Key`) with deduplication and incident correlation.
-  - `GET /incidents`, `POST /incidents/{id}/investigate`, `POST /incidents/{id}/approve`, `POST /incidents/{id}/close` - Full incident lifecycle and HITL governance.
-  - `GET /investigations/{id}/stream` - Server-Sent Events (SSE) real-time node execution stream.
-  - `POST /assistant/chat` - Grounded SOC assistant with reviewed framework citations and local deterministic fallback.
-  - `GET /reports/incident-trend`, `GET /reports/threat-sources`, `GET /reports/export` - Executive telemetry analytics.
-- **Web Console (`apps/web`):** SOC Overview dashboard, live Investigation Room with evidence/ATT&CK/action approval drawer, Reports & Analytics visualizations, and embedded SOC Assistant bar.
+### Core REST & SSE Endpoints (`/api/v1`)
+
+| Method & Endpoint | Auth / Guard | Purpose |
+| :--- | :--- | :--- |
+| `POST /auth/login` · `GET /auth/me` | Public / JWT Bearer | Authenticates SOC users and resolves RBAC profile (`admin`, `analyst`, `viewer`) |
+| `POST /integrations/wazuh/alerts` | `X-Wazuh-API-Key` | Ingests Wazuh telemetry, normalizes fields, deduplicates, and correlates incidents |
+| `GET /incidents` · `POST /incidents/{id}/investigate` | JWT (`admin`, `analyst`) | Lists correlated incidents and launches the 5-agent LangGraph investigation |
+| `POST /incidents/{id}/approve` · `POST /incidents/{id}/close` | JWT (`admin`, `analyst`) | Enforces HITL action approval/rejection, records `AuditLog`, and triggers n8n |
+| `GET /investigations/{id}/stream` | JWT (`admin`, `analyst`, `viewer`) | Streams real-time LangGraph node execution progress via Server-Sent Events (SSE) |
+| `POST /assistant/chat` | JWT Bearer | Grounded SOC assistant with reviewed framework citations and local deterministic fallback |
+| `GET /reports/incident-trend` · `GET /reports/threat-sources` · `GET /reports/export` | JWT Bearer | Serves executive incident trends, top threat sources, and monthly JSON exports |
+
+### Web Console Views (`apps/web`)
+
+| View | Key Capabilities |
+| :--- | :--- |
+| **SOC Overview** | Live incident posture, severity distribution, recent alerts, and triage KPIs |
+| **Investigation Room** | Real-time SSE execution trace, evidence explorer, MITRE ATT&CK mapping, and HITL approval drawer |
+| **Reports & Analytics** | Interactive SVG incident trend charts, threat source breakdowns, and exportable reports |
+| **SOC Assistant Bar** | Context-aware investigation Q&A backed by reviewed SOC references and deterministic local fallback |
 
 ---
 

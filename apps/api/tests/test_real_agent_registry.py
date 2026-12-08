@@ -1,11 +1,11 @@
 ﻿"""API-level proof that the production agent registry runs the real agents end to end."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from app.core.config import get_settings
 from httpx import AsyncClient
 
-from app.core.config import get_settings
 from tests.conftest import make_jwt
 from tests.test_wazuh_ingestion import _ssh_failed_alert
 
@@ -29,7 +29,7 @@ async def test_production_registry_investigates_brute_force_via_api(
     viewer = {"Authorization": f"Bearer {make_jwt('viewer')}"}
 
     # 4 failed SSH logins from one source: above the Threat Hunter T1110 minimum of 3.
-    base = datetime.now(timezone.utc) - timedelta(minutes=5)
+    base = datetime.now(UTC) - timedelta(minutes=5)
     incident_ids = set()
     for i in range(4):
         ts = (base + timedelta(seconds=30 * i)).isoformat()
