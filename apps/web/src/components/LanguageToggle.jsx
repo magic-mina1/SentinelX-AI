@@ -20,11 +20,11 @@ export default function LanguageToggle({ className = '' }) {
       aria-label={isEn ? 'Language' : 'اللغة'}
       className={`flex items-center gap-2 ${className}`}
     >
-      <Globe className="w-4 h-4 text-[#64748B] hidden sm:block" aria-hidden="true" />
-      <div className="relative flex items-center w-[88px] h-9 p-[3px] rounded-full bg-[#08131A] border border-[#17292F] shadow-inner">
+      <Globe className="w-4 h-4 text-dim hidden sm:block" aria-hidden="true" />
+      <div className="relative flex items-center w-[88px] h-9 p-[3px] rounded-full bg-surface-alt border border-line shadow-inner">
         <span
           aria-hidden="true"
-          className={`absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-gradient-to-br from-[#2DD4BF] to-[#A78BFA] shadow-lg shadow-[#2DD4BF]/30 transition-transform duration-300 ease-out ${
+          className={`absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-gradient-to-br from-accent to-purple shadow-lg shadow-accent/30 transition-transform duration-300 ease-out ${
             isEn ? 'translate-x-full' : 'translate-x-0'
           }`}
         />
@@ -32,7 +32,7 @@ export default function LanguageToggle({ className = '' }) {
           type="button"
           onClick={() => setLang('ar')}
           aria-pressed={!isEn}
-          className={`${base} ${!isEn ? 'text-white' : 'text-[#94A3B8] hover:text-white'}`}
+          className={`${base} ${!isEn ? 'text-white' : 'text-muted hover:text-content'}`}
         >
           AR
         </button>
@@ -40,7 +40,7 @@ export default function LanguageToggle({ className = '' }) {
           type="button"
           onClick={() => setLang('en')}
           aria-pressed={isEn}
-          className={`${base} ${isEn ? 'text-white' : 'text-[#94A3B8] hover:text-white'}`}
+          className={`${base} ${isEn ? 'text-white' : 'text-muted hover:text-content'}`}
         >
           EN
         </button>

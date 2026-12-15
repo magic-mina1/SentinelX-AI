@@ -6,10 +6,10 @@ import { api } from "@/services/api";
 import type { Incident, IncidentDetail } from "@/types/api";
 
 const SEVERITY_STYLE: Record<Incident["severity"], string> = {
-  critical: "bg-[#F43F5E]/10 text-[#F43F5E]",
-  high: "bg-[#F59E0B]/10 text-[#F59E0B]",
-  medium: "bg-[#2DD4BF]/10 text-[#2DD4BF]",
-  low: "bg-[#10B981]/10 text-[#10B981]",
+  critical: "bg-danger/10 text-danger",
+  high: "bg-warning/10 text-warning",
+  medium: "bg-accent/10 text-accent",
+  low: "bg-success/10 text-success",
 };
 
 export default function IncidentCenter() {
@@ -129,7 +129,7 @@ export default function IncidentCenter() {
 
   const stat = (label: string, value: string, color: string) => (
     <div className="card p-4 glass rounded-2xl shadow-card">
-      <p className="text-xs text-[#64748B] mb-1">{label}</p>
+      <p className="text-xs text-dim mb-1">{label}</p>
       <p className={`text-2xl font-bold ${color}`}>{value}</p>
     </div>
   );
@@ -137,18 +137,18 @@ export default function IncidentCenter() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t("مركز الحوادث")}</h1>
-        <p className="text-[#94A3B8] text-sm">{t("إدارة وتتبع الحوادث الأمنية في النظام")}</p>
+        <h1 className="text-2xl font-bold text-content">{t("مركز الحوادث")}</h1>
+        <p className="text-muted text-sm">{t("إدارة وتتبع الحوادث الأمنية في النظام")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {stat(t("الحوادث النشطة"), String(stats.active), "text-[#F43F5E]")}
-        {stat(t("الحرجة اليوم"), String(stats.critical), "text-[#FBBF24]")}
-        {stat(t("تم حسمها"), String(stats.closed), "text-[#10B981]")}
+        {stat(t("الحوادث النشطة"), String(stats.active), "text-danger")}
+        {stat(t("الحرجة اليوم"), String(stats.critical), "text-warning-soft")}
+        {stat(t("تم حسمها"), String(stats.closed), "text-success")}
         {stat(
           t("متوسط زمن الحل"),
           stats.avgMinutes === null ? "-" : `${stats.avgMinutes} ${t("دقيقة")}`,
-          "text-[#2DD4BF]"
+          "text-accent"
         )}
       </div>
 
@@ -156,19 +156,19 @@ export default function IncidentCenter() {
         <div className="lg:col-span-2 space-y-4">
           <div className="card p-4 glass rounded-2xl flex items-center justify-between gap-4">
             <div className="relative flex-1">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dim" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("البحث في الحوادث...")}
-                className="w-full ps-10 pe-4 py-2 bg-[#050B0F] border border-[#17292F] rounded-xl text-sm text-white focus:outline-none focus:border-[#2DD4BF]"
+                className="w-full ps-10 pe-4 py-2 bg-canvas border border-line rounded-xl text-sm text-content focus:outline-none focus:border-accent"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "all" | Incident["status"])}
-              className="px-3 py-2 bg-[#050B0F] border border-[#17292F] rounded-xl text-sm text-[#94A3B8]"
+              className="px-3 py-2 bg-canvas border border-line rounded-xl text-sm text-muted"
             >
               <option value="all">{t("جميع الحالات")}</option>
               {(Object.keys(statusLabel) as Incident["status"][]).map((s) => (
@@ -182,8 +182,8 @@ export default function IncidentCenter() {
           <div className="card glass rounded-2xl overflow-hidden shadow-card">
             <div className="overflow-x-auto">
               <table className="w-full text-start border-collapse">
-                <thead className="bg-[#08131A]">
-                  <tr className="text-[#64748B] text-xs border-b border-[#17292F]">
+                <thead className="bg-surface-alt">
+                  <tr className="text-dim text-xs border-b border-line">
                     <th className="p-4 font-semibold text-start">{t("رقم الحادثة")}</th>
                     <th className="p-4 font-semibold text-start">{t("الشدة")}</th>
                     <th className="p-4 font-semibold text-start">{t("العنوان")}</th>
@@ -191,36 +191,36 @@ export default function IncidentCenter() {
                     <th className="p-4 font-semibold text-start">{t("درجة المخاطر")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#17292F]/50">
+                <tbody className="divide-y divide-line/50">
                   {visible.map((inc) => (
                     <tr
                       key={inc.id}
                       onClick={() => setSelectedId(inc.id)}
-                      className={`hover:bg-[#17292F]/30 cursor-pointer transition-colors ${
-                        selectedId === inc.id ? "bg-[#2DD4BF]/10" : ""
+                      className={`hover:bg-line/30 cursor-pointer transition-colors ${
+                        selectedId === inc.id ? "bg-accent/10" : ""
                       }`}
                     >
-                      <td className="p-4 font-mono text-sm text-white">{inc.id.slice(0, 8)}</td>
+                      <td className="p-4 font-mono text-sm text-content">{inc.id.slice(0, 8)}</td>
                       <td className="p-4">
                         <span className={`px-2 py-0.5 rounded text-xs font-bold ${SEVERITY_STYLE[inc.severity]}`}>
                           {inc.severity}
                         </span>
                       </td>
-                      <td className="p-4 text-sm font-medium text-white">{inc.title}</td>
-                      <td className="p-4 text-xs font-bold text-[#2DD4BF]">{statusLabel[inc.status]}</td>
-                      <td className="p-4 text-sm text-[#94A3B8]">{inc.risk_score} / 100</td>
+                      <td className="p-4 text-sm font-medium text-content">{inc.title}</td>
+                      <td className="p-4 text-xs font-bold text-accent">{statusLabel[inc.status]}</td>
+                      <td className="p-4 text-sm text-muted">{inc.risk_score} / 100</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {loading && <p className="p-6 text-center text-sm text-[#94A3B8]">{t("جارٍ التحميل...")}</p>}
+              {loading && <p className="p-6 text-center text-sm text-muted">{t("جارٍ التحميل...")}</p>}
               {loadError && (
-                <p role="alert" className="p-6 text-center text-sm text-red-400">
+                <p role="alert" className="p-6 text-center text-sm text-danger">
                   {loadError}
                 </p>
               )}
               {!loading && !loadError && visible.length === 0 && (
-                <p className="p-6 text-center text-sm text-[#94A3B8]">{t("لا توجد حوادث")}</p>
+                <p className="p-6 text-center text-sm text-muted">{t("لا توجد حوادث")}</p>
               )}
             </div>
           </div>
@@ -228,56 +228,56 @@ export default function IncidentCenter() {
 
         <div className="space-y-4">
           <div className="card p-6 glass rounded-2xl shadow-card space-y-4">
-            <h3 className="text-lg font-bold text-white border-b border-[#17292F] pb-3">{t("تفاصيل الحادثة")}</h3>
+            <h3 className="text-lg font-bold text-content border-b border-line pb-3">{t("تفاصيل الحادثة")}</h3>
             {selected ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xl font-bold text-white font-mono">{selected.id.slice(0, 8)}</span>
+                  <span className="text-xl font-bold text-content font-mono">{selected.id.slice(0, 8)}</span>
                   <span className={`px-3 py-1 rounded text-xs font-bold ${SEVERITY_STYLE[selected.severity]}`}>
                     {selected.severity}
                   </span>
                 </div>
-                <p className="text-sm text-[#94A3B8]">{selected.summary ?? selected.title}</p>
-                <div className="p-4 bg-[#050B0F] rounded-xl border border-[#17292F] flex items-center justify-between">
+                <p className="text-sm text-muted">{selected.summary ?? selected.title}</p>
+                <div className="p-4 bg-canvas rounded-xl border border-line flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-[#64748B]">{t("درجة المخاطر")}</p>
-                    <p className="text-2xl font-bold text-[#F43F5E]">{selected.risk_score} / 100</p>
+                    <p className="text-xs text-dim">{t("درجة المخاطر")}</p>
+                    <p className="text-2xl font-bold text-danger">{selected.risk_score} / 100</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64748B]">{t("الحالة")}</p>
-                    <p className="text-sm font-bold text-[#2DD4BF]">{statusLabel[selected.status]}</p>
+                    <p className="text-xs text-dim">{t("الحالة")}</p>
+                    <p className="text-sm font-bold text-accent">{statusLabel[selected.status]}</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <p className="text-xs text-[#64748B] mb-1">{t("عدد الأحداث")}</p>
-                    <p className="font-mono text-white">{detail ? detail.event_count : "-"}</p>
+                    <p className="text-xs text-dim mb-1">{t("عدد الأحداث")}</p>
+                    <p className="font-mono text-content">{detail ? detail.event_count : "-"}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64748B] mb-1">{t("درجة الثقة")}</p>
-                    <p className="font-mono text-white">{selected.confidence_score}</p>
+                    <p className="text-xs text-dim mb-1">{t("درجة الثقة")}</p>
+                    <p className="font-mono text-content">{selected.confidence_score}</p>
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs text-[#64748B] mb-1">{t("آخر نشاط")}</p>
-                  <p className="text-sm text-white">{formatTime(selected.last_seen_at)}</p>
+                  <p className="text-xs text-dim mb-1">{t("آخر نشاط")}</p>
+                  <p className="text-sm text-content">{formatTime(selected.last_seen_at)}</p>
                 </div>
                 {actionError && (
-                  <p role="alert" className="text-sm text-red-400">
+                  <p role="alert" className="text-sm text-danger">
                     {actionError}
                   </p>
                 )}
                 <button
                   onClick={openInvestigation}
                   disabled={starting}
-                  className="w-full py-3 bg-[#0D9488] text-white rounded-xl font-medium hover:bg-[#0F766E] transition-colors shadow-glow-blue flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full py-3 bg-accent-strong text-white rounded-xl font-medium hover:bg-accent-strong transition-colors shadow-glow-blue flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <ShieldAlert className="w-4 h-4" />{" "}
                   {starting ? t("جارٍ بدء التحقيق...") : t("فتح غرفة التحقيق الذكية")}
                 </button>
               </>
             ) : (
-              <p className="text-sm text-[#94A3B8]">{t("لا توجد حوادث")}</p>
+              <p className="text-sm text-muted">{t("لا توجد حوادث")}</p>
             )}
           </div>
         </div>

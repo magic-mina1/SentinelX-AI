@@ -11,44 +11,51 @@ export default {
         arabic: ['"Cairo"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       colors: {
-        nexus: {
-          bg: '#080D18',
-          sidebar: '#0C1423',
-          card: '#111C2E',
-          cardHover: '#14233A',
-          border: '#1E2A3E',
-          borderSoft: '#2A374C',
-          text: '#F8FAFC',
-          textMuted: '#94A3B8',
-          textDim: '#64748B',
+        // Semantic, theme-aware design tokens. Values live in src/index.css.
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: {
+          DEFAULT: 'rgb(var(--surface) / <alpha-value>)',
+          alt: 'rgb(var(--surface-alt) / <alpha-value>)',
         },
-        brand: {
-          primary: '#3B82F6',
-          primaryHover: '#2563EB',
-          purple: '#A78BFA',
-          purpleDark: '#7E69AE',
+        raised: 'rgb(var(--raised) / <alpha-value>)',
+        line: {
+          DEFAULT: 'rgb(var(--line) / <alpha-value>)',
+          strong: 'rgb(var(--line-strong) / <alpha-value>)',
         },
-        status: {
-          critical: '#F43F5E',
-          warning: '#F59E0B',
-          success: '#10B981',
-          info: '#0EA5E9',
-          pending: '#CBD5E1',
+        content: 'rgb(var(--content) / <alpha-value>)',
+        secondary: 'rgb(var(--secondary) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        dim: 'rgb(var(--dim) / <alpha-value>)',
+        accent: {
+          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+          strong: 'rgb(var(--accent-strong) / <alpha-value>)',
+          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
         },
-        glow: {
-          blue: 'rgba(59, 130, 246, 0.15)',
-          purple: 'rgba(167, 139, 250, 0.15)',
-          red: 'rgba(244, 63, 94, 0.15)',
-          green: 'rgba(16, 185, 129, 0.15)',
+        success: {
+          DEFAULT: 'rgb(var(--success) / <alpha-value>)',
+          strong: 'rgb(var(--success-strong) / <alpha-value>)',
+        },
+        danger: {
+          DEFAULT: 'rgb(var(--danger) / <alpha-value>)',
+          soft: 'rgb(var(--danger-soft) / <alpha-value>)',
+        },
+        warning: {
+          DEFAULT: 'rgb(var(--warning) / <alpha-value>)',
+          soft: 'rgb(var(--warning-soft) / <alpha-value>)',
+        },
+        purple: 'rgb(var(--purple) / <alpha-value>)',
+        info: {
+          DEFAULT: 'rgb(var(--info) / <alpha-value>)',
+          soft: 'rgb(var(--info-soft) / <alpha-value>)',
         },
       },
       boxShadow: {
-        'glow-blue': '0 0 24px rgba(59, 130, 246, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3)',
-        'glow-purple': '0 0 24px rgba(167, 139, 250, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3)',
-        'glow-red': '0 0 24px rgba(244, 63, 94, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3)',
-        'glow-green': '0 0 24px rgba(16, 185, 129, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3)',
-        'card': '0 8px 24px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(255, 255, 255, 0.03)',
-        'card-hover': '0 12px 32px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(255, 255, 255, 0.05)',
+        'glow-blue': '0 0 24px rgb(var(--accent) / 0.12), 0 4px 12px rgba(0, 0, 0, 0.12)',
+        'glow-purple': '0 0 24px rgb(var(--purple) / 0.12), 0 4px 12px rgba(0, 0, 0, 0.12)',
+        'glow-red': '0 0 24px rgb(var(--danger) / 0.12), 0 4px 12px rgba(0, 0, 0, 0.12)',
+        'glow-green': '0 0 24px rgb(var(--success) / 0.12), 0 4px 12px rgba(0, 0, 0, 0.12)',
+        'card': 'var(--shadow-card)',
+        'card-hover': 'var(--shadow-card-hover)',
       },
       borderRadius: {
         xl: '12px',

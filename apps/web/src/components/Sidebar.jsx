@@ -23,6 +23,7 @@ import {
   Zap,
   FileText,
   Search,
+  X,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -43,7 +44,13 @@ const GROUP_LABELS = {
   management: 'الإدارة',
 };
 
-export default function Sidebar({ collapsed, user, setCollapsed }) {
+export default function Sidebar({
+  collapsed,
+  user,
+  setCollapsed,
+  mobileOpen = false,
+  setMobileOpen,
+}) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,36 +66,46 @@ export default function Sidebar({ collapsed, user, setCollapsed }) {
 
   return (
     <aside
-      className={`fixed inset-y-0 start-0 z-50 w-64 bg-[#08131A] border-e border-[#17292F] flex flex-col transition-all duration-300 ${
-        collapsedState ? 'rtl:translate-x-full ltr:-translate-x-full md:translate-x-0' : ''
-      }`}
+      id="app-sidebar"
+      className={`app-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-line bg-surface-alt ${
+        collapsedState ? 'is-collapsed' : ''
+      } ${mobileOpen ? 'is-mobile-open' : ''}`}
     >
-      <div className="flex items-center justify-between p-6 border-b border-[#17292F]">
+      <div className="flex items-center justify-between p-6 border-b border-line">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-[#2DD4BF] to-[#A78BFA] rounded-lg flex items-center justify-center shadow-lg shadow-[#2DD4BF]/20">
+          <div className="w-8 h-8 bg-gradient-to-br from-accent to-purple rounded-lg flex items-center justify-center shadow-lg shadow-accent/20">
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <span className="text-xl font-bold text-white tracking-tight">SentinelX-AI</span>
+          <span className="text-xl font-bold text-content tracking-tight">SentinelX-AI</span>
         </div>
-        {collapsedState ? (
+        <div className="flex items-center gap-1">
           <button
-            onClick={() => setCollapsedState(false)}
-            className="p-2 hover:bg-[#17292F] rounded-lg transition-colors text-[#94A3B8]"
-            aria-label={t("توسيع الشريط الجانبي")}
+            onClick={() => setMobileOpen?.(false)}
+            className="rounded-lg p-2 text-muted transition-colors hover:bg-line md:hidden"
+            aria-label={t('إغلاق الشريط الجانبي')}
           >
-            <ChevronLeft className="w-5 h-5" />
+            <X className="w-5 h-5" />
           </button>
-        ) : (
-          <button
-            onClick={() => setCollapsedState(true)}
-            className="p-2 hover:bg-[#17292F] rounded-lg transition-colors text-[#94A3B8]"
-            aria-label={t("إغلاق الشريط الجانبي")}
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        )}
+          {collapsedState ? (
+            <button
+              onClick={() => setCollapsedState(false)}
+              className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-line md:inline-flex"
+              aria-label={t('توسيع الشريط الجانبي')}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setCollapsedState(true)}
+              className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-line md:inline-flex"
+              aria-label={t('إغلاق الشريط الجانبي')}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
@@ -96,7 +113,7 @@ export default function Sidebar({ collapsed, user, setCollapsed }) {
           const items = NAV_ITEMS.filter((i) => i.group === group);
           return (
             <div key={group} className="space-y-2">
-              <h3 className="text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-2 px-2">
+              <h3 className="text-xs font-semibold text-dim uppercase tracking-wider mb-2 px-2">
                 {t(label)}
               </h3>
               <div className="space-y-1">
@@ -106,14 +123,17 @@ export default function Sidebar({ collapsed, user, setCollapsed }) {
                   return (
                     <button
                       key={item.id}
-                      onClick={() => navigate(`/${item.id}`)}
+                      onClick={() => {
+                        navigate(`/${item.id}`);
+                        setMobileOpen?.(false);
+                      }}
                       className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 border border-transparent ${
                         active
-                          ? 'bg-[#2DD4BF]/10 border-[#2DD4BF]/30 text-[#2DD4BF] shadow-glow-blue'
-                          : 'text-[#94A3B8] hover:text-white hover:bg-[#17292F]/50 hover:border-[#17292F]/50'
+                          ? 'bg-accent/10 border-accent/30 text-accent shadow-glow-blue'
+                          : 'text-muted hover:text-content hover:bg-line/50 hover:border-line/50'
                       }`}
                     >
-                      <Icon className={`w-5 h-5 ${active ? 'text-[#2DD4BF]' : 'text-[#64748B]'}`} />
+                      <Icon className={`w-5 h-5 ${active ? 'text-accent' : 'text-dim'}`} />
                       <span className={active ? 'font-semibold' : 'font-normal'}>{item.label}</span>
                     </button>
                   );
@@ -124,30 +144,30 @@ export default function Sidebar({ collapsed, user, setCollapsed }) {
         })}
       </div>
 
-      <div className="p-4 border-t border-[#17292F]">
-        <div className="flex items-center gap-3 p-3 bg-[#0B171D] rounded-xl border border-[#17292F]/50">
-          <div className="w-10 h-10 rounded-full bg-[#0B171D] border border-[#17292F] flex items-center justify-center overflow-hidden">
+      <div className="p-4 border-t border-line">
+        <div className="flex items-center gap-3 p-3 bg-surface rounded-xl border border-line/50">
+          <div className="w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center overflow-hidden">
             {user?.avatar ? (
               <img src={user.avatar} alt="User" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full bg-[#2DD4BF]/20 flex items-center justify-center">
+              <div className="w-full h-full bg-accent/20 flex items-center justify-center">
                 {user?.name?.charAt(0) || 'U'}
               </div>
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate">{user?.name || t('المستخدم')}</p>
-            <p className="text-xs text-[#64748B] truncate">{user?.email || ''}</p>
+            <p className="text-sm font-medium text-content truncate">{user?.name || t('المستخدم')}</p>
+            <p className="text-xs text-dim truncate">{user?.email || ''}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-            <span className="text-xs text-[#10B981] font-medium">{t('متصل')}</span>
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+            <span className="text-xs text-success font-medium">{t('متصل')}</span>
           </div>
         </div>
         <div className="mt-3">
           <button
             onClick={() => navigate('/logout')}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#94A3B8] hover:text-white hover:bg-[#17292F]/50 rounded-lg transition-colors"
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-muted hover:text-content hover:bg-line/50 rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" />
             {t('تسجيل الخروج')}

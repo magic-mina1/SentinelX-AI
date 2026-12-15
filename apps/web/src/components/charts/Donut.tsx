@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useChartColors } from "@/lib/chartColors";
 
 export interface DonutSlice {
   key: string;
@@ -22,6 +23,7 @@ export default function Donut({
   ariaLabel = "Incident severity distribution",
   totalLabel = "Total",
 }: DonutProps) {
+  const palette = useChartColors();
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const total = slices.reduce((s, x) => s + x.value, 0);
   const r = 42;
@@ -37,7 +39,7 @@ export default function Donut({
   return (
     <div className="relative flex flex-col items-center">
       <svg viewBox="0 0 120 120" className="w-32 h-32" role="img" aria-label={ariaLabel}>
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#17292F" strokeWidth="13" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke={palette.line} strokeWidth="13" />
         {total > 0 &&
           slices.map((s) => {
             const len = (s.value / total) * c;
@@ -81,10 +83,10 @@ export default function Donut({
             );
           })}
 
-        <text x="60" y="57" textAnchor="middle" fill="#F8FAFC" fontSize="20" fontWeight="700">
+        <text x="60" y="57" textAnchor="middle" fill={palette.content} fontSize="20" fontWeight="700">
           {activeSlice ? activeSlice.value : total}
         </text>
-        <text x="60" y="72" textAnchor="middle" fill="#94A3B8" fontSize="9">
+        <text x="60" y="72" textAnchor="middle" fill={palette.muted} fontSize="9">
           {activeSlice && activePct !== null ? `${activeSlice.label} (${activePct}%)` : totalLabel}
         </text>
       </svg>

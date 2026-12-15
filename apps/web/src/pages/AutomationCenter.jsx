@@ -14,8 +14,8 @@ export default function AutomationCenter() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t('مركز الأتمتة (n8n Workflows)')}</h1>
-        <p className="text-[#94A3B8] text-sm">{t('مراقبة وتشغيل مسارات العمل الآلية المتكاملة مع FastAPI')}</p>
+        <h1 className="text-2xl font-bold text-content">{t('مركز الأتمتة (n8n Workflows)')}</h1>
+        <p className="text-muted text-sm">{t('مراقبة وتشغيل مسارات العمل الآلية المتكاملة مع FastAPI')}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -23,20 +23,20 @@ export default function AutomationCenter() {
           <div key={wf.id} className="card p-6 glass rounded-2xl shadow-card flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-[#A78BFA]/20 text-[#A78BFA] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-purple/20 text-purple flex items-center justify-center">
                   <Zap className="w-5 h-5" />
                 </div>
-                <span className="flex items-center gap-1 text-xs font-bold text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" /> {t('نشط')}
+                <span className="flex items-center gap-1 text-xs font-bold text-success bg-success/10 px-2 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-success" /> {t('نشط')}
                 </span>
               </div>
-              <h3 className="text-lg font-bold text-white">{wf.name}</h3>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">{wf.desc}</p>
+              <h3 className="text-lg font-bold text-content">{wf.name}</h3>
+              <p className="text-xs text-muted leading-relaxed">{wf.desc}</p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#17292F] flex items-center justify-between text-xs text-[#64748B]">
+            <div className="mt-6 pt-4 border-t border-line flex items-center justify-between text-xs text-dim">
               <span>{t('آخر تشغيل:')} {wf.lastRun}</span>
-              <span className="font-mono text-[#2DD4BF]">{wf.runs} {t('تشغيل')}</span>
+              <span className="font-mono text-accent">{wf.runs} {t('تشغيل')}</span>
             </div>
           </div>
         ))}

@@ -6,6 +6,8 @@ import type {
   IncidentDetail,
   InvestigationDetail,
   LoginResponse,
+  ReportPreview,
+  ReportRequest,
   ResponseAction,
   SecurityEvent,
   TimelineEntry,
@@ -42,6 +44,35 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error(msg);
   }
   return res.json() as Promise<T>;
+}
+
+export interface DownloadedReport {
+  blob: Blob;
+  filename: string;
+  reportId: string | null;
+}
+
+async function apiDownload(path: string, init: RequestInit = {}): Promise<DownloadedReport> {
+  const token = getToken();
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    const msg = errBody?.error?.message || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return {
+    blob: await res.blob(),
+    filename: match?.[1] || "sentinelx-report",
+    reportId: res.headers.get("X-Report-Id"),
+  };
 }
 
 export const api = {
@@ -92,7 +123,21 @@ export const api = {
   getThreatSources: () =>
     apiFetch<{ sources: Array<{ ip: string; count: number }> }>("/reports/sources"),
   exportReport: () =>
-    apiFetch<{ report: Record<string, unknown> }>("/reports/export"),};
+    apiFetch<{ report: Record<string, unknown> }>("/reports/export"),
+  getReportLogSources: () =>
+    apiFetch<{ sources: string[] }>("/reports/log-sources"),
+  previewReport: (payload: ReportRequest, signal?: AbortSignal) =>
+    apiFetch<ReportPreview>("/reports/preview", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  downloadReport: (payload: ReportRequest) =>
+    apiDownload("/reports/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
 
 export const isAssistantEnabled = (): boolean =>
   import.meta.env.VITE_ASSISTANT_ENABLED === "true";

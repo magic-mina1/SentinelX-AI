@@ -15,22 +15,22 @@ export default function AttackTimeline() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t('الجدول الزمني للهجوم')}</h1>
-        <p className="text-[#94A3B8] text-sm">{t('تسلسل مراحل الهجوم المكتشفة وتقنيات MITRE ATT&CK')}</p>
+        <h1 className="text-2xl font-bold text-content">{t('الجدول الزمني للهجوم')}</h1>
+        <p className="text-muted text-sm">{t('تسلسل مراحل الهجوم المكتشفة وتقنيات MITRE ATT&CK')}</p>
       </div>
 
       <div className="card p-6 glass rounded-2xl shadow-card space-y-6">
-        <div className="relative border-s-2 border-[#17292F] ps-6 space-y-8 ms-4">
+        <div className="relative border-s-2 border-line ps-6 space-y-8 ms-4">
           {ATTACK_STEPS.map((item, i) => (
             <div key={i} className="relative">
-              <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-[#050B0F] ${item.status === 'completed' ? 'bg-[#10B981]' : item.status === 'running' ? 'bg-[#0D9488] animate-pulse' : 'bg-[#64748B]'}`} />
-              <div className="card p-5 glass rounded-xl border border-[#17292F]">
+              <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-canvas ${item.status === 'completed' ? 'bg-success' : item.status === 'running' ? 'bg-accent-strong animate-pulse' : 'bg-dim'}`} />
+              <div className="card p-5 glass rounded-xl border border-line">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-[#2DD4BF]">{item.step}</span>
-                  <span className="text-xs text-[#64748B] font-mono">{item.time}</span>
+                  <span className="text-xs font-mono text-accent">{item.step}</span>
+                  <span className="text-xs text-dim font-mono">{item.time}</span>
                 </div>
-                <h3 className="text-lg font-bold text-white mb-1">{item.title}</h3>
-                <p className="text-sm text-[#94A3B8]">{item.desc}</p>
+                <h3 className="text-lg font-bold text-content mb-1">{item.title}</h3>
+                <p className="text-sm text-muted">{item.desc}</p>
               </div>
             </div>
           ))}

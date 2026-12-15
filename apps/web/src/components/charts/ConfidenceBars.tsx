@@ -18,14 +18,14 @@ export default function ConfidenceBars({
         return (
           <div key={it.id}>
             <div className="flex justify-between gap-2 text-xs mb-1">
-              <span className="text-[#CBD5E1] font-mono truncate" title={it.label}>
+              <span className="text-secondary font-mono truncate" title={it.label}>
                 {it.label}
               </span>
-              <span className="text-[#F8FAFC] font-semibold shrink-0">{pct}%</span>
+              <span className="text-content font-semibold shrink-0">{pct}%</span>
             </div>
-            <div className="h-1.5 bg-[#17292F] rounded-full overflow-hidden">
+            <div className="h-1.5 bg-line rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#2DD4BF] transition-all duration-500 motion-reduce:transition-none"
+                className="h-full rounded-full bg-accent transition-all duration-500 motion-reduce:transition-none"
                 style={{ width: `${pct}%` }}
               />
             </div>

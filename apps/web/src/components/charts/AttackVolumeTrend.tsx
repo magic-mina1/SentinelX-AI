@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { TimelineBucket } from "./BarTimeline";
+import { useChartColors } from "@/lib/chartColors";
 
 interface AttackVolumeTrendProps {
   data: TimelineBucket[];
@@ -15,10 +16,12 @@ interface AttackVolumeTrendProps {
  */
 export default function AttackVolumeTrend({
   data,
-  color = "#2DD4BF",
+  color,
   ariaLabel = "Attack volume trend (UTC)",
   caption,
 }: AttackVolumeTrendProps) {
+  const palette = useChartColors();
+  const lineColor = color ?? palette.accent;
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const activeItem = activeIdx !== null ? data[activeIdx] : null;
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -48,13 +51,13 @@ export default function AttackVolumeTrend({
     <div className="relative">
       <div className="h-5 mb-1 flex items-center justify-between text-[11px]">
         {activeItem ? (
-          <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-[#050B0F]/90 border border-[#2DD4BF]/40 text-[#F8FAFC] font-mono">
-            <span className="text-[#2DD4BF]">{activeItem.rangeLabel || activeItem.label} UTC</span>
+          <div className="inline-flex items-center gap-2 px-2 py-0.5 rounded bg-canvas/90 border border-accent/40 text-content font-mono">
+            <span className="text-accent">{activeItem.rangeLabel || activeItem.label} UTC</span>
             <span aria-hidden="true">·</span>
             <span>{activeItem.value}</span>
           </div>
         ) : (
-          <span className="text-[#64748B] font-mono">
+          <span className="text-dim font-mono">
             {total} {caption ?? "events"}
           </span>
         )}
@@ -69,8 +72,8 @@ export default function AttackVolumeTrend({
       >
         <defs>
           <linearGradient id="attackVolumeFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.35" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
+            <stop offset="0%" stopColor={lineColor} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={lineColor} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -81,7 +84,7 @@ export default function AttackVolumeTrend({
             x2={W - PAD}
             y1={H - PAD - f * (H - 2 * PAD)}
             y2={H - PAD - f * (H - 2 * PAD)}
-            stroke="#17292F"
+            stroke={palette.line}
             strokeWidth="0.5"
             strokeDasharray="2 3"
           />
@@ -99,11 +102,11 @@ export default function AttackVolumeTrend({
           <path
             d={linePath}
             fill="none"
-            stroke={color}
+            stroke={lineColor}
             strokeWidth="1.5"
             strokeLinejoin="round"
             strokeLinecap="round"
-            style={{ filter: `drop-shadow(0 0 4px ${color}80)` }}
+            style={{ filter: `drop-shadow(0 0 4px ${lineColor}80)` }}
           />
         )}
 
@@ -115,7 +118,7 @@ export default function AttackVolumeTrend({
                 cx={p.x}
                 cy={p.y}
                 r={isActive ? 3.5 : 2}
-                fill={isActive ? "#5EEAD4" : color}
+                fill={isActive ? palette.accentSoft : lineColor}
                 className="transition-all duration-150 motion-reduce:transition-none"
               />
               <rect
@@ -138,7 +141,7 @@ export default function AttackVolumeTrend({
         })}
       </svg>
 
-      <div className="flex justify-between text-[10px] text-[#94A3B8] mt-1 font-mono">
+      <div className="flex justify-between text-[10px] text-muted mt-1 font-mono">
         <span>{data[0]?.label ?? ""}</span>
         <span>{data[Math.floor(n / 2)]?.label ?? ""}</span>
         <span>{data[n - 1]?.label ?? ""}</span>

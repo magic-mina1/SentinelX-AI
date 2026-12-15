@@ -19,7 +19,7 @@ export default function KpiTile({
   hint,
   to,
   icon: Icon,
-  accentClass = "text-[#2DD4BF]",
+  accentClass = "text-accent",
   loading = false,
   unavailableLabel,
 }: KpiTileProps) {
@@ -60,24 +60,24 @@ export default function KpiTile({
   return (
     <Link
       to={to}
-      className="card p-4 glass rounded-2xl shadow-card hover:border-[#2DD4BF]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] transition-all block"
+      className="card p-4 glass rounded-2xl shadow-card hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-all block"
     >
       <div className="flex items-center justify-between gap-3 mb-3">
         <div
-          className={`w-9 h-9 rounded-xl bg-[#08131A] border border-[#17292F] flex items-center justify-center ${accentClass}`}
+          className={`w-9 h-9 rounded-xl bg-surface-alt border border-line flex items-center justify-center ${accentClass}`}
         >
           <Icon className="w-4 h-4" aria-hidden="true" />
         </div>
-        {hint && <span className="text-[11px] text-[#94A3B8]">{hint}</span>}
+        {hint && <span className="text-[11px] text-muted">{hint}</span>}
       </div>
 
-      <p className="text-[#94A3B8] text-xs font-medium mb-1">{label}</p>
+      <p className="text-muted text-xs font-medium mb-1">{label}</p>
       {loading ? (
         <div className="h-8 w-20 skeleton" aria-hidden="true" />
       ) : value === null || value === undefined ? (
-        <span className="text-sm font-medium text-[#94A3B8]">{unavailableLabel}</span>
+        <span className="text-sm font-medium text-muted">{unavailableLabel}</span>
       ) : (
-        <span className="text-2xl font-bold text-[#F8FAFC] tabular-nums">{displayValue}</span>
+        <span className="text-2xl font-bold text-content tabular-nums">{displayValue}</span>
       )}
     </Link>
   );

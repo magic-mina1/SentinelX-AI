@@ -17,8 +17,8 @@ export default function AgentsInfrastructure() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t('الوكلاء والبنية التحتية')}</h1>
-        <p className="text-[#94A3B8] text-sm">{t('مراقبة صحة الوكلاء الذكيين وخدمات البنية التحتية')}</p>
+        <h1 className="text-2xl font-bold text-content">{t('الوكلاء والبنية التحتية')}</h1>
+        <p className="text-muted text-sm">{t('مراقبة صحة الوكلاء الذكيين وخدمات البنية التحتية')}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -26,32 +26,32 @@ export default function AgentsInfrastructure() {
           <div key={i} className="card p-5 glass rounded-2xl shadow-card space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#2DD4BF]/20 text-[#2DD4BF] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-accent/20 text-accent flex items-center justify-center">
                   <Server className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">{ag.name}</h3>
-                  <p className="text-xs text-[#64748B]">{ag.team}</p>
+                  <h3 className="text-base font-bold text-content">{ag.name}</h3>
+                  <p className="text-xs text-dim">{ag.team}</p>
                 </div>
               </div>
-              <span className={`px-2 py-0.5 rounded text-xs font-bold ${ag.status === 'healthy' ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#F59E0B]/10 text-[#F59E0B]'}`}>
+              <span className={`px-2 py-0.5 rounded text-xs font-bold ${ag.status === 'healthy' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
                 {ag.status === 'healthy' ? t('سليم') : t('تحذير')}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs p-3 bg-[#050B0F] rounded-xl border border-[#17292F]">
+            <div className="grid grid-cols-2 gap-2 text-xs p-3 bg-canvas rounded-xl border border-line">
               <div>
-                <span className="text-[#64748B]">CPU:</span>
-                <span className="text-white font-mono font-bold ms-1">{ag.cpu}</span>
+                <span className="text-dim">CPU:</span>
+                <span className="text-content font-mono font-bold ms-1">{ag.cpu}</span>
               </div>
               <div>
-                <span className="text-[#64748B]">RAM:</span>
-                <span className="text-white font-mono font-bold ms-1">{ag.mem}</span>
+                <span className="text-dim">RAM:</span>
+                <span className="text-content font-mono font-bold ms-1">{ag.mem}</span>
               </div>
             </div>
 
-            <div className="text-xs text-[#64748B] text-right">
-              {t('نبض النظام:')} <span className="text-[#10B981]">{ag.lastBeat}</span>
+            <div className="text-xs text-dim text-right">
+              {t('نبض النظام:')} <span className="text-success">{ag.lastBeat}</span>
             </div>
           </div>
         ))}

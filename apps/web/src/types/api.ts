@@ -148,3 +148,88 @@ export interface AssistantResponse {
   answer: string;
   sources: AssistantSource[];
 }
+
+export type ReportLanguage = "en" | "ar" | "bilingual";
+export type ReportFormat = "pdf" | "docx";
+export type ReportScope = "executive" | "technical" | "full";
+export type ReportSeverity = "low" | "medium" | "high" | "critical";
+
+export interface ReportRequest {
+  incident_ids?: string[];
+  start_date?: string | null;
+  end_date?: string | null;
+  severities?: ReportSeverity[];
+  sources?: string[];
+  scope?: ReportScope;
+  language?: ReportLanguage;
+  format?: ReportFormat;
+  title?: string | null;
+}
+
+export interface ReportSummary {
+  incidents: number;
+  events: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  open_incidents: number;
+  avg_risk_score: number;
+  log_sources: string[];
+  top_source_ips: Array<{ ip: string; count: number }>;
+  top_rules: Array<{ rule_id: string; description: string; count: number }>;
+  techniques: number;
+  response_actions: number;
+  approved_actions: number;
+}
+
+export interface ReportIncident {
+  id: string;
+  title: string;
+  severity: ReportSeverity;
+  status: string;
+  risk_score: number;
+  confidence_score: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  summary: string | null;
+  event_count: number;
+  source_ips: string[];
+  techniques: string[];
+}
+
+export interface ReportTimelineItem {
+  occurred_at: string;
+  rule_id: string;
+  rule_level: number;
+  description: string;
+  source: string;
+  src_ip: string | null;
+  username: string | null;
+  event_category: string | null;
+  incident_id: string | null;
+  incident_title: string | null;
+}
+
+export interface ReportTechnique {
+  incident_id: string;
+  tactic: string;
+  technique_id: string;
+  technique_name: string;
+  confidence: number;
+}
+
+export interface ReportPreview {
+  report_id: string;
+  generated_at: string;
+  title: string;
+  scope: ReportScope;
+  language: ReportLanguage;
+  period_start: string;
+  period_end: string;
+  summary: ReportSummary;
+  incidents: ReportIncident[];
+  timeline: ReportTimelineItem[];
+  techniques: ReportTechnique[];
+  events_truncated: boolean;
+}

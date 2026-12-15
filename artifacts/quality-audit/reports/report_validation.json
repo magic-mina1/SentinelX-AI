@@ -1,0 +1,75 @@
+{
+  "preview": {
+    "incidents": 1,
+    "events": 13,
+    "critical": 0,
+    "high": 1,
+    "log_sources": [
+      "wazuh"
+    ],
+    "techniques": 1,
+    "response_actions": 12
+  },
+  "log_sources_endpoint": [
+    "wazuh"
+  ],
+  "files": [
+    {
+      "file": "sentinelx-soc-report-en.pdf",
+      "bytes": 13050,
+      "content_type": "application/pdf",
+      "content_disposition": "attachment; filename=\"SentinelX-SOC-Report-20261214-2D15B516.pdf\"",
+      "report_id": "2d15b516-cef6-486f-b40a-d65ea2861208",
+      "pages": 4,
+      "has_arabic_text": false,
+      "has_english_text": true,
+      "has_amiri_font": false
+    },
+    {
+      "file": "sentinelx-soc-report-ar.pdf",
+      "bytes": 59797,
+      "content_type": "application/pdf",
+      "content_disposition": "attachment; filename=\"SentinelX-SOC-Report-20261214-48A664A8.pdf\"",
+      "report_id": "48a664a8-6707-42c3-8af4-3eb83d1422c7",
+      "pages": 4,
+      "has_arabic_text": true,
+      "has_english_text": true,
+      "has_amiri_font": true
+    },
+    {
+      "file": "sentinelx-soc-report-bilingual.pdf",
+      "bytes": 70227,
+      "content_type": "application/pdf",
+      "content_disposition": "attachment; filename=\"SentinelX-SOC-Report-20261214-18D6C02C.pdf\"",
+      "report_id": "18d6c02c-3c00-499e-9d71-19453f6fa7de",
+      "pages": 7,
+      "has_arabic_text": true,
+      "has_english_text": true,
+      "has_amiri_font": true
+    },
+    {
+      "file": "sentinelx-soc-report-en.docx",
+      "bytes": 43409,
+      "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "content_disposition": "attachment; filename=\"SentinelX-SOC-Report-20261214-5DE008BC.docx\"",
+      "report_id": "5de008bc-fb32-4f9e-9c6a-c663ef0f416b",
+      "paragraphs": 26,
+      "tables": 12,
+      "rtl_runs": 0,
+      "bidi_paragraphs": 0,
+      "page_fields": true
+    },
+    {
+      "file": "sentinelx-soc-report-ar.docx",
+      "bytes": 44093,
+      "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "content_disposition": "attachment; filename=\"SentinelX-SOC-Report-20261214-0DBC8BB0.docx\"",
+      "report_id": "0dbc8bb0-e281-4614-85ea-697943d5bb22",
+      "paragraphs": 26,
+      "tables": 12,
+      "rtl_runs": 111,
+      "bidi_paragraphs": 110,
+      "page_fields": true
+    }
+  ]
+}

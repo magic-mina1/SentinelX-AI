@@ -20,8 +20,8 @@ export default function ResponseCenter() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">{t('مركز الاستجابة')}</h1>
-        <p className="text-[#94A3B8] text-sm">{t('مراجعة واعتماد الإجراءات المقترحة من قبل الذكاء الاصطناعي (Human-in-the-Loop)')}</p>
+        <h1 className="text-2xl font-bold text-content">{t('مركز الاستجابة')}</h1>
+        <p className="text-muted text-sm">{t('مراجعة واعتماد الإجراءات المقترحة من قبل الذكاء الاصطناعي (Human-in-the-Loop)')}</p>
       </div>
 
       <div className="space-y-4">
@@ -29,15 +29,15 @@ export default function ResponseCenter() {
           <div key={act.id} className="card p-5 glass rounded-2xl shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-mono text-[#2DD4BF]">{act.id}</span>
-                <span className="text-xs text-[#64748B]">{act.incident}</span>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${act.risk === t('عالي') ? 'bg-[#F43F5E]/10 text-[#F43F5E]' : 'bg-[#F59E0B]/10 text-[#F59E0B]'}`}>
+                <span className="text-xs font-mono text-accent">{act.id}</span>
+                <span className="text-xs text-dim">{act.incident}</span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${act.risk === t('عالي') ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'}`}>
                   {t('خطر:')} {act.risk}
                 </span>
               </div>
-              <h3 className="text-lg font-bold text-white">{act.title}</h3>
-              <p className="text-sm text-[#94A3B8]">{act.aiReason}</p>
-              <p className="text-xs font-mono text-[#A78BFA]">{t('الهدف:')} {act.target}</p>
+              <h3 className="text-lg font-bold text-content">{act.title}</h3>
+              <p className="text-sm text-muted">{act.aiReason}</p>
+              <p className="text-xs font-mono text-purple">{t('الهدف:')} {act.target}</p>
             </div>
 
             <div className="flex items-center gap-3">
@@ -45,19 +45,19 @@ export default function ResponseCenter() {
                 <>
                   <button
                     onClick={() => handleAction(act.id, 'approved')}
-                    className="flex items-center gap-1 px-4 py-2 bg-[#10B981] text-white rounded-xl text-sm font-medium hover:bg-[#059669] transition-colors shadow-glow-green"
+                    className="flex items-center gap-1 px-4 py-2 bg-success text-white rounded-xl text-sm font-medium hover:bg-success-strong transition-colors shadow-glow-green"
                   >
                     <CheckCircle2 className="w-4 h-4" /> {t('اعتماد وتنفيذ')}
                   </button>
                   <button
                     onClick={() => handleAction(act.id, 'rejected')}
-                    className="flex items-center gap-1 px-4 py-2 bg-[#0B171D] border border-[#17292F] text-[#F43F5E] rounded-xl text-sm font-medium hover:bg-[#F43F5E]/10 transition-colors"
+                    className="flex items-center gap-1 px-4 py-2 bg-surface border border-line text-danger rounded-xl text-sm font-medium hover:bg-danger/10 transition-colors"
                   >
                     <XCircle className="w-4 h-4" /> {t('رفض')}
                   </button>
                 </>
               ) : (
-                <span className={`px-3 py-1 rounded-xl text-xs font-bold ${act.status === 'approved' ? 'bg-[#10B981]/10 text-[#10B981]' : 'bg-[#F43F5E]/10 text-[#F43F5E]'}`}>
+                <span className={`px-3 py-1 rounded-xl text-xs font-bold ${act.status === 'approved' ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
                   {act.status === 'approved' ? t('تم الاعتماد والتنفيذ') : t('مرفوض')}
                 </span>
               )}

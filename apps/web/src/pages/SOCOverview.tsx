@@ -30,27 +30,22 @@ import GlobeBackdrop from "@/components/charts/GlobeBackdrop";
 import AttackVolumeTrend from "@/components/charts/AttackVolumeTrend";
 import AssistantBar from "@/components/AssistantBar";
 import KpiTile from "@/components/KpiTile";
+import { useChartColors } from "@/lib/chartColors";
 
 type TimeRange = "1h" | "6h" | "24h";
 
 const SEVERITIES: Incident["severity"][] = ["low", "medium", "high", "critical"];
-const SEVERITY_COLOR: Record<Incident["severity"], string> = {
-  low: "#3B82F6",
-  medium: "#FBBF24",
-  high: "#F59E0B",
-  critical: "#F43F5E",
-};
 const SEVERITY_TEXT: Record<Incident["severity"], string> = {
-  low: "text-[#60A5FA]",
-  medium: "text-[#FBBF24]",
-  high: "text-[#F59E0B]",
-  critical: "text-[#F43F5E]",
+  low: "text-info-soft",
+  medium: "text-warning-soft",
+  high: "text-warning",
+  critical: "text-danger",
 };
 const SEVERITY_BAR: Record<Incident["severity"], string> = {
-  low: "bg-[#3B82F6]",
-  medium: "bg-[#FBBF24]",
-  high: "bg-[#F59E0B]",
-  critical: "bg-[#F43F5E]",
+  low: "bg-info",
+  medium: "bg-warning-soft",
+  high: "bg-warning",
+  critical: "bg-danger",
 };
 const SEVERITY_LABEL: Record<Incident["severity"], string> = {
   low: "منخفض",
@@ -117,6 +112,16 @@ function getRiskBandKey(score: number): Incident["severity"] {
 
 export default function SOCOverview() {
   const { t, locale } = useLanguage();
+  const chartColors = useChartColors();
+  const severityColor: Record<Incident["severity"], string> = useMemo(
+    () => ({
+      low: chartColors.info,
+      medium: chartColors.warningSoft,
+      high: chartColors.warning,
+      critical: chartColors.danger,
+    }),
+    [chartColors]
+  );
   const isDemo =
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("demo") === "1";
@@ -337,7 +342,7 @@ export default function SOCOverview() {
       {isDemo && (
         <div
           role="status"
-          className="px-4 py-2 rounded-xl bg-[#FBBF24]/15 border border-[#FBBF24]/40 text-[#FBBF24] text-xs font-semibold flex items-center justify-between"
+          className="px-4 py-2 rounded-xl bg-warning-soft/15 border border-warning-soft/40 text-warning-soft text-xs font-semibold flex items-center justify-between"
         >
           <span>DEMO DATA — {t("بيانات تجريبية للعرض فقط")}</span>
           <span className="font-mono">?demo=1</span>
@@ -347,15 +352,15 @@ export default function SOCOverview() {
       {/* Header + Live Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#F8FAFC]">{t("نظرة عامة على SOC")}</h1>
-          <p className="text-[#94A3B8] text-sm">
+          <h1 className="text-2xl font-bold text-content">{t("نظرة عامة على SOC")}</h1>
+          <p className="text-muted text-sm">
             {t("حالة الأمان الفعلية والمناظر التهديدية في الوقت الحقيقي")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0C1423] border border-[#1E2A3E] text-xs text-[#CBD5E1]"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs text-secondary"
             title={
               lastUpdatedMs
                 ? `${t("التوقيت المحلي")}: ${new Date(lastUpdatedMs).toLocaleString(locale)}`
@@ -364,7 +369,7 @@ export default function SOCOverview() {
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                paused ? "bg-[#64748B]" : "bg-[#2DD4BF] motion-safe:animate-pulse"
+                paused ? "bg-dim" : "bg-accent motion-safe:animate-pulse"
               }`}
               aria-hidden="true"
             />
@@ -377,16 +382,16 @@ export default function SOCOverview() {
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-pressed={paused}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111C2E] border border-[#1E2A3E] text-xs text-[#CBD5E1] hover:text-white hover:border-[#2DD4BF]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-raised border border-line text-xs text-secondary hover:text-content hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
           >
             {paused ? (
               <>
-                <Play className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden="true" />
+                <Play className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                 <span>{t("تشغيل التحديث")}</span>
               </>
             ) : (
               <>
-                <Pause className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+                <Pause className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
                 <span>{t("إيقاف التحديث")}</span>
               </>
             )}
@@ -395,7 +400,7 @@ export default function SOCOverview() {
           <button
             type="button"
             onClick={() => void fetchAll()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111C2E] border border-[#1E2A3E] text-xs text-[#CBD5E1] hover:text-white hover:border-[#2DD4BF]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-raised border border-line text-xs text-secondary hover:text-content hover:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t("تحديث البيانات")}</span>
@@ -406,7 +411,7 @@ export default function SOCOverview() {
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/40 text-sm text-[#FDA4AF]"
+          className="px-4 py-3 rounded-xl bg-danger/10 border border-danger/40 text-sm text-danger-soft"
         >
           {error}
         </div>
@@ -419,15 +424,15 @@ export default function SOCOverview() {
           <section className="card p-5 glass rounded-2xl shadow-card flex flex-col">
             <div className="flex items-start justify-between gap-2 mb-3">
               <div>
-                <h2 className="text-base font-bold text-[#F8FAFC]">{t("نشاط التهديدات")}</h2>
-                <p className="text-xs text-[#94A3B8] mt-0.5">
+                <h2 className="text-base font-bold text-content">{t("نشاط التهديدات")}</h2>
+                <p className="text-xs text-muted mt-0.5">
                   {eventsTruncated
                     ? `${events.length} / ${eventsTotal} ${t("أحداث (الحد الأقصى 100)")}, UTC`
                     : `${events.length} ${t("أحداث")}, UTC`}
                 </p>
               </div>
               <div
-                className="inline-flex rounded-lg bg-[#080D18] border border-[#1E2A3E] p-0.5"
+                className="inline-flex rounded-lg bg-canvas border border-line p-0.5"
                 role="group"
                 aria-label={t("النطاق الزمني")}
               >
@@ -437,10 +442,10 @@ export default function SOCOverview() {
                     type="button"
                     onClick={() => setTimeRange(r)}
                     aria-pressed={timeRange === r}
-                    className={`px-2 py-1 text-[11px] font-mono rounded-md transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#2DD4BF] ${
+                    className={`px-2 py-1 text-[11px] font-mono rounded-md transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
                       timeRange === r
-                        ? "bg-[#2DD4BF]/20 text-[#2DD4BF] font-semibold"
-                        : "text-[#94A3B8] hover:text-white"
+                        ? "bg-accent/20 text-accent font-semibold"
+                        : "text-muted hover:text-content"
                     }`}
                   >
                     {r}
@@ -452,11 +457,11 @@ export default function SOCOverview() {
             {loading ? (
               <div className="h-48 skeleton" aria-hidden="true" />
             ) : eventsError ? (
-              <p role="alert" className="text-xs text-[#FDA4AF] py-6">
+              <p role="alert" className="text-xs text-danger-soft py-6">
                 {eventsError}
               </p>
             ) : events.length === 0 ? (
-              <p className="text-sm text-[#94A3B8] py-12 text-center">{t("لا توجد أحداث")}</p>
+              <p className="text-sm text-muted py-12 text-center">{t("لا توجد أحداث")}</p>
             ) : (
               <BarTimeline
                 data={timelineBuckets}
@@ -467,7 +472,7 @@ export default function SOCOverview() {
           </section>
 
           <section className="card p-5 glass rounded-2xl shadow-card">
-            <h2 className="text-base font-bold text-[#F8FAFC] mb-3">{t("أكثر عناوين المصدر")}</h2>
+            <h2 className="text-base font-bold text-content mb-3">{t("أكثر عناوين المصدر")}</h2>
             {loading ? (
               <div className="space-y-2">
                 <div className="h-5 skeleton" />
@@ -475,20 +480,20 @@ export default function SOCOverview() {
                 <div className="h-5 skeleton" />
               </div>
             ) : eventsError ? (
-              <p role="alert" className="text-xs text-[#FDA4AF]">
+              <p role="alert" className="text-xs text-danger-soft">
                 {eventsError}
               </p>
             ) : ipCounts.length === 0 ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="space-y-1.5">
                 {ipCounts.map(([ip, count]) => (
                   <div
                     key={ip}
-                    className="flex items-center justify-between text-xs font-mono py-1.5 px-2.5 rounded-lg bg-[#080D18]/70 border border-[#1E2A3E]/60"
+                    className="flex items-center justify-between text-xs font-mono py-1.5 px-2.5 rounded-lg bg-canvas/70 border border-line/60"
                   >
-                    <span className="text-[#CBD5E1]">{ip}</span>
-                    <span className="text-[#2DD4BF] font-semibold">{count}</span>
+                    <span className="text-secondary">{ip}</span>
+                    <span className="text-accent font-semibold">{count}</span>
                   </div>
                 ))}
               </div>
@@ -500,28 +505,28 @@ export default function SOCOverview() {
           {/* Load Sequence */}
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("تسلسل الحمل")}</h2>
-              <BarChart3 className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+              <h2 className="text-base font-bold text-content">{t("تسلسل الحمل")}</h2>
+              <BarChart3 className="w-4 h-4 text-accent" aria-hidden="true" />
             </div>
             {loading ? (
               <div className="h-24 skeleton" aria-hidden="true" />
             ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
-                    <span className="text-xs text-[#CBD5E1]">{t("التنبيهات")}</span>
+                    <Activity className="w-4 h-4 text-accent" aria-hidden="true" />
+                    <span className="text-xs text-secondary">{t("التنبيهات")}</span>
                   </div>
-                  <span className="text-xl font-bold text-[#F8FAFC] tabular-nums">{summary.events_24h.toLocaleString()}</span>
+                  <span className="text-xl font-bold text-content tabular-nums">{summary.events_24h.toLocaleString()}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
-                    <span className="text-xs text-[#CBD5E1]">{t("تم الحل")}</span>
+                    <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />
+                    <span className="text-xs text-secondary">{t("تم الحل")}</span>
                   </div>
-                  <span className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents.toLocaleString()}</span>
+                  <span className="text-xl font-bold text-success tabular-nums">{resolvedIncidents.toLocaleString()}</span>
                 </div>
               </div>
             )}
@@ -533,8 +538,8 @@ export default function SOCOverview() {
           {/* AI Threat Detection */}
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("كشف التهديدات بالذكاء الاصطناعي")}</h2>
-              <Sparkles className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+              <h2 className="text-base font-bold text-content">{t("كشف التهديدات بالذكاء الاصطناعي")}</h2>
+              <Sparkles className="w-4 h-4 text-accent" aria-hidden="true" />
             </div>
             {loading ? (
               <div className="grid grid-cols-2 gap-3">
@@ -544,24 +549,24 @@ export default function SOCOverview() {
                 <div className="h-16 skeleton" />
               </div>
             ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[#F43F5E]/10 border border-[#F43F5E]/30">
-                  <p className="text-[11px] text-[#FDA4AF] font-medium">{t("عالي")}</p>
-                  <p className="text-xl font-bold text-[#F43F5E] tabular-nums">{distribution.high ?? 0}</p>
+                <div className="p-3 rounded-xl bg-danger/10 border border-danger/30">
+                  <p className="text-[11px] text-danger-soft font-medium">{t("عالي")}</p>
+                  <p className="text-xl font-bold text-danger tabular-nums">{distribution.high ?? 0}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30">
-                  <p className="text-[11px] text-[#FCD34D] font-medium">{t("متوسط")}</p>
-                  <p className="text-xl font-bold text-[#F59E0B] tabular-nums">{distribution.medium ?? 0}</p>
+                <div className="p-3 rounded-xl bg-warning/10 border border-warning/30">
+                  <p className="text-[11px] text-warning-soft font-medium">{t("متوسط")}</p>
+                  <p className="text-xl font-bold text-warning tabular-nums">{distribution.medium ?? 0}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30">
-                  <p className="text-[11px] text-[#93C5FD] font-medium">{t("منخفض")}</p>
-                  <p className="text-xl font-bold text-[#3B82F6] tabular-nums">{distribution.low ?? 0}</p>
+                <div className="p-3 rounded-xl bg-info/10 border border-info/30">
+                  <p className="text-[11px] text-info-soft font-medium">{t("منخفض")}</p>
+                  <p className="text-xl font-bold text-info tabular-nums">{distribution.low ?? 0}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30">
-                  <p className="text-[11px] text-[#6EE7B7] font-medium">{t("Fixed")}</p>
-                  <p className="text-xl font-bold text-[#10B981] tabular-nums">{resolvedIncidents}</p>
+                <div className="p-3 rounded-xl bg-success/10 border border-success/30">
+                  <p className="text-[11px] text-success font-medium">{t("Fixed")}</p>
+                  <p className="text-xl font-bold text-success tabular-nums">{resolvedIncidents}</p>
                 </div>
               </div>
             )}
@@ -570,12 +575,12 @@ export default function SOCOverview() {
 
         {/* CENTER HERO ZONE: Globe + Posture Title + Assistant Bar + Recent Incidents */}
         <div className="lg:col-span-4 flex flex-col gap-5 h-full">
-          <section className="relative overflow-hidden card p-5 glass rounded-2xl shadow-card border-[#2DD4BF]/25 flex flex-col items-center justify-between text-center min-h-[370px]">
+          <section className="relative overflow-hidden card p-5 glass rounded-2xl shadow-card border-accent/25 flex flex-col items-center justify-between text-center min-h-[370px]">
             <div className="relative z-10 w-full flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2DD4BF]/10 text-[#2DD4BF] border border-[#2DD4BF]/30 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/30 font-medium">
                 {t("مراقبة الدفاع السيبراني")}
               </span>
-              <span className="font-mono text-[#94A3B8]">
+              <span className="font-mono text-muted">
                 {summary ? `${summary.open_incidents} ${t("الحوادث المفتوحة")}` : t("غير متاح")}
               </span>
             </div>
@@ -583,13 +588,13 @@ export default function SOCOverview() {
             <div className="relative my-2 flex items-center justify-center w-full">
               <GlobeBackdrop />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[11px] uppercase tracking-widest text-[#2DD4BF] font-semibold">
+                <span className="text-[11px] uppercase tracking-widest text-accent font-semibold">
                   SentinelX AI
                 </span>
-                <p className="text-3xl font-bold text-[#F8FAFC] mt-1 tabular-nums">
+                <p className="text-3xl font-bold text-content mt-1 tabular-nums">
                   {loading ? "—" : topRisk}
                 </p>
-                <span className="text-xs text-[#CBD5E1] mt-0.5">{t("أعلى درجة خطر")}</span>
+                <span className="text-xs text-secondary mt-0.5">{t("أعلى درجة خطر")}</span>
               </div>
             </div>
 
@@ -600,14 +605,14 @@ export default function SOCOverview() {
           <section className="card p-5 glass rounded-2xl shadow-card flex flex-col h-[340px]">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-base font-bold text-[#F8FAFC] truncate">
+                <h2 className="text-base font-bold text-content truncate">
                   {t("الحوادث الأخيرة")}
                 </h2>
                 {selectedSeverity && (
                   <button
                     type="button"
                     onClick={() => setSelectedSeverity(null)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-[#2DD4BF]/15 text-[#2DD4BF] border border-[#2DD4BF]/30 hover:bg-[#2DD4BF]/25"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-accent/15 text-accent border border-accent/30 hover:bg-accent/25"
                   >
                     <span>{t(SEVERITY_LABEL[selectedSeverity])}</span>
                     <X className="w-3 h-3" aria-hidden="true" />
@@ -616,7 +621,7 @@ export default function SOCOverview() {
               </div>
               <Link
                 to="/incident-center"
-                className="text-xs text-[#2DD4BF] hover:text-[#5EEAD4] shrink-0"
+                className="text-xs text-accent hover:text-accent-soft shrink-0"
               >
                 {t("عرض الكل →")}
               </Link>
@@ -629,28 +634,28 @@ export default function SOCOverview() {
                 <div className="h-12 skeleton" />
               </div>
             ) : filteredIncidents.length === 0 ? (
-              <p className="text-sm text-[#94A3B8] py-6 text-center">{t("لا توجد حوادث")}</p>
+              <p className="text-sm text-muted py-6 text-center">{t("لا توجد حوادث")}</p>
             ) : (
               <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
                 {filteredIncidents.map((inc) => (
                   <Link
                     key={inc.id}
                     to="/incident-center"
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#080D18]/70 border border-[#1E2A3E] hover:border-[#2DD4BF]/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF]"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-canvas/70 border border-line hover:border-accent/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-2 h-2 rounded-full shrink-0 ${SEVERITY_BAR[inc.severity]}`}
                         aria-hidden="true"
                       />
-                      <p className="text-xs font-medium text-[#F8FAFC] truncate">{inc.title}</p>
+                      <p className="text-xs font-medium text-content truncate">{inc.title}</p>
                     </div>
                     <div className="flex flex-col items-end shrink-0">
                       <span className={`text-[11px] font-bold ${SEVERITY_TEXT[inc.severity]}`}>
                         {t(SEVERITY_LABEL[inc.severity])}
                       </span>
                       <span
-                        className="text-[10px] font-mono text-[#94A3B8]"
+                        className="text-[10px] font-mono text-muted"
                         title={`${t("التوقيت المحلي")}: ${new Date(inc.last_seen_at).toLocaleString(locale)}`}
                       >
                         {formatUtcTimestamp(inc.last_seen_at)}
@@ -668,13 +673,13 @@ export default function SOCOverview() {
           {/* Global Threat Radar */}
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("رادار التهديدات العالمي")}</h2>
-              <Activity className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+              <h2 className="text-base font-bold text-content">{t("رادار التهديدات العالمي")}</h2>
+              <Activity className="w-4 h-4 text-accent" aria-hidden="true" />
             </div>
             {loading ? (
               <div className="h-32 skeleton" aria-hidden="true" />
             ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="flex flex-col items-center">
                 <Gauge
@@ -683,7 +688,7 @@ export default function SOCOverview() {
                   label={t("مصادر التهديد النشطة")}
                   bandLabel={summary.critical_count ? `${summary.critical_count} ${t("حرج")}` : undefined}
                 />
-                <p className="mt-2 text-xs text-[#94A3B8]">
+                <p className="mt-2 text-xs text-muted">
                   {summary.open_incidents} {t("مصادر التهديد النشطة")}
                 </p>
               </div>
@@ -691,9 +696,9 @@ export default function SOCOverview() {
           </section>
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("أعلى درجة خطر")}</h2>
+              <h2 className="text-base font-bold text-content">{t("أعلى درجة خطر")}</h2>
               {incidentsTruncated && (
-                <span className="text-[10px] text-[#94A3B8] font-mono">
+                <span className="text-[10px] text-muted font-mono">
                   {incidents.length}/{incidentsTotal}
                 </span>
               )}
@@ -711,12 +716,12 @@ export default function SOCOverview() {
 
           <section className="card p-5 glass rounded-2xl shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#F8FAFC]">{t("إحصائيات الشدة")}</h2>
+              <h2 className="text-base font-bold text-content">{t("إحصائيات الشدة")}</h2>
               {selectedSeverity && (
                 <button
                   type="button"
                   onClick={() => setSelectedSeverity(null)}
-                  className="text-[11px] text-[#2DD4BF] hover:underline"
+                  className="text-[11px] text-accent hover:underline"
                 >
                   {t("إلغاء التصفية")}
                 </button>
@@ -725,7 +730,7 @@ export default function SOCOverview() {
             {loading ? (
               <div className="h-32 skeleton" aria-hidden="true" />
             ) : !summary ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="flex items-center gap-4">
                 <Donut
@@ -733,7 +738,7 @@ export default function SOCOverview() {
                     key: s,
                     label: t(SEVERITY_LABEL[s]),
                     value: distribution[s] ?? 0,
-                    color: SEVERITY_COLOR[s],
+                    color: severityColor[s],
                   }))}
                   selectedKey={selectedSeverity}
                   onSelect={(k) => setSelectedSeverity(k as Incident["severity"] | null)}
@@ -749,13 +754,13 @@ export default function SOCOverview() {
                         type="button"
                         onClick={() => setSelectedSeverity(isSelected ? null : s)}
                         aria-pressed={isSelected}
-                        className={`w-full flex items-center justify-between px-2 py-1 rounded-lg transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#2DD4BF] ${
+                        className={`w-full flex items-center justify-between px-2 py-1 rounded-lg transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
                           isSelected
-                            ? "bg-[#2DD4BF]/15 border border-[#2DD4BF]/40"
-                            : "hover:bg-[#080D18]/60"
+                            ? "bg-accent/15 border border-accent/40"
+                            : "hover:bg-canvas/60"
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
+                        <span className="inline-flex items-center gap-1.5 text-secondary">
                           <span
                             className={`w-2 h-2 rounded-full ${SEVERITY_BAR[s]}`}
                             aria-hidden="true"
@@ -774,20 +779,20 @@ export default function SOCOverview() {
           </section>
 
           <section className="card p-5 glass rounded-2xl shadow-card">
-            <h2 className="text-base font-bold text-[#F8FAFC] mb-3">{t("أكثر التكتيكات تكراراً")}</h2>
+            <h2 className="text-base font-bold text-content mb-3">{t("أكثر التكتيكات تكراراً")}</h2>
             {loading ? (
               <div className="space-y-2">
                 <div className="h-5 skeleton" />
                 <div className="h-5 skeleton" />
               </div>
             ) : !summary || summary.mitre_top_tactics.length === 0 ? (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             ) : (
               <div className="space-y-2">
                 {summary.mitre_top_tactics.map((item) => (
                   <div key={item.tactic} className="flex justify-between text-xs">
-                    <span className="text-[#CBD5E1]">{item.tactic}</span>
-                    <span className="font-mono text-[#2DD4BF] font-semibold">{item.count}</span>
+                    <span className="text-secondary">{item.tactic}</span>
+                    <span className="font-mono text-accent font-semibold">{item.count}</span>
                   </div>
                 ))}
               </div>
@@ -795,7 +800,7 @@ export default function SOCOverview() {
           </section>
 
           <section className="card p-5 glass rounded-2xl shadow-card">
-            <h2 className="text-base font-bold text-[#F8FAFC] mb-3">
+            <h2 className="text-base font-bold text-content mb-3">
               {t("ثقة تحليل الذكاء الاصطناعي")}
             </h2>
             {loading ? (
@@ -804,13 +809,13 @@ export default function SOCOverview() {
                 <div className="h-6 skeleton" />
               </div>
             ) : confidenceError ? (
-              <p role="alert" className="text-xs text-[#FDA4AF]">
+              <p role="alert" className="text-xs text-danger-soft">
                 {confidenceError}
               </p>
             ) : confidenceItems && confidenceItems.length > 0 ? (
               <ConfidenceBars items={confidenceItems} ariaLabel={t("ثقة تحليل الذكاء الاصطناعي")} />
             ) : (
-              <p className="text-sm text-[#94A3B8]">{t("غير متاح")}</p>
+              <p className="text-sm text-muted">{t("غير متاح")}</p>
             )}
           </section>
         </div>
@@ -824,7 +829,7 @@ export default function SOCOverview() {
           hint={t("آخر 24 ساعة")}
           to="/live-events"
           icon={Activity}
-          accentClass="text-[#2DD4BF]"
+          accentClass="text-accent"
           loading={loading}
           unavailableLabel={t("غير متاح")}
         />
@@ -833,7 +838,7 @@ export default function SOCOverview() {
           value={summary?.open_incidents}
           to="/incident-center"
           icon={AlertCircle}
-          accentClass="text-[#3B82F6]"
+          accentClass="text-info"
           loading={loading}
           unavailableLabel={t("غير متاح")}
         />
@@ -842,7 +847,7 @@ export default function SOCOverview() {
           value={criticalPlusHigh}
           to="/incident-center"
           icon={ShieldAlert}
-          accentClass="text-[#F43F5E]"
+          accentClass="text-danger"
           loading={loading}
           unavailableLabel={t("غير متاح")}
         />
@@ -851,7 +856,7 @@ export default function SOCOverview() {
           value={summary?.pending_approvals}
           to="/response-center"
           icon={ClipboardCheck}
-          accentClass="text-[#FBBF24]"
+          accentClass="text-warning-soft"
           loading={loading}
           unavailableLabel={t("غير متاح")}
         />
