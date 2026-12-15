@@ -82,3 +82,11 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
   - Screenshots v14 + `e2e_results_v14.json` recorded
 - **MAS live:** BLOCKED — ANTHROPIC_API_KEY absent from root `.env`; `mas/status -> configured=false`; user must add key to root `.env` and restart backend
 - **Safety:** exactly one backend restarted on port 8000 with same DB; Vite on 5173; no push; no other servers touched
+
+## v14 redo — Phase A gate (root DB)
+- Status: PASS (verification-only + fresh EPS import). DB absolute C:\Users\Anton\SentinelX-AI\sentinelx_dev.db.
+- Before: events 158, incidents 2, notifications 6, test_alert 0, users 3. After (+20 fresh Wazuh alerts): events 178.
+- Backend 8000 restarted on root DB (old PID 21224 served wrong apps/api DB). /health 200; /auth/me Abdullah Hammad (Admin); /telemetry/status posture elevated, EPS 0.17 at import -> header 0.1 events/sec -> 0.0 after 60s (snapshot window, expected).
+- Playwright Chrome 5173: 8 pages checked, no 404/500 text; notifications real (no Send Test Alert, no Request failed); /mas configured=false; search ssh total 7.
+- Evidence: screenshots/v14-redo/, e2e_results_v14_redo.json.
+- MAS live BLOCKED (no ANTHROPIC_API_KEY). No push.

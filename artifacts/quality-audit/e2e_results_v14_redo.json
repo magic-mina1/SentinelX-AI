@@ -1,0 +1,281 @@
+{
+  "api": {
+    "me": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "email": "admin@sentinelx.local",
+      "full_name": "Abdullah Hammad (Admin)",
+      "role": "admin",
+      "is_active": true
+    },
+    "telemetry": {
+      "status": "elevated",
+      "posture": "elevated",
+      "event_rate": 0.08,
+      "events_per_second": 0.08,
+      "events_last_minute": 5,
+      "events_last_hour": 165,
+      "events_last_24h": 165,
+      "open_incidents": 2,
+      "critical_incidents": 0,
+      "high_incidents": 1,
+      "active_investigations": 0,
+      "last_event_at": "2026-12-15T19:28:05.703059Z",
+      "last_updated": "2026-12-15T19:28:17.264654Z",
+      "db": "connected"
+    },
+    "mas_status": {
+      "configured": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-5",
+      "base_url": "https://api.anthropic.com",
+      "version": "2023-06-01",
+      "max_tokens": 2048,
+      "live": false,
+      "agents": [
+        {
+          "role": "telemetry_forensics",
+          "title": "Telemetry / Forensics Analyst",
+          "description": "Reconstructs facts and timeline from telemetry with event-ID citations.",
+          "output_schema": "TelemetryForensicsOutput"
+        },
+        {
+          "role": "threat_intel_mitre",
+          "title": "Threat Intel / MITRE ATT&CK Analyst",
+          "description": "Maps observed behavior to MITRE ATT&CK techniques with evidence.",
+          "output_schema": "ThreatIntelMitreOutput"
+        },
+        {
+          "role": "offensive_pentest",
+          "title": "Offensive / Pentest Analyst",
+          "description": "Models adversary attack paths and safe validation tests.",
+          "output_schema": "OffensivePentestOutput"
+        },
+        {
+          "role": "lead_soc_commander",
+          "title": "Lead SOC Commander",
+          "description": "Synthesizes findings, verdict, severity, and prioritized actions.",
+          "output_schema": "LeadSocCommanderOutput"
+        }
+      ],
+      "error": null
+    },
+    "search_ssh": {
+      "query": "ssh",
+      "total": 7,
+      "incidents": [
+        {
+          "id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "title": "Correlated Security Activity on xxx from 8.220.202.246 (165 events)",
+          "summary": "sshd: Attempt to login using a non-existent user",
+          "severity": "medium",
+          "status": "open",
+          "risk_score": 36,
+          "url": "/incidents?incident=a973c0c6-209a-46cd-8adf-cfc8ceef55b9"
+        },
+        {
+          "id": "615b1f3b-5a7a-480b-99fd-665ee48f20c7",
+          "title": "Correlated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)",
+          "summary": "SSH authentication failed",
+          "severity": "high",
+          "status": "open",
+          "risk_score": 71,
+          "url": "/incidents?incident=615b1f3b-5a7a-480b-99fd-665ee48f20c7"
+        }
+      ],
+      "events": [
+        {
+          "id": "fa7738ec-dcf5-4fb9-9931-17062b8806a8",
+          "rule_id": "5710",
+          "description": "sshd: Attempt to login using a non-existent user",
+          "src_ip": "45.55.159.241",
+          "username": "yuan",
+          "occurred_at": "2026-12-15T19:28:05.703059Z",
+          "url": "/events?event=fa7738ec-dcf5-4fb9-9931-17062b8806a8"
+        },
+        {
+          "id": "e4f9a82d-703b-4f89-bad6-6968366e2781",
+          "rule_id": "5710",
+          "description": "sshd: Attempt to login using a non-existent user",
+          "src_ip": "45.55.159.241",
+          "username": "me",
+          "occurred_at": "2026-12-15T19:27:32.703059Z",
+          "url": "/events?event=e4f9a82d-703b-4f89-bad6-6968366e2781"
+        },
+        {
+          "id": "593a18d3-4d15-4793-9d6c-c9113978020d",
+          "rule_id": "5710",
+          "description": "sshd: Attempt to login using a non-existent user",
+          "src_ip": "45.55.159.241",
+          "username": "me",
+          "occurred_at": "2026-12-15T19:27:21.703059Z",
+          "url": "/events?event=593a18d3-4d15-4793-9d6c-c9113978020d"
+        },
+        {
+          "id": "4e5346e8-e318-4902-bad8-b4cb706c847d",
+          "rule_id": "5710",
+          "description": "sshd: Attempt to login using a non-existent user",
+          "src_ip": "45.55.159.241",
+          "username": "yuan",
+          "occurred_at": "2026-12-15T19:24:43.482699Z",
+          "url": "/events?event=4e5346e8-e318-4902-bad8-b4cb706c847d"
+        },
+        {
+          "id": "504e44d8-6f83-47a4-8b71-ef09e2f36fef",
+          "rule_id": "5710",
+          "description": "sshd: Attempt to login using a non-existent user",
+          "src_ip": "45.55.159.241",
+          "username": "me",
+          "occurred_at": "2026-12-15T19:24:10.482699Z",
+          "url": "/events?event=504e44d8-6f83-47a4-8b71-ef09e2f36fef"
+        }
+      ],
+      "investigations": [],
+      "techniques": [],
+      "results": [
+        {
+          "type": "incident",
+          "id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "title": "Correlated Security Activity on xxx from 8.220.202.246 (165 events)",
+          "subtitle": "medium · open · risk 36",
+          "url": "/incidents?incident=a973c0c6-209a-46cd-8adf-cfc8ceef55b9"
+        },
+        {
+          "type": "incident",
+          "id": "615b1f3b-5a7a-480b-99fd-665ee48f20c7",
+          "title": "Correlated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)",
+          "subtitle": "high · open · risk 71",
+          "url": "/incidents?incident=615b1f3b-5a7a-480b-99fd-665ee48f20c7"
+        },
+        {
+          "type": "event",
+          "id": "fa7738ec-dcf5-4fb9-9931-17062b8806a8",
+          "title": "sshd: Attempt to login using a non-existent user",
+          "subtitle": "rule 5710 · 45.55.159.241 · yuan",
+          "url": "/events?event=fa7738ec-dcf5-4fb9-9931-17062b8806a8"
+        },
+        {
+          "type": "event",
+          "id": "e4f9a82d-703b-4f89-bad6-6968366e2781",
+          "title": "sshd: Attempt to login using a non-existent user",
+          "subtitle": "rule 5710 · 45.55.159.241 · me",
+          "url": "/events?event=e4f9a82d-703b-4f89-bad6-6968366e2781"
+        },
+        {
+          "type": "event",
+          "id": "593a18d3-4d15-4793-9d6c-c9113978020d",
+          "title": "sshd: Attempt to login using a non-existent user",
+          "subtitle": "rule 5710 · 45.55.159.241 · me",
+          "url": "/events?event=593a18d3-4d15-4793-9d6c-c9113978020d"
+        },
+        {
+          "type": "event",
+          "id": "4e5346e8-e318-4902-bad8-b4cb706c847d",
+          "title": "sshd: Attempt to login using a non-existent user",
+          "subtitle": "rule 5710 · 45.55.159.241 · yuan",
+          "url": "/events?event=4e5346e8-e318-4902-bad8-b4cb706c847d"
+        },
+        {
+          "type": "event",
+          "id": "504e44d8-6f83-47a4-8b71-ef09e2f36fef",
+          "title": "sshd: Attempt to login using a non-existent user",
+          "subtitle": "rule 5710 · 45.55.159.241 · me",
+          "url": "/events?event=504e44d8-6f83-47a4-8b71-ef09e2f36fef"
+        }
+      ]
+    },
+    "telemetry_after": {
+      "status": "elevated",
+      "posture": "elevated",
+      "event_rate": 0.0,
+      "events_per_second": 0.0,
+      "events_last_minute": 0,
+      "events_last_hour": 165,
+      "events_last_24h": 165,
+      "open_incidents": 2,
+      "critical_incidents": 0,
+      "high_incidents": 1,
+      "active_investigations": 0,
+      "last_event_at": "2026-12-15T19:28:05.703059Z",
+      "last_updated": "2026-12-15T19:30:18.130696Z",
+      "db": "connected"
+    }
+  },
+  "pages": {
+    "soc-overview": {
+      "route": "/soc-overview",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.1 events/sec\nAR\nEN\nSOC Overview\n\nLive security posture and threat landscape in real time\n\nLast update: 19:28:28 UTC\nPause updates\nRefresh data\nThreat Activity Timeline\n\n100 / 178 events (truncated at 100 max), UTC\n\n1h\n6h\n24h\n20:28 – 19:28 UTC\n20:28\n08:28\n19:28\nThreat Activity Timeline (24h, UTC)\nTime (UTC)\tEvents\n20:28–21:28\t0\n21:28–22:28\t0\n22:28–23:28\t0\n23:28–00:28\t0\n00:28–01:28\t0\n01:28–02:28\t0\n02:28–03:28\t0\n03:28–04:28\t0\n04:28–05:28\t0\n05:28–06:28\t0\n06:28–07:28\t0\n07:28–08:28\t0\n08:28–09:28\t0\n09:28–10:28\t0\n10:28–11:28\t0\n11:28–12:28\t0\n12:28–13:28\t0\n13:28–14:28\t0\n14:28–15:28\t0\n15:28–16:28\t0\n16:28–17:28\t0\n17:28–18:28\t0\n18:28–19:28\t100\n19:28–20:28\t0\nTop source IPs\n45.55.159.241\n35\n103.189.88.237\n23\n116.193.190.42\n15\n14.103.118.153\n13\n8.220.202.246\n8\nLoad Sequence\nAlerts\n165\nResolved\n0\nAI Threat Detection\n\nHigh\n\n1\n\nMedium\n\n1\n\nLow\n\n0\n\nFixed\n\n0\n\nCyber Defense Posture\n2 Open inciden",
+      "header-posture_text": "Elevated Risk",
+      "header-event-rate_text": "0.1 events/sec",
+      "data_posture": "elevated"
+    },
+    "live-events": {
+      "route": "/live-events",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.1 events/sec\nAR\nEN\nLive Events\n\nReal-time security events from Wazuh\n\nRefreshes every 5 seconds\nPause updates\nAll severities\nCritical\nHigh\nMedium\nLow\nTime\tSeverity\tEvent type\tSource IP\tAsset\n9:28:05 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:27:54 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:27:43 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:27:32 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:27:21 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:24:43 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:24:32 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:24:21 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:24:10 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:24:03 PM\t5\tsshd: Attempt to login using a non-existent user\t4",
+      "has_rule_5710": true,
+      "has_203_0_113_50": false
+    },
+    "incident-center": {
+      "route": "/incident-center",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.1 events/sec\nAR\nEN\nIncident Center\n\nManage and track security incidents\n\nActive incidents\n\n2\n\nCritical today\n\n0\n\nResolved\n\n0\n\nMean time to resolve\n\n-\n\nAll statuses\nOpen\nInvestigating\nPending approval\nContained\nResolved\nIncident ID\tSeverity\tTitle\tStatus\tRisk score\na973c0c6\tmedium\tCorrelated Security Activity on xxx from 8.220.202.246 (165 events)\tOpen\t36 / 100\n615b1f3b\thigh\tCorrelated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\tOpen\t71 / 100\nIncident details\na973c0c6\nmedium\n\nsshd: Attempt to login using a non-existent user\n\nRisk score\n\n36 / 100\n\nStatus\n\nOpen\n\nEvents\n\n165\n\nConfidence\n\n0.95\n\nLast activity\n\n12/15/2026, 9:28:05 PM\n\nOpen AI investigation room",
+      "has_203_0_113_50": true,
+      "has_8_220": true
+    },
+    "reports": {
+      "route": "/reports",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.1 events/sec\nAR\nEN\nReports & Analytics\nSOC\n\nProfessional investigation reports in Arabic and English, as PDF and Word\n\nReport builder\nAnalytics\nReport scope\n\nChoose the level of detail for the final file\n\nExecutive\nExecutive summary and key metrics only\nTechnical\nIncludes the timeline and MITRE ATT&CK techniques\nFull\nAll details including response actions\nReport language\n\nSupports Arabic, English and a bilingual edition\n\nArabic\nEnglish\nArabic + English\nDate range\n\nApplied to the incidents and events in the report\n\nLast 7 days\nLast 30 days\nLast 90 days\nFrom\nTo\nIncidents\n\nLeave empty to include all incidents matching the filters\n\nA973C0C6 — Correlated Security Activity on xxx from 8.220.202.246 (165 events)\nMedium\n615B1F3B — Correlated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\nHigh\nSeverity\n\nLeave empty to include all severities\n\nCritical\nHigh\nMedium\nLo",
+      "has_168": false
+    },
+    "notifications": {
+      "route": "/notifications",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nNotifications\n\nAll in-app incident, approval and report notifications.\n\nAll\nUnread\nRefresh\nMark all read\nCorrelated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\nhigh\n\nSSH authentication failed\n\n12/15/2026, 8:28:47 PM\nChannels: email\nOpen incident\n[LOW] sshd: Attempt to login using a non-existent user on xxx from 45.55.159.241\nlow\n\nsshd: Attempt to login using a non-existent user\n\n12/15/2026, 6:52:17 PM\nChannels: email\nOpen incident",
+      "has_send_test_alert": false,
+      "has_request_failed": false,
+      "has_open_incident": true
+    },
+    "settings": {
+      "route": "/settings",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nSettings\n\nManage profile, security, notifications and permissions.\n\nProfile\nSecurity\nNotifications\nPermissions (RBAC)\nAudit Log\nProfile\n\nUpdate your display name and email address.\n\nExport account data\nFull name\nEmail address\nSave profile\nAppearance\n\nChoose dark or light mode; the choice is stored in the browser.\n\nDark mode\nLight mode"
+    },
+    "mas": {
+      "route": "/mas",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nAnthropic four-agent MAS\n\nPipeline: Telemetry/Forensics → Threat Intel/MITRE → Offensive/Pentest → Lead SOC Commander.\n\nRefresh status\nProvider not configured (ANTHROPIC_API_KEY missing)\nProvider: anthropic\nModel: claude-sonnet-4-5\nhttps://api.anthropic.com\n1\nTelemetry / Forensics\n\nReconstructs facts and timeline from telemetry with event-ID citations.\n\nTelemetryForensicsOutput\n\n2\nThreat Intel / MITRE\n\nMaps observed behavior to MITRE ATT&CK techniques with evidence.\n\nThreatIntelMitreOutput\n\n3\nOffensive / Pentest\n\nModels adversary attack paths and safe validation tests.\n\nOffensivePentestOutput\n\n4\nLead SOC Commander\n\nSynthesizes findings, verdict, severity, and prioritized actions.\n\nLeadSocCommanderOutput\n\nRun new analysis\nIncident ID (optional)\nAnalyst query\nTelemetry events (optional JSON array)\nOutput language\nAuto\nالعربية\nEnglish\nRun MAS analysis\n\nNo ca",
+      "configured_false": false
+    },
+    "ai-investigation": {
+      "route": "/ai-investigation",
+      "has_404_text": false,
+      "has_500_text": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nSOC Overview\n\nLive security posture and threat landscape in real time\n\nLast update: 19:28:56 UTC\nPause updates\nRefresh data\nThreat Activity Timeline\n\n100 / 178 events (truncated at 100 max), UTC\n\n1h\n6h\n24h\n20:28 – 19:28 UTC\n20:28\n08:28\n19:28\nThreat Activity Timeline (24h, UTC)\nTime (UTC)\tEvents\n20:28–21:28\t0\n21:28–22:28\t0\n22:28–23:28\t0\n23:28–00:28\t0\n00:28–01:28\t0\n01:28–02:28\t0\n02:28–03:28\t0\n03:28–04:28\t0\n04:28–05:28\t0\n05:28–06:28\t0\n06:28–07:28\t0\n07:28–08:28\t0\n08:28–09:28\t0\n09:28–10:28\t0\n10:28–11:28\t0\n11:28–12:28\t0\n12:28–13:28\t0\n13:28–14:28\t0\n14:28–15:28\t0\n15:28–16:28\t0\n16:28–17:28\t0\n17:28–18:28\t0\n18:28–19:28\t100\n19:28–20:28\t0\nTop source IPs\n45.55.159.241\n35\n103.189.88.237\n23\n116.193.190.42\n15\n14.103.118.153\n13\n8.220.202.246\n8\nLoad Sequence\nAlerts\n165\nResolved\n0\nAI Threat Detection\n\nHigh\n\n1\n\nMedium\n\n1\n\nLow\n\n0\n\nFixed\n\n0\n\nCyber Defense Posture\n2 Open inciden",
+      "has_deterministic": false
+    }
+  },
+  "checks": {
+    "header_posture_elevated": true,
+    "header_eps_gt_0": true,
+    "header_eps_text": "0.1 events/sec",
+    "mas_configured_false": true,
+    "notifications_no_send_button": true,
+    "notifications_no_request_failed": true,
+    "ai_deterministic_honest": "see assistant.py _deterministic_answer: Local deterministic summary (no LLM provider is configured) — shown in Investigation Room / assistant when no key",
+    "api_eps": 0.08,
+    "posture": "elevated",
+    "mas_ui_not_configured": true,
+    "ai_route_note": "Route /ai-investigation does not exist; real route is /investigation-room (App.jsx). Wrong route redirects to /soc-overview.",
+    "search_ssh_total": 7,
+    "db_counts_note": "root sentinelx_dev.db: security_events 178, incidents 2, notifications 6, users 3, test_alert 0 (after +10+5+5 fresh import)"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "header-posture_count": 1,
+    "header-posture_visible": true,
+    "header-posture_text": "Elevated Risk",
+    "header-event-rate_count": 1,
+    "header-event-rate_visible": true,
+    "header-event-rate_text": "0.0 events/sec",
+    "header_posture_data": "elevated",
+    "notice_after_send_visible": true,
+    "no_404_text": true
+  }
+}
