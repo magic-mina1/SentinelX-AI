@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     api_rate_limit_window_seconds: int = Field(default=60, ge=1)
     login_rate_limit_attempts: int = Field(default=5, ge=1)
     login_rate_limit_window_seconds: int = Field(default=300, ge=1)
+    search_rate_limit_requests: int = Field(default=60, ge=1)
+    search_rate_limit_window_seconds: int = Field(default=60, ge=1)
 
     # Authentication & Security
     jwt_secret_key: str = "dev-secret-key-change-in-production-32b"

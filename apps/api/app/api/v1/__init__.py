@@ -12,7 +12,10 @@ from app.api.v1 import (
     incidents,
     integrations,
     investigations,
+    notifications,
     reports,
+    search,
+    telemetry,
 )
 
 api_router = APIRouter()
@@ -26,3 +29,6 @@ api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(investigations.router, prefix="/investigations", tags=["investigations"])
 api_router.include_router(automation.router, prefix="/automation", tags=["automation"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
+api_router.include_router(search.router, prefix="/search", tags=["search"])
+api_router.include_router(telemetry.router, prefix="/telemetry", tags=["telemetry"])

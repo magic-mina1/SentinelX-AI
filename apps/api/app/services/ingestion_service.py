@@ -13,6 +13,7 @@ from app.schemas.events import (
 from app.schemas.investigations import AutomationTriggerRequest
 from app.services.correlation_service import CorrelationService
 from app.services.investigation_service import AutomationService
+from app.services.notification_service import NotificationService
 
 
 class IngestionService:
@@ -50,6 +51,9 @@ class IngestionService:
         await self.repo.session.commit()
 
         if is_new_incident:
+            notifications = NotificationService(self.repo.session)
+            await notifications.fan_out_incident(incident, event="incident.created")
+            await self.repo.session.commit()
             await self.automation.trigger(
                 AutomationTriggerRequest(
                     incident_id=incident.id,
@@ -68,6 +72,9 @@ class IngestionService:
                 else None
             )
             if prior_sev not in {"high", "critical"}:
+                notifications = NotificationService(self.repo.session)
+                await notifications.fan_out_incident(incident, event="incident.escalated")
+                await self.repo.session.commit()
                 await self.automation.trigger(
                     AutomationTriggerRequest(
                         incident_id=incident.id,

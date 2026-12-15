@@ -10,6 +10,7 @@ from app.models.investigations import (
     Investigation,
     ResponseAction,
 )
+from app.models.notifications import Notification, NotificationPreference
 from app.models.users import User, UserSession
 
 __all__ = [
@@ -21,6 +22,8 @@ __all__ = [
     "Incident",
     "IncidentEvent",
     "Investigation",
+    "Notification",
+    "NotificationPreference",
     "ResponseAction",
     "SecurityEvent",
     "User",

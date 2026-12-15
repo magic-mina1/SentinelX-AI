@@ -1,46 +1,50 @@
-# STATE — v10 Complete Execution
+﻿# STATE — v10 Complete Execution
 
 - **Last updated:** 2026-12-15
 - **Repository:** `C:\Users\Anton\SentinelX-AI`
 - **Branch / HEAD at start:** `develop` / `23a1174`
-- **Current phase:** v10 Phase 0 complete — baseline recorded
+- **Current phase:** v10 Phase 4 complete — notifications/search/telemetry API (Phases 0–4 done)
 - **Context status:** GREEN
-- **Prior artifacts:** `PHASE_C_CLEANUP_REVIEW.md`, `REQUESTED_CHANGES_VERIFICATION.md`, `AUDIT_AND_VERIFICATION.md` retained; this file tracks v10 execution.
 
 ## Phase 0 — Baseline (before any v10 edit)
 
 | Check | Result |
 |---|---|
 | `git status --short` | clean at start (HEAD `23a1174`) |
-| API collection | `125 tests collected in 0.26s` |
-| AI collection | `298 tests collected in 1.00s` |
+| API collection | `125 tests collected` |
+| AI collection | `298 tests collected` |
 | Total collected | **423** |
-| Full suite | `423 passed in 62.69s (0:01:02)` — 0 failed, 0 skipped |
-| OpenAPI paths | **28** (recorded; matches expectation) |
-| `.gitignore` | `sentinelx_dev.db` (`*.db`), `.env`, `.venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/` all ignored |
+| Full suite | `423 passed in 62.69s` — 0 failed, 0 skipped |
+| OpenAPI paths | 28 baseline |
+| `.gitignore` | covers `sentinelx_dev.db`/`*.db`, `.env`, `.venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/` |
 | Tracked `.env`-like files | only `.env.example`, `automation/.env.example` |
-| Pages (`apps/web/src/pages`) | AgentsInfrastructure.jsx, AttackTimeline.jsx, AutomationCenter.jsx, IncidentCenter.tsx, InvestigationRoom.tsx, LiveEvents.tsx, LoginPage.tsx, ReportsAnalytics.jsx, ResponseCenter.jsx, Settings.jsx, SOCOverview.tsx |
-| Components | AssistantBar.tsx, Header.jsx, KpiTile.tsx, LanguageToggle.jsx, Layout.jsx, Sidebar.jsx, charts/{AttackVolumeTrend,BarTimeline,ConfidenceBars,Donut,Gauge,GlobeBackdrop}.tsx |
-| Dependencies | `pytest 8.4.2`, `pytest-asyncio 0.26.0` (metadata requires `pytest<9,>=8.2`); `apps/api/.env` absent |
-| Secrets | No secret value read or printed; only root-level env key scan was performed earlier; v10 will not read secret values |
+| Packages | No installs in v10. Installed `pytest 8.4.2`, `pytest-asyncio 0.26.0`; `argon2-cffi` absent; Playwright browsers absent |
 
 ## Phase Progress
 
-| Phase | Status | Tests after phase | Commit | Notes |
-|---|---|---|---|---|
-| 0 Baseline | **GREEN** | 423 passed (0 skip) | pending/recorded below | Baseline verified clean |
-| 1 Security F-08/F-09/F-10/F-11 | pending | — | — | — |
-| 2 Security F-06/F-05/F-07 + login limit | pending | — | — | — |
-| 3 Report defects (b)-(g) | pending | — | — | — |
-| 4 Notifications/Search/Telemetry API | pending | — | — | — |
-| 5 Settings API | pending | — | — | — |
-| 6 Anthropic 4-agent MAS | pending | — | — | — |
-| 7 Frontend wiring | pending | — | — | — |
-| 8 Live verification / browser | pending | — | — | — |
+| Phase | Status | Tests after phase | Commit / evidence |
+|---|---|---|---|
+| 0 Baseline | **GREEN** | 423 passed, 0 skip (62.69s) | `fdcc596` — baseline recorded, tree clean |
+| 1 Security F-08/F-09/F-10 + F-11 blocked | **GREEN / F-11 BLOCKED** | 430 passed, 0 skip (59.51s) | `3efd69c` — trusted proxy IP resolution + audit IP, docs disabled in prod unless enabled, CSP/Permissions-Policy/no-store; new `tests/test_v10_security.py` (7). **F-11 BLOCKED pending approval** to install `pytest==9.2.0 pytest-asyncio==1.5.0` and bump `apps/api/requirements.txt` (currently pinned `<9.0.0` / `<1.0.0`); not installed. |
+| 2 Security F-06/F-05/F-07 | **GREEN** | 436 passed, 0 skip (62.84s) | `0e226dc` — global API 300/60s/IP limiter + 429 envelope + `Retry-After`, login 5 failed/300s keyed IP+email, logout endpoint + `user_sessions` jti revocation, optional Argon2 (scrypt default), production bootstrap admin, SSE event IDs + `Last-Event-ID` resume + disconnect -> `partial`; new `tests/test_v10_phase2.py` (6) |
+| 3 Report defects (b)-(g) | **GREEN** | 440 passed, 0 skip (74.77s) | `9fc5d73` — (b) dedupes response actions keeping best approval status; (c) PDF+DOCX 15 sections `A.`–`O.` with `[NOT AVAILABLE IN SOURCE DATA]` placeholders; (d) MITRE headers `Incident ID / Tactic / Technique / Technique ID / Confidence`; (e) pluralization + action labels (`recommend_block_ip` -> `Block IP`) + approval wording; (f) timeline reverse-chronological label; (g) compromise indicators -> +30 capped risk escalation, `likely_compromise`, synthesized `contain_host` pending action; HTML/script/control sanitization in service, PDF (incl. metadata), DOCX; new `tests/test_v10_phase3_reports.py` (4) |
+| 4 Notifications/Search/Telemetry API | **GREEN** | 445 passed, 0 skip (105.80s), Ruff clean | commit below — `Notification`/`NotificationPreference` ORM + `NotificationService` fan-out respecting prefs with severity channel plan (critical: WhatsApp+SMS+Email, high: WhatsApp+Email, medium/low: Email), incident-created/escalated fan-out in ingestion; `/notifications` list/unread-count/PATCH read/POST read alias/read-all/preferences GET+PATCH/test-alert; `/search` across incidents/events/investigations/techniques with per-user rate limit; `/telemetry/status` live posture/event-rate; new `tests/test_v10_phase4_api.py` (5) |
+| 5 Settings API | pending | — | — |
+| 6 Anthropic 4-agent MAS | pending | — | — |
+| 7 Frontend wiring | pending | — | — |
+| 8 Live verification / browser | pending | — | — |
 
-## Confirmations
+## Blocked / Approvals
 
-- No push, no force-push.
+- **F-11 pytest upgrade:** BLOCKED pending approval. Proposed: `.\.venv\Scripts\python.exe -m pip install "pytest==9.2.0" "pytest-asyncio==1.5.0"` and update `apps/api/requirements.txt` pins (`pytest>=9.2.0,<10.0.0`, `pytest-asyncio>=1.5.0,<2.0.0`). Not installed.
+- **Playwright E2E / responsive screenshots:** BLOCKED pending approval (no Playwright package in `apps/web`, no browser binaries in `%LOCALAPPDATA%\ms-playwright`); will use installed Chrome visible launch for manual browser verification if approved.
+- **Live Anthropic MAS call:** no `ANTHROPIC_*` keys in env key-name scan; mocked HTTP tests will verify pipeline; live check BLOCKED unless key configured.
+- **DOCX visual rendering:** `soffice`/`libreoffice` absent; structural XML verification used.
+
+## Safety Confirmations
+
+- No push, no force-push; all commits local on `develop`.
 - PID 14908 / port 8000 untouched.
-- `apps/api/sentinelx_dev.db` not recreated or modified; verification uses synthetic temp DB only.
-- No secret values logged, printed, or committed.
+- `apps/api/sentinelx_dev.db` not recreated or modified; tests use in-memory SQLite fixtures.
+- No secret values printed, logged, or committed.
+- Existing tests were not edited to pass.
