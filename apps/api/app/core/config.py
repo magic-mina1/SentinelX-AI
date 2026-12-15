@@ -10,8 +10,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Typed configuration aligned with .env.example."""
 
+    # Settings precedence: process env > root .env > apps/api/.env > current dir .env.
+    # Use lru_cache on get_settings(); any .env edit requires a backend restart.
     model_config = SettingsConfigDict(
-        env_file=(Path(__file__).resolve().parents[4] / ".env", ".env"),
+        env_file=
+        (
+            Path(__file__).resolve().parents[4] / ".env",
+            Path(__file__).resolve().parents[3] / "apps" / "api" / ".env",
+            Path(".env"),
+        ),
         env_file_encoding="utf-8",
         extra="ignore",
     )

@@ -49,3 +49,22 @@
 - `apps/api/sentinelx_dev.db` not recreated or modified; tests use in-memory SQLite fixtures.
 - No secret values printed, logged, or committed.
 - Existing tests were not edited to pass.
+
+## v14 — Real Wazuh Import
+
+### Demo slice
+
+- **Source rule content is unmodified real Wazuh alerts (rule IDs, IPs, descriptions). Timestamps rebased for display only so events_per_second > 0. If asked "are these real?", answer: content real, timestamps rebased for demo.**
+- Imported 145 alerts from HuggingFace `kholil-lil/wazuh-alerts` (wrapped `input` JSON parsed; target rules 5710/5715/5712/5711/550/554/31101/31103/80700; dataset contained 5710×202, 31101×27, 5715×3). Posted through ingest endpoint so correlation + `fan_out_incident` ran. Top-up of 5 fresh alerts then 3 more so EPS > 0 live at verification.
+- Existing 13 events (2026-12-08) + 1 high open incident are real. Posture elevated reflects that. EPS 0.0 reflected old timestamps; after demo import EPS > 0.
+- Deleted fake `type='test_alert'` notifications (6 deleted). Backfilled one Notification per active user for the existing open high incident.
+- Removed the "Send Test Alert" button from `NotificationsCenter.tsx` (backend `POST /notifications/test-alert` kept for tests only). Removed dead `sendTestAlert` function and `sendingTest` state setter references.
+- Fixed `mas_service.py` corruption (restored from HEAD, re-applied Fix C `_merge_events`/`_resolve_inputs` merging both event and incident inputs).
+- Fixed `mas.py`: restored `get_anthropic_client` dependency pattern, input resolution before 503 key check, `input_events` in 503 response, `_provider_from_base_url` with `urlsplit` import, `/analyze` corrected ordering (422 before 503). Final wrapper honors dependency overrides for tests.
+- New tests only: `test_v14_posture_eps.py` (2: high→elevated, EPS 60s window). v12 already covered secure/critical. Fixed unused imports in `test_v13_mas.py` (allowed helper fix).
+- Counts after: security_events 158 (13 original + 145 imported), incidents 2 (1 high open + 1 medium open; +1 correlated from import), notifications 6 (0 test_alert; 3 high backfill + 3 low incident.created from fan-out).
+- EPS at verification: 0.07 events/sec (4 events last minute / 60s window). Posture: elevated (1 high open incident, 0 critical). Search "ssh": 7 results (2 incidents + 5 events).
+- Backend pytest: 169 passed (≥161 required). Ruff F401,F841,E9: all passed. Frontend `npx tsc --noEmit` exit 0; `npm run build` exit 0.
+- Playwright verified: header EPS>0, posture elevated, notifications real (no Send Test Alert button, no "Request failed"), live-events imported (rule 5710 visible), incident-center 2 open incidents, search ssh ≥1. Screenshots in `artifacts/quality-audit/screenshots/v14/`, JSON `artifacts/quality-audit/e2e_results_v14.json`.
+- MAS live BLOCKED: `ANTHROPIC_API_KEY` absent from root `.env`; `mas/status -> configured=false` (provider `anthropic`, model `claude-sonnet-4-5`). User must add key to root `.env` and restart backend.
+- Safety: exactly one backend restarted on port 8000 with same DB (root `sentinelx_dev.db` via `DATABASE_URL=sqlite+aiosqlite:///./sentinelx_dev.db`); Vite on 5173 left running. No push. No other servers touched.

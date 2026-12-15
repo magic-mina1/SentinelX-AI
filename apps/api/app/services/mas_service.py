@@ -13,7 +13,13 @@ from app.core.errors import AppError
 from app.models.events import Incident
 from app.models.mas import MasRun
 from app.repositories.event_repository import EventRepository
-from app.schemas.mas import MasRunListResponse, MasRunOut, MasRunRequest, MasRunSummary
+from app.schemas.mas import (
+    MasRunListResponse,
+    MasRunOut,
+    MasRunRequest,
+    MasRunSummary,
+    MasTelemetryEvent,
+)
 
 
 def utcnow() -> datetime:
@@ -49,6 +55,37 @@ class MasService:
     ) -> tuple[list[dict], str, UUID | None]:
         query = payload.query.strip()
         incident_id = payload.incident_id
+        if incident_id is not None and payload.events:
+            incident = (
+                await self.db.execute(select(Incident).where(Incident.id == incident_id))
+            ).scalar_one_or_none()
+            if incident is None:
+                raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
+            linked = await EventRepository(self.db).get_incident_events(incident_id)
+            db_events = [
+                {
+                    "id": str(row.id),
+                    "timestamp": (
+                        row.occurred_at.isoformat()
+                        if row.occurred_at is not None
+                        else None
+                    ),
+                    "source": row.source,
+                    "rule_id": row.rule_id,
+                    "rule_level": int(row.rule_level),
+                    "description": row.rule_description,
+                    "src_ip": row.src_ip,
+                    "username": row.username,
+                    "event_category": row.event_category,
+                    "agent_name": row.agent_name,
+                }
+                for row in linked
+            ]
+            events = self._merge_events(db_events, payload.events)
+            if not query:
+                query = f"Investigate incident: {incident.title}"
+            return events, query, incident_id
+
         if payload.events:
             events = [event.model_dump() for event in payload.events]
             return events, query, incident_id
@@ -90,6 +127,16 @@ class MasService:
                 message="Provide incident_id, telemetry events, or an analyst query",
             )
         return [], query, None
+
+    def _merge_events(
+        self, db_events: list[dict], pasted_events: list[MasTelemetryEvent]
+    ) -> list[dict]:
+        by_id: dict[str, dict] = {}
+        for evt in db_events:
+            by_id[str(evt["id"])] = evt
+        for event in pasted_events:
+            by_id.setdefault(event.id, event.model_dump())
+        return list(by_id.values())
 
     async def run(
         self,

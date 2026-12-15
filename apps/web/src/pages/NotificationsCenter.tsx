@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCheck, RefreshCw, AlertTriangle, CheckCircle2, Info, ShieldAlert, Zap } from "lucide-react";
+import { Bell, CheckCheck, RefreshCw, AlertTriangle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { api } from "@/services/api";
 import type { NotificationItem } from "@/types/api";
@@ -25,7 +25,6 @@ export default function NotificationsCenter() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
-  const [sendingTest, setSendingTest] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(
@@ -63,25 +62,6 @@ export default function NotificationsCenter() {
     () => (filter === "unread" ? items.filter((item) => !item.is_read) : items),
     [items, filter]
   );
-
-  async function sendTestAlert() {
-    setSendingTest(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await api.sendTestAlert({
-        severity: "high",
-        title: L("تنبيه اختبار", "Test Alert"),
-        message: L("هذا تنبيه اختبار من مركز الإشعارات.", "This is a test alert from the Notifications Center."),
-      });
-      setNotice(L("تم إرسال تنبيه الاختبار.", "Test alert sent."));
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : L("تعذر إرسال تنبيه الاختبار", "Failed to send test alert"));
-    } finally {
-      setSendingTest(false);
-    }
-  }
 
   async function markRead(item: NotificationItem, openIncident = false) {
     setBusyId(item.id);
@@ -172,18 +152,7 @@ export default function NotificationsCenter() {
             <CheckCheck className="w-4 h-4" aria-hidden="true" />
             {L("تعليم الكل كمقروء", "Mark all read")}
           </button>
-          <button
-            type="button"
-            onClick={() => void sendTestAlert()}
-            disabled={sendingTest}
-            data-testid="send-test-alert"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm border border-line text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Zap className={`w-4 h-4 ${sendingTest ? "animate-spin" : ""}`} aria-hidden="true" />
-            {sendingTest
-              ? L("جارٍ الإرسال…", "Sending…")
-              : L("إرسال تنبيه اختبار", "Send Test Alert")}
-          </button>
+          
         </div>
       </div>
 
