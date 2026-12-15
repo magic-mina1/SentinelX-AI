@@ -3,7 +3,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import LanguageToggle from './LanguageToggle';
 import BrandEmblem from './BrandEmblem';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Bell,
   Search,
@@ -32,6 +32,40 @@ interface HeaderProps {
   onToggleSidebar: () => void;
   sidebarCollapsed?: boolean;
   mobileNavOpen?: boolean;
+}
+
+const PAGE_TITLES: Record<string, { ar: string; en: string }> = {
+  'soc-overview': { ar: 'نظرة عامة على SOC', en: 'SOC Overview' },
+  'live-events': { ar: 'الأحداث الحية', en: 'Live Events' },
+  'incident-center': { ar: 'مركز الحوادث', en: 'Incident Center' },
+  'investigation-room': { ar: 'التحقيق بالذكاء', en: 'AI Investigation' },
+  mas: { ar: 'تحليل Anthropic MAS', en: 'Anthropic MAS' },
+  'attack-timeline': { ar: 'الخط الزمني للهجوم', en: 'Attack Timeline' },
+  'response-center': { ar: 'مركز الاستجابة', en: 'Response Center' },
+  'automation-center': { ar: 'مركز الأتمتة', en: 'Automation Center' },
+  'agents-infrastructure': { ar: 'الوكلاء والبنية التحتية', en: 'Agents & Infrastructure' },
+  reports: { ar: 'التقارير والتحليلات', en: 'Reports & Analytics' },
+  notifications: { ar: 'الإشعارات', en: 'Notifications' },
+  settings: { ar: 'الإعدادات', en: 'Settings' },
+};
+
+/** Human-readable relative time, e.g. "7 days ago" / "منذ 7 أيام". */
+function relativeTime(iso: string, lang: string): string {
+  const ar = lang !== 'en';
+  const diffMinutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (diffMinutes < 1) return ar ? 'الآن' : 'just now';
+  if (diffMinutes < 60) {
+    return ar
+      ? `منذ ${diffMinutes} دقيقة`
+      : `${diffMinutes} minute${diffMinutes === 1 ? '' : 's'} ago`;
+  }
+  const hours = Math.floor(diffMinutes / 60);
+  if (hours < 24) {
+    return ar ? `منذ ${hours} ساعة` : `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  }
+  const days = Math.floor(hours / 24);
+  if (ar) return days <= 10 ? `منذ ${days} أيام` : `منذ ${days} يوماً`;
+  return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
 const SEVERITY_STYLE: Record<string, string> = {
@@ -71,7 +105,11 @@ export default function Header({
   const { lang, locale } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const L = React.useCallback((ar: string, en: string) => (lang === 'en' ? en : ar), [lang]);
+  const section = location.pathname.split('/')[1] || 'soc-overview';
+  const titleEntry = PAGE_TITLES[section] ?? PAGE_TITLES['soc-overview'];
+  const pageTitle = L(titleEntry.ar, titleEntry.en);
 
   const [notificationsOpen, setNotificationsOpen] = React.useState(false);
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
@@ -307,6 +345,25 @@ export default function Header({
           : Info;
   const postureDataValue = telemetry ? posture : telemetryState;
 
+  const eventRateTooltip = !telemetry
+    ? telemetryState === 'error'
+      ? L('بيانات القياس غير متاحة', 'Telemetry unavailable')
+      : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
+    : telemetry.events_per_second > 0
+      ? L(
+          'عدد الأحداث المستلمة في آخر 60 ثانية، مقسومة على 60.',
+          'Count of events received in the last 60 seconds, divided by 60.'
+        )
+      : telemetry.last_event_at
+        ? L(
+            `لا توجد أحداث في آخر 60 ثانية.\nآخر حدث: ${new Date(telemetry.last_event_at).toLocaleString(locale)} (${relativeTime(telemetry.last_event_at, lang)}).\nللحصول على EPS مباشر، بث الأحداث من مدير Wazuh.`,
+            `No events in the last 60 seconds.\nLast event: ${new Date(telemetry.last_event_at).toLocaleString(locale)} (${relativeTime(telemetry.last_event_at, lang)}).\nTo get live EPS, stream events from a Wazuh manager.`
+          )
+        : L(
+            'لا توجد أحداث في آخر 60 ثانية.\nآخر حدث: —.\nللحصول على EPS مباشر، بث الأحداث من مدير Wazuh.',
+            'No events in the last 60 seconds.\nLast event: —.\nTo get live EPS, stream events from a Wazuh manager.'
+          );
+
   return (
     <header className="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
@@ -334,9 +391,12 @@ export default function Header({
             {sidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
           </button>
           <div className="flex items-center gap-2 min-w-0">
-            <BrandEmblem className="w-8 h-8 hidden sm:block shrink-0" />
-            <h1 className="text-lg sm:text-xl font-bold text-content tracking-tight hidden lg:block whitespace-nowrap">
-              SentinelX-AI
+            <BrandEmblem className="w-8 h-8 md:hidden shrink-0" />
+            <h1
+              data-testid="header-page-title"
+              className="text-lg sm:text-xl font-bold text-content tracking-tight truncate"
+            >
+              {pageTitle}
             </h1>
           </div>
 
@@ -442,23 +502,26 @@ export default function Header({
                 />
                 <span className={`text-sm font-medium ${postureStyle}`}>{postureLabel}</span>
               </div>
-              <div
-                data-testid="header-event-rate"
-                className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-lg border border-line"
-                title={
-                  telemetry
-                    ? `${telemetry.events_last_minute} ${L('أحداث في الدقيقة', 'events in the last minute')}`
-                    : telemetryState === 'error'
-                      ? L('بيانات القياس غير متاحة', 'Telemetry unavailable')
-                      : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
-                }
-              >
-                <Activity className="w-4 h-4 text-accent" aria-hidden="true" />
-                <span className="text-sm font-medium text-accent tabular-nums">
-                  {telemetry
-                    ? `${telemetry.events_per_second.toFixed(1)} ${L('حدث/ثانية', 'events/sec')}`
-                    : '—'}
-                </span>
+              <div className="relative group">
+                <div
+                  data-testid="header-event-rate"
+                  tabIndex={0}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-lg border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Activity className="w-4 h-4 text-accent" aria-hidden="true" />
+                  <span className="text-sm font-medium text-accent tabular-nums">
+                    {telemetry
+                      ? `${telemetry.events_per_second.toFixed(1)} ${L('حدث/ثانية', 'events/sec')}`
+                      : '—'}
+                  </span>
+                </div>
+                <div
+                  data-testid="header-event-rate-tooltip"
+                  role="tooltip"
+                  className="hidden group-hover:block group-focus-within:block absolute end-0 top-full mt-2 w-72 p-3 rounded-xl bg-surface border border-line shadow-2xl text-xs leading-relaxed text-content z-50 whitespace-pre-line"
+                >
+                  {eventRateTooltip}
+                </div>
               </div>
             </div>
           </div>

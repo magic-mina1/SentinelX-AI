@@ -96,6 +96,10 @@ class PaginatedResponseActionsResponse(BaseModel):
 
 class AutomationStatusOut(BaseModel):
     configured: bool
+    recent_runs_total: int = 0
+    recent_runs_failed: int = 0
+    recent_runs_succeeded: int = 0
+    state: str = "not_configured"
     reason: str
 
 
@@ -195,6 +199,8 @@ class AutomationRunOut(BaseModel):
     response_payload: dict[str, Any]
     triggered_at: datetime
     completed_at: datetime | None
+    error_message: str | None = None
+    response_status: int | None = None
 
 
 class PaginatedAutomationRunsResponse(BaseModel):

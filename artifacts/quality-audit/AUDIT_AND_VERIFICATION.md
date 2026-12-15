@@ -102,3 +102,10 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - FIX 7: deterministic fallback message left honest; no key invented.
 - Verify: pytest 174 passed (169 + 5 new, repo root), ruff/tsc/build exit 0, Playwright 12 pages no 404/500 and no banned strings. Evidence: screenshots/v15/, e2e_results_v15.json.
 - MAS still blocked (ANTHROPIC_API_KEY missing). EPS 0.0 expected when idle (60s snapshot). No push.
+
+## v16 — Logo dedup + EPS clarity + Automation error details
+- Logo: before 2 render sites (Sidebar header + Header h1). After: 1 in Sidebar; Header shows route page title (`header-page-title`); mobile <768px shows emblem icon only; SOCOverview decorative `SentinelX AI` removed; LoginPage kept.
+- EPS tooltip: `header-event-rate` + `header-event-rate-tooltip`; EPS=0 text includes "No events in the last 60 seconds", last event timestamp + relative time, Wazuh hint; EPS>0 text "Count of events received in the last 60 seconds, divided by 60." `last_event_at` already in `/telemetry/status`.
+- Automation: derived `error_message` + `response_status` on `AutomationRunOut` (no DB column, no migration); `/automation/status` returns `configured`, `recent_runs_total/failed/succeeded`, `state`, `reason`. Expected states: `not_configured`, `configured_and_failing`, `configured_and_succeeding`, `configured_no_runs`; live = `configured_and_failing` (17/17 HTTP 404). UI shows HTTP 404 badge + error_message per failed run.
+- Verify: pytest 177 passed (174 + 3 new v16); ruff exit 0; tsc exit 0; build exit 0; banned-strings dist grep 0/12; Playwright Chrome all checks true; screenshots v16/; e2e_results_v16.json.
+- MAS still blocked. EPS still snapshot. No push.

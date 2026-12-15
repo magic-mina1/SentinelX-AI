@@ -1,0 +1,326 @@
+{
+  "api": {
+    "automation_status": {
+      "configured": true,
+      "recent_runs_total": 17,
+      "recent_runs_failed": 17,
+      "recent_runs_succeeded": 0,
+      "state": "configured_and_failing",
+      "reason": "n8n configured but all recent runs failed — likely placeholder URL or wrong webhook path."
+    },
+    "automation_runs": {
+      "items": [
+        {
+          "id": "4fd2290f-949b-4fca-8619-906e5f620ec5",
+          "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "response_action_id": "83af538f-a4f0-466d-9cc8-4f4dcd7b92b9",
+          "workflow_name": "workflow_b_approval",
+          "idempotency_key": "approval-83af538f-a4f0-466d-9cc8-4f4dcd7b92b9",
+          "status": "failed",
+          "external_reference": null,
+          "request_payload": {
+            "event": "response_action.approved",
+            "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+            "title": "Correlated Security Activity on xxx from 8.220.202.246 (140 events)",
+            "summary": "sshd: Attempt to login using a non-existent user",
+            "severity": "medium",
+            "risk_score": 36,
+            "status": "open",
+            "workflow_name": "workflow_b_approval",
+            "response_action_id": "83af538f-a4f0-466d-9cc8-4f4dcd7b92b9",
+            "idempotency_key": "approval-83af538f-a4f0-466d-9cc8-4f4dcd7b92b9",
+            "external_reference": null,
+            "decision": "approved",
+            "approved_by": "00000000-0000-0000-0000-000000000001",
+            "approved_at": "2026-12-15T18:54:58.668924+00:00",
+            "action_type": "recommend_block_ip",
+            "action_priority": "medium",
+            "action_description": "Consider blocking the source IP at the perimeter after analyst review.",
+            "operational_risk": "medium",
+            "approval_comment": "Reviewed in the Investigation Room"
+          },
+          "response_payload": {
+            "status_code": 404
+          },
+          "triggered_at": "2026-12-15T18:54:58.866522",
+          "completed_at": "2026-12-15T18:55:01.246217",
+          "error_message": "Webhook returned HTTP 404",
+          "response_status": 404
+        },
+        {
+          "id": "c413f12e-c22f-443f-a227-1d7a279617c6",
+          "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "response_action_id": "f7afe66a-452a-4cd6-860f-a50c278dd21a",
+          "workflow_name": "workflow_b_approval",
+          "idempotency_key": "approval-f7afe66a-452a-4cd6-860f-a50c278dd21a",
+          "status": "failed",
+          "external_reference": null,
+          "request_payload": {
+            "event": "response_action.approved",
+            "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+            "title": "Correlated Security Activity on xxx from 8.220.202.246 (140 events)",
+            "summary": "sshd: Attempt to login using a non-existent user",
+            "severity": "medium",
+            "risk_score": 36,
+            "status": "pending_approval",
+            "workflow_name": "workflow_b_approval",
+            "response_action_id": "f7afe66a-452a-4cd6-860f-a50c278dd21a",
+            "idempotency_key": "approval-f7afe66a-452a-4cd6-860f-a50c278dd21a",
+            "external_reference": null,
+            "decision": "approved",
+            "approved_by": "00000000-0000-0000-0000-000000000001",
+            "approved_at": "2026-12-15T18:54:39.081977+00:00",
+            "action_type": "review_login_history",
+            "action_priority": "medium",
+            "action_description": "Review login history for the affected account and source IP.",
+            "operational_risk": "low",
+            "approval_comment": "Reviewed in the Investigation Room"
+          },
+          "response_payload": {
+            "status_code": 404
+          },
+          "triggered_at": "2026-12-15T18:54:39.096859",
+          "completed_at": "2026-12-15T18:54:41.944772",
+          "error_message": "Webhook returned HTTP 404",
+          "response_status": 404
+        },
+        {
+          "id": "488a9069-258b-489b-ab14-6b9f3b440af0",
+          "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "response_action_id": "15b9659d-4966-4488-abac-5bccf8c68bcf",
+          "workflow_name": "workflow_b_approval",
+          "idempotency_key": "approval-15b9659d-4966-4488-abac-5bccf8c68bcf",
+          "status": "failed",
+          "external_reference": null,
+          "request_payload": {
+            "event": "response_action.approved",
+            "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+            "title": "Correlated Security Activity on xxx from 8.220.202.246 (140 events)",
+            "summary": "sshd: Attempt to login using a non-existent user",
+            "severity": "medium",
+            "risk_score": 36,
+            "status": "pending_approval",
+            "workflow_name": "workflow_b_approval",
+            "response_action_id": "15b9659d-4966-4488-abac-5bccf8c68bcf",
+            "idempotency_key": "approval-15b9659d-4966-4488-abac-5bccf8c68bcf",
+            "external_reference": null,
+            "decision": "approved",
+            "approved_by": "00000000-0000-0000-0000-000000000001",
+            "approved_at": "2026-12-15T18:54:27.431787+00:00",
+            "action_type": "create_ticket",
+            "action_priority": "medium",
+            "action_description": "Open a tracking ticket for this incident with the evidence references.",
+            "operational_risk": "low",
+            "approval_comment": "Reviewed in the Investigation Room"
+          },
+          "response_payload": {
+            "status_code": 404
+          },
+          "triggered_at": "2026-12-15T18:54:27.446166",
+          "completed_at": "2026-12-15T18:54:32.676470",
+          "error_message": "Webhook returned HTTP 404",
+          "response_status": 404
+        },
+        {
+          "id": "3b33fa85-65e3-4c76-ab44-30f8674100a7",
+          "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "response_action_id": null,
+          "workflow_name": "workflow_a_triage",
+          "idempotency_key": "incident-created-a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+          "status": "failed",
+          "external_reference": null,
+          "request_payload": {
+            "event": "incident.created",
+            "incident_id": "a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+            "title": "sshd: Attempt to login using a non-existent user on xxx from 45.55.159.241",
+            "summary": "sshd: Attempt to login using a non-existent user",
+            "severity": "low",
+            "risk_score": 20,
+            "status": "open",
+            "workflow_name": "workflow_a_triage",
+            "response_action_id": null,
+            "idempotency_key": "incident-created-a973c0c6-209a-46cd-8adf-cfc8ceef55b9",
+            "external_reference": null
+          },
+          "response_payload": {
+            "status_code": 404
+          },
+          "triggered_at": "2026-12-15T18:52:17.368226",
+          "completed_at": "2026-12-15T18:52:21.071928",
+          "error_message": "Webhook returned HTTP 404",
+          "response_status": 404
+        },
+        {
+          "id": "d3270f62-85c8-4228-920d-0675a5c23a27",
+          "incident_id": "615b1f3b-5a7a-480b-99fd-665ee48f20c7",
+          "response_action_id": "4b8e101d-944c-41ba-9020-92cc415978f5",
+          "workflow_name": "workflow_b_approval",
+          "idempotency_key": "approval-4b8e101d-944c-41ba-9020-92cc415978f5",
+          "status": "failed",
+          "external_reference": null,
+          "request_payload": {
+            "event": "response_action.approved",
+            "incident_id": "615b1f3b-5a7a-480b-99fd-665ee48f20c7",
+            "title": "Correlated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)",
+            "severity": "high",
+            "risk_score": 71,
+            "status": "open",
+            "workflow_name": "workflow_b_approval",
+            "response_action_id": "4b8e101d-944c-41ba-9020-92cc415978f5",
+            "idempotency_key": "approval-4b8e101d-944c-41ba-9020-92cc415978f5"
+          },
+          "response_payload": {
+            "status_code": 404
+          },
+          "triggered_at": "2026-12-08T17:18:06.312545",
+          "completed_at": "2026-12-08T17:18:11.590062",
+          "error_message": "Webhook returned HTTP 404",
+          "response_status": 404
+        }
+      ],
+      "total": 17,
+      "page": 1,
+      "limit": 5
+    },
+    "telemetry": {
+      "status": "elevated",
+      "posture": "elevated",
+      "event_rate": 0.0,
+      "events_per_second": 0.0,
+      "events_last_minute": 0,
+      "events_last_hour": 0,
+      "events_last_24h": 165,
+      "open_incidents": 2,
+      "critical_incidents": 0,
+      "high_incidents": 1,
+      "active_investigations": 0,
+      "last_event_at": "2026-12-15T19:28:05.703059Z",
+      "last_updated": "2026-12-15T22:43:53.184140Z",
+      "db": "connected"
+    },
+    "mas_status": {
+      "configured": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-5",
+      "base_url": "https://api.anthropic.com",
+      "version": "2023-06-01",
+      "max_tokens": 2048,
+      "live": false,
+      "agents": [
+        {
+          "role": "telemetry_forensics",
+          "title": "Telemetry / Forensics Analyst",
+          "description": "Reconstructs facts and timeline from telemetry with event-ID citations.",
+          "output_schema": "TelemetryForensicsOutput"
+        },
+        {
+          "role": "threat_intel_mitre",
+          "title": "Threat Intel / MITRE ATT&CK Analyst",
+          "description": "Maps observed behavior to MITRE ATT&CK techniques with evidence.",
+          "output_schema": "ThreatIntelMitreOutput"
+        },
+        {
+          "role": "offensive_pentest",
+          "title": "Offensive / Pentest Analyst",
+          "description": "Models adversary attack paths and safe validation tests.",
+          "output_schema": "OffensivePentestOutput"
+        },
+        {
+          "role": "lead_soc_commander",
+          "title": "Lead SOC Commander",
+          "description": "Synthesizes findings, verdict, severity, and prioritized actions.",
+          "output_schema": "LeadSocCommanderOutput"
+        }
+      ],
+      "error": null
+    }
+  },
+  "checks": {
+    "desktop_brand_count": {
+      "total": 1,
+      "inSidebar": 1,
+      "inHeader": 0
+    },
+    "desktop_page_title": "SOC Overview",
+    "desktop_single_brand_in_sidebar": true,
+    "desktop_title_soc_overview": true,
+    "eps_tooltip_hidden_before_hover": true,
+    "eps_tooltip_visible_on_hover": true,
+    "eps_tooltip_text": "No events in the last 60 seconds.\nLast event: 12/15/2026, 9:28:05 PM (3 hours ago).\nTo get live EPS, stream events from a Wazuh manager.",
+    "eps_tooltip_mentions_60s": true,
+    "automation_banner_state": "configured_and_failing",
+    "automation_banner_text": "n8n configured but recent runs failed\n\nn8n configured but all recent runs failed — likely placeholder URL or wrong webhook path.\n\n17 / 17 recent runs failed",
+    "automation_has_http_404": true,
+    "automation_has_error_message": true,
+    "automation_no_404_500": true,
+    "mobile_emblem_visible": true,
+    "mobile_title": "SOC Overview",
+    "mobile_header_no_brand_text": true,
+    "no_regression_404_500": true,
+    "mas_configured_false": true,
+    "api_runs_have_derived_fields": true,
+    "api_status_has_state": true
+  },
+  "pages": {
+    "soc-overview": {
+      "title": "SOC Overview",
+      "has_404": false,
+      "has_500": false
+    },
+    "live-events": {
+      "title": "Live Events",
+      "has_404": false,
+      "has_500": false
+    },
+    "incident-center": {
+      "title": "Incident Center",
+      "has_404": false,
+      "has_500": false
+    },
+    "investigation-room": {
+      "title": "AI Investigation",
+      "has_404": false,
+      "has_500": false
+    },
+    "mas": {
+      "title": "Anthropic MAS",
+      "has_404": false,
+      "has_500": false
+    },
+    "attack-timeline": {
+      "title": "Attack Timeline",
+      "has_404": false,
+      "has_500": false
+    },
+    "response-center": {
+      "title": "Response Center",
+      "has_404": false,
+      "has_500": false
+    },
+    "automation-center": {
+      "title": "Automation Center",
+      "has_404": false,
+      "has_500": false
+    },
+    "agents-infrastructure": {
+      "title": "Agents & Infrastructure",
+      "has_404": false,
+      "has_500": false
+    },
+    "reports": {
+      "title": "Reports & Analytics",
+      "has_404": false,
+      "has_500": false
+    },
+    "notifications": {
+      "title": "Notifications",
+      "has_404": false,
+      "has_500": false
+    },
+    "settings": {
+      "title": "Settings",
+      "has_404": false,
+      "has_500": false
+    }
+  }
+}

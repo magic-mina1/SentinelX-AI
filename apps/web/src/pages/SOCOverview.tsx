@@ -588,9 +588,6 @@ export default function SOCOverview() {
             <div className="relative my-2 flex items-center justify-center w-full">
               <GlobeBackdrop />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[11px] uppercase tracking-widest text-accent font-semibold">
-                  SentinelX AI
-                </span>
                 <p className="text-3xl font-bold text-content mt-1 tabular-nums">
                   {loading ? "—" : topRisk}
                 </p>

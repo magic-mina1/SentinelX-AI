@@ -127,6 +127,10 @@ export interface TimelineResponse {
 
 export interface AutomationStatus {
   configured: boolean;
+  recent_runs_total?: number;
+  recent_runs_failed?: number;
+  recent_runs_succeeded?: number;
+  state?: 'not_configured' | 'configured_and_failing' | 'configured_and_succeeding' | 'configured_no_runs';
   reason: string;
 }
 
@@ -146,6 +150,8 @@ export interface AutomationRun {
   status: string;
   triggered_at: string;
   completed_at: string | null;
+  response_status?: number | null;
+  error_message?: string | null;
 }
 
 export interface DashboardSummary {
