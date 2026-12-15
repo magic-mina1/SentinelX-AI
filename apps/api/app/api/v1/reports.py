@@ -1,7 +1,7 @@
 """Reports API endpoints for the Reports & Analytics page."""
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,11 +10,28 @@ from app.core.database import get_db
 from app.models.events import Incident, SecurityEvent
 from app.schemas.reports import (
     IncidentTrendResponse,
+    LogSourceResponse,
     ReportExportResponse,
+    ReportFormat,
+    ReportPreviewResponse,
+    ReportRequest,
     ThreatSourceResponse,
 )
+from app.services.report_docx import render_docx
+from app.services.report_pdf import render_pdf
+from app.services.report_service import ReportService
 
 router = APIRouter()
+
+_DOCX_MEDIA_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
+
+
+def _download_filename(report_id, generated_at: datetime, fmt: ReportFormat) -> str:
+    stamp = generated_at.strftime("%Y%m%d")
+    short_id = str(report_id)[:8].upper()
+    return f"SentinelX-SOC-Report-{stamp}-{short_id}.{fmt.value}"
 
 @router.get("/incidents", response_model=IncidentTrendResponse)
 async def get_incident_trend(
@@ -88,4 +105,71 @@ async def export_report(
             "events_count": events_count,
             "generated_at": now.isoformat(),
         }
+    )
+
+
+@router.get("/log-sources", response_model=LogSourceResponse)
+async def list_log_sources(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return the log sources available for filtering SOC reports."""
+    stmt = (
+        select(SecurityEvent.source)
+        .where(SecurityEvent.source.isnot(None))
+        .distinct()
+        .order_by(SecurityEvent.source)
+    )
+    result = await db.execute(stmt)
+    return LogSourceResponse(sources=[row[0] for row in result.all() if row[0]])
+
+
+@router.post("/preview", response_model=ReportPreviewResponse)
+async def preview_report(
+    payload: ReportRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Build a read-only preview of the report that would be generated."""
+    service = ReportService(db)
+    dataset = await service.build(payload)
+    return service.to_preview(dataset)
+
+
+@router.post(
+    "/generate",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {
+                "application/pdf": {},
+                _DOCX_MEDIA_TYPE: {},
+            },
+            "description": "Downloadable SOC report in the requested format.",
+        }
+    },
+)
+async def generate_report(
+    payload: ReportRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Generate and download a professional PDF or DOCX SOC report."""
+    service = ReportService(db)
+    dataset = await service.build(payload)
+    if payload.format is ReportFormat.docx:
+        content = render_docx(dataset)
+        media_type = _DOCX_MEDIA_TYPE
+    else:
+        content = render_pdf(dataset)
+        media_type = "application/pdf"
+    filename = _download_filename(dataset.report_id, dataset.generated_at, payload.format)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Report-Id": str(dataset.report_id),
+        },
     )
