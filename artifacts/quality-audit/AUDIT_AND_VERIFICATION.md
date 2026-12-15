@@ -121,3 +121,8 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - Cleanup: removed unused imports (Sidebar ChevronLeft/X, Header History), unused `t` in Sidebar, unused `lang` in AttackTimeline, and the duplicate mobile X close button (the swap toggle closes the drawer).
 - Toggle swap: one `data-testid="sidebar-toggle"` rendered at a time. Expanded -> Sidebar header (PanelLeftClose, "Collapse sidebar"). Collapsed -> Header far left before page title (PanelLeftOpen, "Expand sidebar"). Mobile: drawer closed -> Header toggle; drawer open -> drawer toggle. Main width 1024 <-> 1280 on 1280px viewport. State persisted in localStorage and applied before first paint.
 - Verify: tsc 0, build 0, dist banned grep 0/12, pytest 181 passed, ruff 0, Playwright all 15 checks PASS. Evidence: screenshots/v18/, e2e_results_v18.json. No push.
+
+## v19 — MAS live + normalization
+- `.env` (gitignored): ANTHROPIC_API_KEY + ANTHROPIC_BASE_URL=https://api.mwapi.dev/v1 + ANTHROPIC_MODEL=claude-sonnet-4-6. `/mas/status` configured=true provider=mwapi; `/mas/models` 200; live `/mas/analyze` 200 completed (verdict likely_compromise, severity high, 4 agents).
+- MAS enum normalization + prompt constraints added; unknown enum values still fail validation.
+- Tests isolated from developer .env provider settings; API 184 passed, AI 298 passed, ruff 0. No push.

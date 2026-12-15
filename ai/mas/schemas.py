@@ -125,10 +125,97 @@ ROLE_MODELS: dict[str, type[_StrictModel]] = {
 }
 
 
+VERDICT_SYNONYMS = {
+    "likely_compromise": "likely_compromise",
+    "likely compromise": "likely_compromise",
+    "likely_compromised": "likely_compromise",
+    "compromise": "likely_compromise",
+    "compromised": "likely_compromise",
+    "suspicious": "suspicious",
+    "suspect": "suspicious",
+    "benign": "benign",
+    "clean": "benign",
+    "false_positive": "benign",
+    "false positive": "benign",
+    "inconclusive": "inconclusive",
+    "unknown": "inconclusive",
+    "undetermined": "inconclusive",
+}
+SEVERITY_SYNONYMS = {
+    "low": "low",
+    "info": "low",
+    "informational": "low",
+    "negligible": "low",
+    "medium": "medium",
+    "moderate": "medium",
+    "med": "medium",
+    "high": "high",
+    "elevated": "high",
+    "severe": "high",
+    "critical": "critical",
+    "crit": "critical",
+}
+PRIORITY_SYNONYMS = {
+    "low": "low",
+    "medium": "medium",
+    "moderate": "medium",
+    "normal": "medium",
+    "high": "high",
+    "urgent": "immediate",
+    "critical": "immediate",
+    "immediate": "immediate",
+}
+
+
+def _enum_value(value: object, synonyms: dict[str, str]) -> object:
+    """Normalize an enum-like model value (case/spaces/synonyms) when possible."""
+    if not isinstance(value, str):
+        return value
+    key = value.strip().casefold().replace("-", "_").replace(" ", "_")
+    return synonyms.get(key, value.strip().casefold().replace(" ", "_"))
+
+
+def _normalize_output(role: str, data: dict) -> dict:
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    if role == "lead_soc_commander":
+        if "verdict" in out:
+            out["verdict"] = _enum_value(out["verdict"], VERDICT_SYNONYMS)
+        if "severity" in out:
+            out["severity"] = _enum_value(out["severity"], SEVERITY_SYNONYMS)
+        actions = out.get("prioritized_actions")
+        if isinstance(actions, list):
+            fixed = []
+            for item in actions:
+                if isinstance(item, dict):
+                    item = dict(item)
+                    if "priority" in item:
+                        item["priority"] = _enum_value(item["priority"], PRIORITY_SYNONYMS)
+                fixed.append(item)
+            out["prioritized_actions"] = fixed
+    elif role == "offensive_pentest" and "risk_rating" in out:
+        out["risk_rating"] = _enum_value(out["risk_rating"], SEVERITY_SYNONYMS)
+    elif role == "threat_intel_mitre":
+        techniques = out.get("techniques")
+        if isinstance(techniques, list):
+            fixed = []
+            for item in techniques:
+                if isinstance(item, dict):
+                    item = dict(item)
+                    tid = item.get("technique_id")
+                    if isinstance(tid, str):
+                        item["technique_id"] = tid.strip().upper()
+                fixed.append(item)
+            out["techniques"] = fixed
+    return out
+
+
 def parse_agent_output(role: str, data: dict) -> _StrictModel:
     model = ROLE_MODELS[role]
+    normalized = _normalize_output(role, data)
     try:
-        return model.model_validate(data)
+        return model.model_validate(normalized)
     except ValidationError as exc:
         first = exc.errors()[0] if exc.errors() else {}
         location = ".".join(str(part) for part in first.get("loc", ()))

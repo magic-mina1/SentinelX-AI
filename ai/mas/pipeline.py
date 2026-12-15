@@ -106,6 +106,17 @@ def _system_prompt(role: str, language: str) -> str:
     description = AGENT_DESCRIPTIONS[role]
     language_name = LANGUAGE_NAMES.get(language, "English")
     example = json.dumps(JSON_EXAMPLES[role], ensure_ascii=False)
+    constraints = {
+        "lead_soc_commander": (
+            "Allowed verdict values: likely_compromise, suspicious, benign, inconclusive. "
+            "Allowed severity values: low, medium, high, critical. "
+            "Allowed action priority values: low, medium, high, immediate. "
+            "requires_approval must be true.\n"
+        ),
+        "offensive_pentest": (
+            "Allowed risk_rating values: low, medium, high, critical.\n"
+        ),
+    }.get(role, "")
     return (
         f"You are the {title} in the SentinelX AI four-agent security analysis pipeline. "
         f"Your responsibility: {description}\n"
@@ -116,6 +127,7 @@ def _system_prompt(role: str, language: str) -> str:
         f"Write all prose values in {language_name}. Keep JSON keys and MITRE technique IDs unchanged.\n"
         "Cite ONLY event IDs present in the supplied telemetry; never invent event IDs, techniques, "
         "tools, or timestamps. If there are no event IDs, cited_event_ids and nested event_ids must be [].\n"
+        f"{constraints}"
         "Respond with ONLY one valid JSON object matching this exact shape (extra keys are rejected):\n"
         f"{example}"
     )

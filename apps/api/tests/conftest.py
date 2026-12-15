@@ -4,12 +4,21 @@ from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 import pytest_asyncio
 from app.core.config import get_settings
 from app.core.database import Base, get_db
 from app.main import create_app
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+
+@pytest.fixture(autouse=True)
+def _isolate_anthropic_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests offline and deterministic even when a local .env has an API key."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "anthropic_api_key", None)
+    monkeypatch.setattr(settings, "anthropic_base_url", "https://api.anthropic.com")
 
 
 @pytest_asyncio.fixture
