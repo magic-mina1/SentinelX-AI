@@ -1,0 +1,26 @@
+{
+  "checks": {
+    "auth_me_status": 200,
+    "auth_me_full_name": "Abdullah Hammad (Admin)",
+    "auth_me_role": "admin",
+    "notifications_status_before": 200,
+    "notifications_total_before": 4,
+    "telemetry_status": 200,
+    "telemetry_posture": "elevated",
+    "telemetry_events_per_second": 0.0,
+    "notifications_page_has_404_text": false,
+    "notifications_page_has_empty_state": false,
+    "sidebar_count": 1,
+    "sidebar_has_admin_name": true,
+    "header_posture_data_value": "elevated",
+    "header_posture_before_alert": "Elevated Risk",
+    "header_event_rate_before_alert": "0.0 events/sec",
+    "send_test_alert_button_visible": true,
+    "test_alert_row_visible": true,
+    "header_posture_after_alert": "Elevated Risk",
+    "header_event_rate_after_alert": "0.0 events/sec",
+    "notifications_status_after": 200,
+    "notifications_total_after": 5,
+    "notifications_unread_after": 3
+  }
+}

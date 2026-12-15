@@ -11,10 +11,12 @@ export default defineConfig({
     alias: { "@": path.resolve(__dirname, "src") },
   },
   server: {
-    port: 5173,
+    // VITE_PORT / API_PROXY_TARGET allow running verification instances without
+    // disturbing the default dev server (5173 -> localhost:8000).
+    port: Number(process.env.VITE_PORT) || 5173,
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        target: process.env.API_PROXY_TARGET || "http://localhost:8000",
         changeOrigin: true,
       },
     },

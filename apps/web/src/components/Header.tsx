@@ -87,6 +87,7 @@ export default function Header({
   const [activeIndex, setActiveIndex] = React.useState(-1);
 
   const [telemetry, setTelemetry] = React.useState<TelemetryStatus | null>(null);
+  const [telemetryState, setTelemetryState] = React.useState<'loading' | 'ok' | 'error'>('loading');
 
   const searchBoxRef = React.useRef<HTMLDivElement | null>(null);
   const notificationsRef = React.useRef<HTMLDivElement | null>(null);
@@ -99,9 +100,16 @@ export default function Header({
       api
         .telemetryStatus(controller.signal)
         .then((res) => {
-          if (!controller.signal.aborted) setTelemetry(res);
+          if (!controller.signal.aborted) {
+            setTelemetry(res);
+            setTelemetryState('ok');
+          }
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setTelemetryState((current) => (current === 'ok' ? current : 'error'));
+          }
+        });
     };
     load();
     const timer = window.setInterval(load, 10000);
@@ -271,20 +279,33 @@ export default function Header({
     }
   };
 
-  const posture = telemetry?.posture ?? 'secure';
+  const posture = telemetry?.posture ?? null;
   const postureStyle =
     posture === 'critical'
       ? 'text-danger'
       : posture === 'elevated'
         ? 'text-warning'
-        : 'text-success';
-  const postureLabel =
-    posture === 'critical'
-      ? L('وضع حرج', 'Critical posture')
+        : posture === 'secure'
+          ? 'text-success'
+          : 'text-muted';
+  const postureLabel = !telemetry
+    ? telemetryState === 'loading'
+      ? L('جارٍ التحميل…', 'Loading…')
+      : '—'
+    : posture === 'critical'
+      ? L('تنبيه حرج نشط', 'Critical Alert Active')
       : posture === 'elevated'
-        ? L('وضع مرتفع', 'Elevated posture')
-        : L('System secure', 'System secure');
-  const PostureIcon = posture === 'secure' ? ShieldCheck : ShieldAlert;
+        ? L('خطر مرتفع', 'Elevated Risk')
+        : L('النظام آمن', 'System Secure');
+  const PostureIcon =
+    !telemetry && telemetryState === 'loading'
+      ? Loader2
+      : posture === 'secure'
+        ? ShieldCheck
+        : posture === 'critical' || posture === 'elevated'
+          ? ShieldAlert
+          : Info;
+  const postureDataValue = telemetry ? posture : telemetryState;
 
   return (
     <header className="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
@@ -404,22 +425,32 @@ export default function Header({
 
             <div className="hidden 2xl:flex items-center gap-2">
               <div
+                data-testid="header-posture"
+                data-posture={postureDataValue}
                 className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-lg border border-line"
                 title={
                   telemetry
                     ? `${L('آخر تحديث', 'Last update')}: ${new Date(telemetry.last_updated).toLocaleTimeString(locale)} · ${telemetry.open_incidents} ${L('حوادث مفتوحة', 'open incidents')}`
-                    : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
+                    : telemetryState === 'error'
+                      ? L('بيانات القياس غير متاحة', 'Telemetry unavailable')
+                      : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
                 }
               >
-                <PostureIcon className={`w-4 h-4 ${postureStyle}`} aria-hidden="true" />
+                <PostureIcon
+                  className={`w-4 h-4 ${postureStyle} ${!telemetry && telemetryState === 'loading' ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
                 <span className={`text-sm font-medium ${postureStyle}`}>{postureLabel}</span>
               </div>
               <div
+                data-testid="header-event-rate"
                 className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-lg border border-line"
                 title={
                   telemetry
                     ? `${telemetry.events_last_minute} ${L('أحداث في الدقيقة', 'events in the last minute')}`
-                    : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
+                    : telemetryState === 'error'
+                      ? L('بيانات القياس غير متاحة', 'Telemetry unavailable')
+                      : L('جارٍ تحميل بيانات القياس', 'Loading telemetry')
                 }
               >
                 <Activity className="w-4 h-4 text-accent" aria-hidden="true" />
