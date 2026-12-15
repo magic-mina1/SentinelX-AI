@@ -35,7 +35,64 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from app.services.report_types import ReportDataset
+from app.services.report_types import NOT_AVAILABLE, ReportDataset, sanitize_text
+
+ACTION_LABELS = {
+    "block_ip": "Block IP",
+    "block_ip_address": "Block IP",
+    "unblock_ip": "Unblock IP",
+    "contain_host": "Contain Host",
+    "isolate_host": "Isolate Host",
+    "investigate_account": "Investigate Account",
+    "disable_account": "Disable Account",
+    "force_password_reset": "Force Password Reset",
+    "reset_password": "Reset Password",
+    "kill_process": "Kill Process",
+    "quarantine_file": "Quarantine File",
+    "close_incident": "Close Incident",
+    "notify_analyst": "Notify Analyst",
+    "collect_forensics": "Collect Forensics",
+}
+
+
+def action_label(value: str) -> str:
+    """Normalize stored action types such as ``recommend_block_ip`` to ``Block IP``."""
+    raw = sanitize_text(value).strip()
+    key = raw.casefold()
+    if key.startswith("recommend_"):
+        key = key[len("recommend_") :]
+    if key in ACTION_LABELS:
+        return ACTION_LABELS[key]
+    parts = [part for part in key.split("_") if part]
+    if not parts:
+        return raw or "—"
+    return " ".join(
+        "IP" if part in {"ip", "ips"} else ("DNS" if part == "dns" else part.capitalize())
+        for part in parts
+    )
+
+
+def pluralize(count: int, singular: str, plural: str) -> str:
+    return singular if count == 1 else plural
+
+
+def unique_techniques(dataset: ReportDataset) -> list[str]:
+    seen: set[str] = set()
+    items: list[str] = []
+    for technique in dataset.techniques:
+        if technique.technique_id not in seen:
+            seen.add(technique.technique_id)
+            items.append(f"{technique.technique_id} ({technique.technique_name})")
+    return items
+
+
+def ioc_values(dataset: ReportDataset) -> tuple[list[str], list[str]]:
+    ips = sorted(
+        {event.src_ip for event in dataset.events if event.src_ip}
+        | {ip for incident in dataset.incidents for ip in incident.source_ips if ip}
+    )
+    users = sorted({event.username for event in dataset.events if event.username})
+    return ips, users
 
 PAGE_W, PAGE_H = A4
 FRAME_MARGIN_X = 18 * mm
@@ -106,7 +163,7 @@ def _width(text: str, font: str, size: float) -> float:
 
 def _wrap_arabic(text: str, font: str, size: float, max_width: float) -> str:
     """Wrap logical Arabic text, shaping each finished line for visual ordering."""
-    words = re.sub(r"\s+", " ", str(text or "")).strip().split(" ")
+    words = re.sub(r"\s+", " ", sanitize_text(text or "")).strip().split(" ")
     if not words or words == [""]:
         return ""
     lines: list[str] = []
@@ -136,7 +193,7 @@ def _arabic_paragraph(
 def _safe(value: object) -> str:
     if value is None or value == "":
         return "—"
-    return escape(str(value))
+    return escape(sanitize_text(value))
 
 
 def _fmt_dt(value) -> str:
@@ -240,6 +297,18 @@ LABELS = {
         "event_count": "Correlated events",
         "source_ips": "Source IPs",
         "technique_ids": "Technique IDs",
+        "incident_id": "Incident ID",
+        "technique_id": "Technique ID",
+        "timeline_order": "Timeline order: reverse chronological (newest events first).",
+        "sec_severity_dist": "Severity distribution",
+        "sec_evidence": "Evidence and chain of custody",
+        "sec_iocs": "Indicators of compromise",
+        "sec_assets": "Affected assets and identities",
+        "sec_detection": "Detection coverage and gaps",
+        "sec_limitations": "Limitations and appendix",
+        "ioc_ips": "Source IPs",
+        "ioc_users": "Usernames",
+        "compromise_finding": "Likely compromise detected: risk score includes a +30 escalation bonus and host containment is recommended.",
         "no_data": "No incidents matched the selected filters. The report was generated successfully and records this outcome.",
         "no_events": "No security events were available for the selected period.",
         "no_techniques": "No MITRE ATT&CK techniques were recorded for the selected incidents.",
@@ -312,6 +381,18 @@ LABELS = {
         "event_count": "الأحداث المرتبطة",
         "source_ips": "عناوين IP المصدر",
         "technique_ids": "معرّفات التقنيات",
+        "incident_id": "معرّف الحادث",
+        "technique_id": "معرّف التقنية",
+        "timeline_order": "ترتيب الجدول الزمني: عكسي زمنياً (الأحدث أولاً).",
+        "sec_severity_dist": "توزيع الخطورة",
+        "sec_evidence": "الأدلة وسلسلة الحفظ",
+        "sec_iocs": "مؤشرات الاختراق",
+        "sec_assets": "الأصول والهويات المتأثرة",
+        "sec_detection": "تغطية الكشف والفجوات",
+        "sec_limitations": "القيود والملاحق",
+        "ioc_ips": "عناوين IP المصدر",
+        "ioc_users": "أسماء المستخدمين",
+        "compromise_finding": "تم رصد اختراق محتمل: تتضمن درجة الخطورة زيادة تصعيدية +30 ويوصى باحتواء المضيف.",
         "no_data": "لا توجد حوادث مطابقة للفلاتر المحددة. تم إنشاء التقرير بنجاح ويسجل هذه النتيجة.",
         "no_events": "لا توجد أحداث أمنية متاحة للفترة المحددة.",
         "no_techniques": "لم يتم تسجيل تقنيات MITRE ATT&CK للحوادث المحددة.",
@@ -425,12 +506,14 @@ def _styles(lang: str) -> dict[str, ParagraphStyle]:
 
 
 def _heading(text: str, style: ParagraphStyle, lang: str) -> Paragraph:
+    text = sanitize_text(text)
     if lang == "ar" and _has_arabic(text):
         return _arabic_paragraph(text, style, CONTENT_W)
     return Paragraph(escape(text), style)
 
 
 def _body(text: str, style: ParagraphStyle, lang: str) -> Paragraph:
+    text = sanitize_text(text)
     if lang == "ar" and _has_arabic(text):
         return _arabic_paragraph(text, style, CONTENT_W)
     return Paragraph(escape(text), style)
@@ -442,7 +525,7 @@ def _cell(
     lang: str,
     width: float,
 ) -> Paragraph:
-    text = str(value) if value is not None and value != "" else "—"
+    text = sanitize_text(value) if value is not None and value != "" else "—"
     if lang == "ar" and _has_arabic(text):
         return _arabic_paragraph(text, style, max(10, width - 10))
     if lang == "ar":
@@ -511,28 +594,64 @@ def _section_heading(
 
 def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
     s = dataset.summary
+    techs = unique_techniques(dataset)
+    tech_word = pluralize(s.techniques, "Technique", "Techniques")
+    tech_detail = f" — {', '.join(techs)}" if techs else ""
+    actions_total = len(dataset.actions)
+    approved = sum(1 for a in dataset.actions if a.approval_status.casefold() == "approved")
+    pending = sum(1 for a in dataset.actions if a.approval_status.casefold() == "pending")
+    rejected = sum(1 for a in dataset.actions if a.approval_status.casefold() == "rejected")
+    compromised = [item for item in dataset.incidents if item.likely_compromise]
     if lang == "ar":
         if s.incidents == 0:
-            return (
+            base = (
                 f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. "
                 "لم تطابق أي حادثة الفلاتر المحددة."
             )
-        return (
-            f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
-            f"توزيع الخطورة: {s.critical} حرجة، {s.high} عالية، {s.medium} متوسطة، {s.low} منخفضة. "
-            f"متوسط درجة الخطورة {s.avg_risk_score}، ولا يزال {s.open_incidents} حادثة مفتوحة."
+        else:
+            base = (
+                f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
+                f"توزيع الخطورة: {s.critical} حرجة، {s.high} عالية، {s.medium} متوسطة، {s.low} منخفضة. "
+                f"متوسط درجة الخطورة {s.avg_risk_score}، ولا يزال {s.open_incidents} حادثة مفتوحة."
+            )
+        extra = (
+            f" تغطية التقنيات: {s.techniques} {tech_word}{tech_detail}."
+            f" إجراءات الاستجابة: {actions_total} إجراء ({approved} موافق عليه، {pending} معلّق، {rejected} مرفوض)."
+            " الإجراءات المعتمدة فقط مصرّح بتنفيذها؛ الإجراءات المعلّقة تتطلب موافقة محلل."
         )
+        if compromised:
+            extra += (
+                f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
+            )
+        return base + extra
+    event_word = pluralize(s.events, "security event", "security events")
+    incident_word = pluralize(s.incidents, "incident", "incidents")
     if s.incidents == 0:
-        return (
+        base = (
             f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
-            f"SentinelX AI analyzed {s.events} security events. No incidents matched the selected filters."
+            f"SentinelX AI analyzed {s.events} {event_word}. No incidents matched the selected filters."
         )
-    return (
-        f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
-        f"SentinelX AI analyzed {s.events} security events and correlated them into {s.incidents} incidents. "
-        f"Severity distribution: {s.critical} critical, {s.high} high, {s.medium} medium, {s.low} low. "
-        f"The average risk score is {s.avg_risk_score}, and {s.open_incidents} incidents remain open."
+    else:
+        base = (
+            f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
+            f"SentinelX AI analyzed {s.events} {event_word} and correlated them into {s.incidents} {incident_word}. "
+            f"Severity distribution: {s.critical} critical, {s.high} high, {s.medium} medium, {s.low} low. "
+            f"The average risk score is {s.avg_risk_score}, and {s.open_incidents} "
+            f"{pluralize(s.open_incidents, 'incident remains', 'incidents remain')} open."
+        )
+    action_word = pluralize(actions_total, "response action", "response actions")
+    extra = (
+        f" Technique coverage: {s.techniques} {tech_word}{tech_detail}."
+        f" Response actions: {actions_total} {action_word} recorded "
+        f"({approved} approved, {pending} pending, {rejected} rejected). "
+        "Only approved actions are authorized for execution; pending actions require analyst approval."
     )
+    if compromised:
+        extra += (
+            f" Likely compromise detected in {len(compromised)} "
+            f"{pluralize(len(compromised), 'incident', 'incidents')} with a +30 risk score escalation bonus."
+        )
+    return base + extra
 
 
 def _kpi_table(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle]) -> Table:
@@ -756,13 +875,15 @@ def _timeline(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyl
             ]
         )
     story: list = [
+        _body(labels["timeline_order"], styles["body_small"], lang),
+        Spacer(1, 3),
         _table(
             [labels["time"], labels["rule"], labels["description"], labels["source"], labels["src_ip"], labels["username"]],
             rows,
             [27 * mm, 14 * mm, 71 * mm, 20 * mm, 25 * mm, 17 * mm],
             lang,
             styles=styles,
-        )
+        ),
     ]
     if len(dataset.events) > 80:
         story.append(Spacer(1, 4))
@@ -786,9 +907,15 @@ def _techniques(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphSt
     ]
     return [
         _table(
-            [labels["id"], labels["tactic"], labels["technique"], "ID", labels["confidence"]],
+            [
+                labels["incident_id"],
+                labels["tactic"],
+                labels["technique"],
+                labels["technique_id"],
+                labels["confidence"],
+            ],
             rows,
-            [18 * mm, 35 * mm, 83 * mm, 20 * mm, 18 * mm],
+            [20 * mm, 32 * mm, 76 * mm, 26 * mm, 20 * mm],
             lang,
             styles=styles,
         )
@@ -801,7 +928,7 @@ def _actions(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle
         return [_body(labels["no_actions"], styles["body"], lang)]
     rows = [
         [
-            _cell(item.action_type.replace("_", " ").title(), styles["table_cell"], lang, 34 * mm),
+            _cell(action_label(item.action_type), styles["table_cell"], lang, 34 * mm),
             _cell(_priority_label(item.priority, lang), styles["table_cell_center"], lang, 22 * mm),
             _cell(_approval_label(item.approval_status, lang), styles["table_cell_center"], lang, 26 * mm),
             _cell(item.description, styles["table_cell"], lang, 92 * mm),
@@ -934,38 +1061,102 @@ def _build_language_sections(
     story.append(overview_meta)
     story.append(Spacer(1, 8))
 
-    story.append(_section_heading("1", labels["executive"], lang, styles))
+    def _missing() -> list:
+        return [_body(NOT_AVAILABLE, styles["body"], lang)]
+
+    def _section(letter: str, label: str) -> None:
+        story.append(_section_heading(letter, label, lang, styles))
+
+    # A. Executive summary
+    _section("A", labels["executive"])
     story.append(_body(_summary_narrative(dataset, lang), styles["body"], lang))
+    if any(item.likely_compromise for item in dataset.incidents):
+        story.append(_body(labels["compromise_finding"], styles["body"], lang))
     story.append(Spacer(1, 6))
     story.append(_kpi_table(dataset, lang, styles))
-    story.append(Spacer(1, 8))
-    story.append(_heading(labels["severity"], styles["h3"], lang))
-    story.append(_severity_table(dataset, lang, styles))
 
-    story.append(_section_heading("2", labels["incidents"], lang, styles))
-    story.append(_incident_table(dataset, lang, styles))
+    # B. Incident overview
+    _section("B", labels["incidents"])
+    story.append(_incident_table(dataset, lang, styles) if dataset.incidents else _body(NOT_AVAILABLE, styles["body"], lang))
+
+    # C. Incident details
+    _section("C", labels["incident_details"])
     if dataset.incidents:
-        story.append(Spacer(1, 8))
         story.extend(_incident_details(dataset, lang, styles))
-
-    story.append(_section_heading("3", labels["landscape"], lang, styles))
-    story.extend(_landscape(dataset, lang, styles))
-
-    if dataset.scope in {"technical", "full"}:
-        story.append(_section_heading("4", labels["timeline"], lang, styles))
-        story.extend(_timeline(dataset, lang, styles))
-        story.append(_section_heading("5", labels["techniques"], lang, styles))
-        story.extend(_techniques(dataset, lang, styles))
-        story.append(_section_heading("6", labels["actions"], lang, styles))
-        story.extend(_actions(dataset, lang, styles))
-        next_number = 7
     else:
-        next_number = 4
+        story.extend(_missing())
 
-    story.append(_section_heading(str(next_number), labels["recommendations"], lang, styles))
+    # D. Severity distribution
+    _section("D", labels["sec_severity_dist"])
+    story.append(_severity_table(dataset, lang, styles) if dataset.incidents else _body(NOT_AVAILABLE, styles["body"], lang))
+
+    # E. Security event timeline
+    _section("E", labels["timeline"])
+    if dataset.scope in {"technical", "full"} and dataset.events:
+        story.extend(_timeline(dataset, lang, styles))
+    else:
+        story.extend(_missing())
+
+    # F. MITRE ATT&CK techniques
+    _section("F", labels["techniques"])
+    if dataset.techniques:
+        story.extend(_techniques(dataset, lang, styles))
+    else:
+        story.extend(_missing())
+
+    # G. Threat landscape and log sources
+    _section("G", labels["landscape"])
+    if dataset.summary.log_sources or dataset.summary.top_source_ips or dataset.summary.top_rules:
+        story.extend(_landscape(dataset, lang, styles))
+    else:
+        story.extend(_missing())
+
+    # H. Response actions
+    _section("H", labels["actions"])
+    if dataset.actions:
+        story.extend(_actions(dataset, lang, styles))
+    else:
+        story.extend(_missing())
+
+    # I. Evidence and chain of custody
+    _section("I", labels["sec_evidence"])
+    story.extend(_missing())
+
+    # J. Indicators of compromise
+    _section("J", labels["sec_iocs"])
+    iocs, users = ioc_values(dataset)
+    if iocs:
+        story.append(_body(f"{labels['ioc_ips']}: {', '.join(iocs)}", styles["body_small"], lang))
+    if users:
+        story.append(_body(f"{labels['ioc_users']}: {', '.join(users)}", styles["body_small"], lang))
+    if not iocs and not users:
+        story.extend(_missing())
+
+    # K. Affected assets and identities
+    _section("K", labels["sec_assets"])
+    if users:
+        story.append(_body(f"{labels['ioc_users']}: {', '.join(users)}", styles["body_small"], lang))
+    else:
+        story.extend(_missing())
+
+    # L. Detection coverage and gaps
+    _section("L", labels["sec_detection"])
+    story.extend(_missing())
+
+    # M. Recommendations
+    _section("M", labels["recommendations"])
     story.extend(_recommendations(dataset, lang, styles))
-    story.append(_section_heading(str(next_number + 1), labels["methodology"], lang, styles))
+
+    # N. Methodology and data sources
+    _section("N", labels["methodology"])
     story.extend(_methodology(dataset, lang, styles))
+
+    # O. Limitations and appendix
+    _section("O", labels["sec_limitations"])
+    story.append(_body(NOT_AVAILABLE, styles["body"], lang))
+    if dataset.events_truncated:
+        story.append(_body(labels["truncated"], styles["body_small"], lang))
+
     story.append(Spacer(1, 16))
     story.append(
         _body(
@@ -1000,11 +1191,11 @@ def _cover_story(dataset: ReportDataset, styles: dict[str, ParagraphStyle]) -> l
         )
     )
     story.append(Spacer(1, 48))
-    title = dataset.title
+    title = sanitize_text(dataset.title)
     if _has_arabic(title):
         story.append(_arabic_paragraph(title, styles["cover_ar_title"], CONTENT_W))
     else:
-        story.append(Paragraph(escape(title), styles["cover_title"]))
+        story.append(Paragraph(escape(sanitize_text(title)), styles["cover_title"]))
     story.append(
         Paragraph(
             "Incident telemetry, investigation findings and response posture",
@@ -1112,7 +1303,7 @@ def _draw_cover_background(canv: canvas.Canvas, doc, dataset: ReportDataset) -> 
     canv.circle(PAGE_W - 12 * mm, PAGE_H - 36 * mm, 24 * mm, fill=1, stroke=0)
     canv.setFillColor(ACCENT)
     canv.rect(FRAME_MARGIN_X, PAGE_H - 30 * mm, 18 * mm, 2, fill=1, stroke=0)
-    canv.setTitle(dataset.title)
+    canv.setTitle(sanitize_text(dataset.title))
     canv.setAuthor("SentinelX AI")
     canv.setSubject("SOC security incident report")
     canv.setCreator("SentinelX AI report engine")
@@ -1198,7 +1389,7 @@ def render_pdf(dataset: ReportDataset) -> bytes:
         rightMargin=FRAME_MARGIN_X,
         topMargin=FRAME_MARGIN_TOP,
         bottomMargin=FRAME_MARGIN_BOTTOM,
-        title=dataset.title,
+        title=sanitize_text(dataset.title),
         author="SentinelX AI",
         subject="SOC security incident report",
     )

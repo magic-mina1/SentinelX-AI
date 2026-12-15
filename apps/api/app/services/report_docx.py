@@ -11,8 +11,14 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from app.services.report_pdf import LABELS
-from app.services.report_types import ReportDataset
+from app.services.report_pdf import (
+    LABELS,
+    action_label,
+    ioc_values,
+    pluralize,
+    unique_techniques,
+)
+from app.services.report_types import NOT_AVAILABLE, ReportDataset, sanitize_text
 
 NAVY = "08111F"
 NAVY_2 = "111C2E"
@@ -207,6 +213,7 @@ def _write_run(
     font: str | None = None,
     rtl: bool | None = None,
 ) -> None:
+    text = sanitize_text(text)
     is_ar = _has_arabic(text) if rtl is None else rtl
     run = paragraph.add_run(text)
     _set_run_font(
@@ -237,6 +244,7 @@ def _paragraph(
     paragraph.paragraph_format.space_after = Pt(space_after)
     paragraph.paragraph_format.space_before = Pt(space_before)
     paragraph.paragraph_format.line_spacing = 1.18
+    text = sanitize_text(text)
     is_ar = _has_arabic(text) if rtl is None else rtl
     if is_ar:
         _set_bidi_paragraph(paragraph)
@@ -405,28 +413,64 @@ def _short_id(value) -> str:
 
 def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
     s = dataset.summary
+    techs = unique_techniques(dataset)
+    tech_word = pluralize(s.techniques, "Technique", "Techniques")
+    tech_detail = f" — {', '.join(techs)}" if techs else ""
+    actions_total = len(dataset.actions)
+    approved = sum(1 for a in dataset.actions if a.approval_status.casefold() == "approved")
+    pending = sum(1 for a in dataset.actions if a.approval_status.casefold() == "pending")
+    rejected = sum(1 for a in dataset.actions if a.approval_status.casefold() == "rejected")
+    compromised = [item for item in dataset.incidents if item.likely_compromise]
     if lang == "ar":
         if s.incidents == 0:
-            return (
+            base = (
                 f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. "
                 "لم تطابق أي حادثة الفلاتر المحددة."
             )
-        return (
-            f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
-            f"توزيع الخطورة: {s.critical} حرجة، {s.high} مرتفعة، {s.medium} متوسطة، {s.low} منخفضة. "
-            f"متوسط درجة الخطورة {s.avg_risk_score}، ولا يزال {s.open_incidents} حادثة مفتوحة."
+        else:
+            base = (
+                f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
+                f"توزيع الخطورة: {s.critical} حرجة، {s.high} مرتفعة، {s.medium} متوسطة، {s.low} منخفضة. "
+                f"متوسط درجة الخطورة {s.avg_risk_score}، ولا يزال {s.open_incidents} حادثة مفتوحة."
+            )
+        extra = (
+            f" تغطية التقنيات: {s.techniques} {tech_word}{tech_detail}."
+            f" إجراءات الاستجابة: {actions_total} إجراء ({approved} موافق عليه، {pending} معلّق، {rejected} مرفوض)."
+            " الإجراءات المعتمدة فقط مصرّح بتنفيذها؛ الإجراءات المعلّقة تتطلب موافقة محلل."
         )
+        if compromised:
+            extra += (
+                f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
+            )
+        return base + extra
+    event_word = pluralize(s.events, "security event", "security events")
+    incident_word = pluralize(s.incidents, "incident", "incidents")
     if s.incidents == 0:
-        return (
+        base = (
             f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
-            f"SentinelX AI analyzed {s.events} security events. No incidents matched the selected filters."
+            f"SentinelX AI analyzed {s.events} {event_word}. No incidents matched the selected filters."
         )
-    return (
-        f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
-        f"SentinelX AI analyzed {s.events} security events and correlated them into {s.incidents} incidents. "
-        f"Severity distribution: {s.critical} critical, {s.high} high, {s.medium} medium, {s.low} low. "
-        f"The average risk score is {s.avg_risk_score}, and {s.open_incidents} incidents remain open."
+    else:
+        base = (
+            f"Between {_fmt_dt(dataset.period_start)} and {_fmt_dt(dataset.period_end)}, "
+            f"SentinelX AI analyzed {s.events} {event_word} and correlated them into {s.incidents} {incident_word}. "
+            f"Severity distribution: {s.critical} critical, {s.high} high, {s.medium} medium, {s.low} low. "
+            f"The average risk score is {s.avg_risk_score}, and {s.open_incidents} "
+            f"{pluralize(s.open_incidents, 'incident remains', 'incidents remain')} open."
+        )
+    action_word = pluralize(actions_total, "response action", "response actions")
+    extra = (
+        f" Technique coverage: {s.techniques} {tech_word}{tech_detail}."
+        f" Response actions: {actions_total} {action_word} recorded "
+        f"({approved} approved, {pending} pending, {rejected} rejected). "
+        "Only approved actions are authorized for execution; pending actions require analyst approval."
     )
+    if compromised:
+        extra += (
+            f" Likely compromise detected in {len(compromised)} "
+            f"{pluralize(len(compromised), 'incident', 'incidents')} with a +30 risk score escalation bonus."
+        )
+    return base + extra
 
 
 def _add_header_footer(doc, dataset: ReportDataset) -> None:
@@ -688,6 +732,7 @@ def _timeline(doc, dataset: ReportDataset, lang: str) -> None:
         ]
         for event in dataset.events[:100]
     ]
+    _paragraph(doc, labels["timeline_order"], lang=lang, size=8.2, color=MUTED, space_after=3)
     _make_table(
         doc,
         [labels["time"], labels["rule"], labels["description"], labels["source"], labels["src_ip"], labels["username"]],
@@ -717,9 +762,15 @@ def _techniques(doc, dataset: ReportDataset, lang: str) -> None:
     ]
     _make_table(
         doc,
-        [labels["id"], labels["tactic"], labels["technique"], "ID", labels["confidence"]],
+        [
+            labels["incident_id"],
+            labels["tactic"],
+            labels["technique"],
+            labels["technique_id"],
+            labels["confidence"],
+        ],
         rows,
-        [2.0, 4.0, 7.6, 2.2, 2.0],
+        [2.2, 3.8, 7.4, 2.6, 2.0],
         lang,
         align_columns={0: WD_ALIGN_PARAGRAPH.CENTER, 3: WD_ALIGN_PARAGRAPH.CENTER, 4: WD_ALIGN_PARAGRAPH.CENTER},
     )
@@ -732,7 +783,7 @@ def _actions(doc, dataset: ReportDataset, lang: str) -> None:
         return
     rows = [
         [
-            item.action_type.replace("_", " ").title(),
+            action_label(item.action_type),
             _priority_label(item.priority, lang),
             _approval_label(item.approval_status, lang),
             item.description,
@@ -803,33 +854,121 @@ def _build_language(doc, dataset: ReportDataset, lang: str) -> None:
     ]
     _make_table(doc, [], meta, [3.4, 13.2], lang)
 
-    _heading(doc, "1", labels["executive"], lang)
+    def _missing() -> None:
+        _paragraph(doc, NOT_AVAILABLE, lang=lang, size=9.2, color=MUTED, space_after=3)
+
+    # A. Executive summary
+    _heading(doc, "A", labels["executive"], lang)
     _paragraph(doc, _summary_narrative(dataset, lang), lang=lang, size=9.5, color=INK, space_after=6)
+    if any(item.likely_compromise for item in dataset.incidents):
+        _paragraph(doc, labels["compromise_finding"], lang=lang, size=9, bold=True, color=CRITICAL, space_after=5)
     _kpi_table(doc, dataset, lang)
 
-    _heading(doc, "2", labels["incidents"], lang)
-    _incident_table(doc, dataset, lang)
+    # B. Incident overview
+    _heading(doc, "B", labels["incidents"], lang)
+    if dataset.incidents:
+        _incident_table(doc, dataset, lang)
+    else:
+        _missing()
+
+    # C. Incident details
+    _heading(doc, "C", labels["incident_details"], lang)
     if dataset.incidents:
         _incident_details(doc, dataset, lang)
-
-    _heading(doc, "3", labels["landscape"], lang)
-    _landscape(doc, dataset, lang)
-
-    if dataset.scope in {"technical", "full"}:
-        _heading(doc, "4", labels["timeline"], lang)
-        _timeline(doc, dataset, lang)
-        _heading(doc, "5", labels["techniques"], lang)
-        _techniques(doc, dataset, lang)
-        _heading(doc, "6", labels["actions"], lang)
-        _actions(doc, dataset, lang)
-        next_number = 7
     else:
-        next_number = 4
+        _missing()
 
-    _heading(doc, str(next_number), labels["recommendations"], lang)
+    # D. Severity distribution
+    _heading(doc, "D", labels["sec_severity_dist"], lang)
+    if dataset.incidents:
+        s = dataset.summary
+        total = max(1, s.incidents)
+        rows = [
+            [
+                _severity_label(key, lang),
+                str(getattr(s, key)),
+                f"{round(getattr(s, key) / total * 100)}%",
+            ]
+            for key in ("critical", "high", "medium", "low")
+        ]
+        _make_table(
+            doc,
+            [labels["severity"], labels["count"], labels["share"]],
+            rows,
+            [7.0, 3.5, 3.5],
+            lang,
+            align_columns={1: WD_ALIGN_PARAGRAPH.CENTER, 2: WD_ALIGN_PARAGRAPH.CENTER},
+        )
+    else:
+        _missing()
+
+    # E. Security event timeline
+    _heading(doc, "E", labels["timeline"], lang)
+    if dataset.scope in {"technical", "full"} and dataset.events:
+        _timeline(doc, dataset, lang)
+    else:
+        _missing()
+
+    # F. MITRE ATT&CK techniques
+    _heading(doc, "F", labels["techniques"], lang)
+    if dataset.techniques:
+        _techniques(doc, dataset, lang)
+    else:
+        _missing()
+
+    # G. Threat landscape and log sources
+    _heading(doc, "G", labels["landscape"], lang)
+    if dataset.summary.log_sources or dataset.summary.top_source_ips or dataset.summary.top_rules:
+        _landscape(doc, dataset, lang)
+    else:
+        _missing()
+
+    # H. Response actions
+    _heading(doc, "H", labels["actions"], lang)
+    if dataset.actions:
+        _actions(doc, dataset, lang)
+    else:
+        _missing()
+
+    # I. Evidence and chain of custody
+    _heading(doc, "I", labels["sec_evidence"], lang)
+    _missing()
+
+    # J. Indicators of compromise
+    _heading(doc, "J", labels["sec_iocs"], lang)
+    iocs, users = ioc_values(dataset)
+    if iocs:
+        _paragraph(doc, f"{labels['ioc_ips']}: {', '.join(iocs)}", lang=lang, size=8.6, color=INK, space_after=2)
+    if users:
+        _paragraph(doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2)
+    if not iocs and not users:
+        _missing()
+
+    # K. Affected assets and identities
+    _heading(doc, "K", labels["sec_assets"], lang)
+    if users:
+        _paragraph(doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2)
+    else:
+        _missing()
+
+    # L. Detection coverage and gaps
+    _heading(doc, "L", labels["sec_detection"], lang)
+    _missing()
+
+    # M. Recommendations
+    _heading(doc, "M", labels["recommendations"], lang)
     _recommendations(doc, dataset, lang)
-    _heading(doc, str(next_number + 1), labels["methodology"], lang)
+
+    # N. Methodology and data sources
+    _heading(doc, "N", labels["methodology"], lang)
     _methodology(doc, dataset, lang)
+
+    # O. Limitations and appendix
+    _heading(doc, "O", labels["sec_limitations"], lang)
+    _missing()
+    if dataset.events_truncated:
+        _paragraph(doc, labels["truncated"], lang=lang, size=8, color=SUBTLE)
+
     _paragraph(
         doc,
         f"— {labels['end']} —",

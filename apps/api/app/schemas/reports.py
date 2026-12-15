@@ -158,6 +158,8 @@ class ReportIncidentOut(BaseModel):
     event_count: int
     source_ips: list[str]
     techniques: list[str]
+    likely_compromise: bool = False
+    compromise_indicators: list[str] = Field(default_factory=list)
 
 
 class ReportTimelineOut(BaseModel):

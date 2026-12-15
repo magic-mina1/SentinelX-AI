@@ -1,11 +1,36 @@
 """Immutable report dataset types shared by the PDF and DOCX renderers."""
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
 REPORT_CLASSIFICATION = "CONFIDENTIAL — SOC INTERNAL"
 REPORT_CLASSIFICATION_AR = "سري — للاستخدام الداخلي"
+NOT_AVAILABLE = "[NOT AVAILABLE IN SOURCE DATA]"
+
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_SCRIPT_BLOCK_RE = re.compile(r"<\s*script\b[^>]*>.*?<\s*/\s*script\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9:_-]*(?:\s[^<>]*)?/?>")
+
+
+def sanitize_text(value: object) -> str:
+    """Neutralize script/HTML injection and control characters in report text."""
+    if value is None:
+        return ""
+    text = str(value)
+    text = _CONTROL_CHARS_RE.sub("", text)
+    text = _SCRIPT_BLOCK_RE.sub("", text)
+    text = _HTML_TAG_RE.sub("", text)
+    return text.replace("\x00", "")
+
+
+def sanitize_optional(value: object) -> str | None:
+    """Sanitize an optional text value, returning None when empty."""
+    if value is None:
+        return None
+    cleaned = sanitize_text(value)
+    return cleaned if cleaned != "" else None
 
 
 @dataclass(slots=True)
@@ -55,6 +80,8 @@ class ReportIncident:
     event_count: int = 0
     source_ips: list[str] = field(default_factory=list)
     techniques: list[str] = field(default_factory=list)
+    likely_compromise: bool = False
+    compromise_indicators: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

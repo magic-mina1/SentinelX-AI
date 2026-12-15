@@ -28,6 +28,8 @@ from app.services.report_types import (
     ReportIncident,
     ReportSummary,
     ReportTechnique,
+    sanitize_optional,
+    sanitize_text,
 )
 
 DEFAULT_PERIOD_DAYS = 30
@@ -43,6 +45,51 @@ TITLE_DEFAULTS = {
 }
 
 OPEN_STATUSES = {"open", "investigating", "pending_approval"}
+ESCALATION_BONUS = 30
+COMPROMISE_CATEGORIES = {
+    "authentication_success",
+    "privilege_escalation",
+    "execution",
+    "persistence",
+    "exfiltration",
+    "lateral_movement",
+    "malware",
+    "credential_access",
+    "command_and_control",
+}
+COMPROMISE_KEYWORDS = (
+    "compromise",
+    "malware",
+    "ransomware",
+    "rootkit",
+    "privilege escalation",
+    "credential dump",
+    "lateral movement",
+    "exfiltration",
+    "authentication succeeded",
+    "successful login",
+)
+APPROVAL_RANK = {"approved": 0, "pending": 1, "rejected": 2}
+
+
+def _compromise_indicators(
+    incident: Incident,
+    linked_events: list[ReportEvent],
+    technique_names: list[str],
+) -> list[str]:
+    del incident, technique_names  # reserved for future signal sources
+    """Return deterministic evidence that an incident is likely a compromise."""
+    indicators: list[str] = []
+    for event in linked_events:
+        category = (event.event_category or "").strip().casefold()
+        if category in COMPROMISE_CATEGORIES:
+            indicators.append(f"event category '{category}'")
+        description = (event.description or "").casefold()
+        for keyword in COMPROMISE_KEYWORDS:
+            if keyword in description:
+                indicators.append(f"event description mentions '{keyword}'")
+                break
+    return list(dict.fromkeys(indicators))
 
 
 def _as_utc(value: datetime | None) -> datetime:
@@ -116,26 +163,57 @@ class ReportService:
                 technique.technique_id
             )
 
+        tactics_by_incident: dict[UUID, list[str]] = {}
+        for technique in techniques:
+            tactics_by_incident.setdefault(technique.incident_id, []).append(technique.tactic)
+
         report_incidents: list[ReportIncident] = []
         for item in incidents:
             linked_events = events_by_incident.get(item.id, [])
             source_ips = sorted({event.src_ip for event in linked_events if event.src_ip})
+            indicators = _compromise_indicators(
+                item, linked_events, tactics_by_incident.get(item.id, [])
+            )
+            likely_compromise = bool(indicators)
+            base_risk = int(item.risk_score)
+            risk_score = (
+                min(100, base_risk + ESCALATION_BONUS) if likely_compromise else base_risk
+            )
             report_incidents.append(
                 ReportIncident(
                     id=item.id,
-                    title=item.title,
+                    title=sanitize_text(item.title),
                     severity=item.severity.casefold(),
                     status=item.status,
-                    risk_score=int(item.risk_score),
+                    risk_score=risk_score,
                     confidence_score=float(item.confidence_score),
                     first_seen_at=_as_utc(item.first_seen_at),
                     last_seen_at=_as_utc(item.last_seen_at),
-                    summary=item.summary,
+                    summary=sanitize_optional(item.summary),
                     event_count=len(linked_events),
                     source_ips=source_ips,
                     techniques=sorted(set(techniques_by_incident.get(item.id, []))),
+                    likely_compromise=likely_compromise,
+                    compromise_indicators=indicators,
                 )
             )
+            if likely_compromise and not any(
+                action.incident_id == item.id
+                and "contain_host" in action.action_type.casefold()
+                for action in actions
+            ):
+                actions.append(
+                    ReportAction(
+                        incident_id=item.id,
+                        action_type="contain_host",
+                        priority="critical",
+                        description=(
+                            "Likely compromise detected: contain the affected host pending "
+                            "analyst approval (risk score escalated by +30)."
+                        ),
+                        approval_status="pending",
+                    )
+                )
         report_incidents.sort(
             key=lambda item: (_severity_rank(item.severity), -item.risk_score, item.first_seen_at)
         )
@@ -143,7 +221,7 @@ class ReportService:
         summary = self._build_summary(
             report_incidents, events, techniques, actions, sources
         )
-        title = request.title or TITLE_DEFAULTS[request.language.value]
+        title = sanitize_text(request.title or TITLE_DEFAULTS[request.language.value])
         return ReportDataset(
             report_id=uuid4(),
             generated_at=now,
@@ -233,13 +311,13 @@ class ReportService:
             ReportEvent(
                 event_id=row.id,
                 occurred_at=_as_utc(row.occurred_at),
-                rule_id=row.rule_id,
+                rule_id=sanitize_text(row.rule_id),
                 rule_level=int(row.rule_level),
-                description=row.rule_description,
-                source=row.source,
-                src_ip=row.src_ip,
-                username=row.username,
-                event_category=row.event_category,
+                description=sanitize_text(row.rule_description),
+                source=sanitize_text(row.source),
+                src_ip=sanitize_optional(row.src_ip),
+                username=sanitize_optional(row.username),
+                event_category=sanitize_optional(row.event_category),
             )
             for row in event_result.scalars().all()
         ]
@@ -261,9 +339,9 @@ class ReportService:
             key = (incident_id, technique.tactic, technique.technique_id)
             candidate = ReportTechnique(
                 incident_id=incident_id,
-                tactic=technique.tactic,
-                technique_id=technique.technique_id,
-                technique_name=technique.technique_name,
+                tactic=sanitize_text(technique.tactic),
+                technique_id=sanitize_text(technique.technique_id),
+                technique_name=sanitize_text(technique.technique_name),
                 confidence=float(technique.confidence),
             )
             existing = deduped.get(key)
@@ -281,16 +359,34 @@ class ReportService:
             .limit(300)
         )
         result = await self.db.execute(stmt)
-        return [
-            ReportAction(
-                incident_id=row.incident_id,
-                action_type=row.action_type,
-                priority=row.priority,
-                description=row.description,
-                approval_status=row.approval_status,
+        deduped: dict[tuple, ReportAction] = {}
+        for row in result.scalars().all():
+            key = (
+                row.incident_id,
+                (row.action_type or "").strip().casefold(),
+                (row.priority or "").strip().casefold(),
+                (row.description or "").strip().casefold(),
             )
-            for row in result.scalars().all()
-        ]
+            candidate = ReportAction(
+                incident_id=row.incident_id,
+                action_type=sanitize_text(row.action_type),
+                priority=sanitize_text(row.priority),
+                description=sanitize_text(row.description),
+                approval_status=sanitize_text(row.approval_status),
+            )
+            existing = deduped.get(key)
+            if existing is None or APPROVAL_RANK.get(
+                candidate.approval_status.casefold(), 3
+            ) < APPROVAL_RANK.get(existing.approval_status.casefold(), 3):
+                deduped[key] = candidate
+        return sorted(
+            deduped.values(),
+            key=lambda item: (
+                APPROVAL_RANK.get(item.approval_status.casefold(), 3),
+                item.incident_id,
+                item.action_type,
+            ),
+        )
 
     @staticmethod
     def _build_summary(
@@ -376,6 +472,8 @@ class ReportService:
                     event_count=item.event_count,
                     source_ips=item.source_ips,
                     techniques=item.techniques,
+                    likely_compromise=item.likely_compromise,
+                    compromise_indicators=item.compromise_indicators,
                 )
                 for item in dataset.incidents
             ],
