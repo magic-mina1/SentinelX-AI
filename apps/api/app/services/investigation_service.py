@@ -327,23 +327,77 @@ class InvestigationService:
             stream_url=f"/api/v1/investigations/{inv.id}/stream",
         )
 
-    async def stream_investigation(
-        self, investigation_id: UUID, *, can_start: bool = True
+    def _next_event_id(self) -> int:
+        self._sse_counter = getattr(self, "_sse_counter", 0) + 1
+        return self._sse_counter
+
+    async def _replay_checkpoint(
+        self, inv: Investigation, last_event_id: int | None
     ) -> AsyncGenerator[str, None]:
-        """Execute/stream investigation checkpoints as Server-Sent Events."""
+        """Replay persisted checkpoint events, skipping anything up to ``last_event_id``."""
+
+        skip = max(0, last_event_id or 0)
+        emitted = 0
+
+        def _reserve() -> int | None:
+            """Return the next event id to emit, or None when it was already seen."""
+            nonlocal emitted
+            emitted += 1
+            if emitted <= skip:
+                return None
+            return skip + (emitted - skip) if last_event_id is not None else self._next_event_id()
+
+        started_seq = _reserve()
+        if started_seq is not None:
+            yield self._sse(
+                "investigation_started",
+                {"investigation_id": str(inv.id), "mode": "checkpoint_replay"},
+                event_id=started_seq,
+            )
+        for run in await self.inv_repo.list_agent_runs(inv.id):
+            event = {"running": "agent_started", "failed": "agent_failed"}.get(
+                run.status, "agent_completed"
+            )
+            seq = _reserve()
+            if seq is None:
+                continue
+            yield self._sse(
+                event,
+                {"agent_name": run.agent_name, "step_order": run.step_order},
+                event_id=seq,
+            )
+        event = {
+            "failed": "investigation_failed",
+            "completed": "investigation_completed",
+        }.get(inv.status, "investigation_status")
+        seq = _reserve()
+        if seq is not None:
+            yield self._sse(
+                event,
+                {"investigation_id": str(inv.id), "status": inv.status},
+                event_id=seq,
+            )
+
+    async def stream_investigation(
+        self,
+        investigation_id: UUID,
+        *,
+        can_start: bool = True,
+        last_event_id: int | None = None,
+    ) -> AsyncGenerator[str, None]:
+        """Execute/stream investigation checkpoints as resumable Server-Sent Events.
+
+        Every event carries a monotonically increasing ``id`` and a ``retry`` hint.
+        Clients reconnecting with ``Last-Event-ID`` (or ``?last_event_id=``) only
+        receive checkpoint events after that sequence number.
+        """
         inv = await self.inv_repo.get_investigation(investigation_id)
         if inv is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Investigation not found")
 
         if inv.status != "queued" or not can_start:
-            for run in await self.inv_repo.list_agent_runs(inv.id):
-                event = {"running": "agent_started", "failed": "agent_failed"}.get(run.status, "agent_completed")
-                yield self._sse(event, {"agent_name": run.agent_name, "step_order": run.step_order})
-            event = {
-                "failed": "investigation_failed",
-                "completed": "investigation_completed",
-            }.get(inv.status, "investigation_status")
-            yield self._sse(event, {"investigation_id": str(inv.id), "status": inv.status})
+            async for message in self._replay_checkpoint(inv, last_event_id):
+                yield message
             return
 
         claimed = await self.session.execute(
@@ -352,7 +406,9 @@ class InvestigationService:
             .values(status="running", started_at=_utcnow())
         )
         if not claimed.rowcount:
-            yield self._sse("investigation_status", {"investigation_id": str(inv.id), "status": "running"})
+            fresh = await self.inv_repo.get_investigation(inv.id)
+            async for message in self._replay_checkpoint(fresh, last_event_id):
+                yield message
             return
         try:
             await self.session.commit()
@@ -366,16 +422,16 @@ class InvestigationService:
                     update(Investigation)
                     .where(Investigation.id == investigation_id, Investigation.status == "running")
                     .values(
-                        status="failed",
+                        status="partial",
                         completed_at=_utcnow(),
-                        limitations=["Investigation stopped before saving a result."],
+                        limitations=["Stream interrupted before completion. Progress checkpoint saved."],
                     )
                 )
                 if stopped.rowcount:
                     await self.session.execute(
                         update(AgentRun)
                         .where(AgentRun.investigation_id == investigation_id, AgentRun.status == "running")
-                        .values(status="failed", completed_at=_utcnow(), error_message="Investigation stopped")
+                        .values(status="failed", completed_at=_utcnow(), error_message="Stream interrupted")
                     )
                 await self.session.commit()
 
@@ -591,9 +647,9 @@ class InvestigationService:
             incident.status = "pending_approval" if pending else "open"
         return pending
 
-    @staticmethod
-    def _sse(event_name: str, data: dict) -> str:
-        return f"event: {event_name}\ndata: {json.dumps(data)}\n\n"
+    def _sse(self, event_name: str, data: dict, *, event_id: int | None = None) -> str:
+        seq = event_id if event_id is not None else self._next_event_id()
+        return f"id: {seq}\nretry: 3000\nevent: {event_name}\ndata: {json.dumps(data)}\n\n"
 
     async def get_investigation_detail(
         self, investigation_id: UUID

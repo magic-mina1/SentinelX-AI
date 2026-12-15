@@ -5,11 +5,14 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.database import Base, engine
 from app.core.errors import register_exception_handlers
+from app.core.rate_limit import RateLimiter
+from app.core.security import resolve_client_ip
 from app.core.seed import ensure_demo_users
 
 
@@ -38,6 +41,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.state.rate_limiter = RateLimiter()
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -50,6 +55,31 @@ def create_app() -> FastAPI:
     async def attach_request_id(request: Request, call_next):
         req_id = request.headers.get("X-Request-ID") or f"req_{uuid4().hex[:12]}"
         request.state.request_id = req_id
+        path = request.url.path
+        if (
+            settings.rate_limit_enabled
+            and path.startswith(f"{settings.api_v1_prefix}/")
+            and request.method != "OPTIONS"
+        ):
+            ip = resolve_client_ip(request, settings)
+            allowed, retry_after = app.state.rate_limiter.hit(
+                f"api:{ip}",
+                limit=settings.api_rate_limit_requests,
+                window_seconds=settings.api_rate_limit_window_seconds,
+            )
+            if not allowed:
+                return JSONResponse(
+                    status_code=429,
+                    headers={"Retry-After": str(retry_after)},
+                    content={
+                        "error": {
+                            "code": "RATE_LIMITED",
+                            "message": "Too many requests. Please retry later.",
+                            "details": [{"retry_after_seconds": retry_after}],
+                            "request_id": req_id,
+                        }
+                    },
+                )
         response = await call_next(request)
         response.headers["X-Request-ID"] = req_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")

@@ -36,9 +36,46 @@ DEMO_USERS = [
 ]
 
 
+async def _ensure_bootstrap_admin(settings) -> None:
+    """Create the configured production bootstrap admin when it does not exist yet.
+
+    Only runs when both ``BOOTSTRAP_ADMIN_EMAIL`` and ``BOOTSTRAP_ADMIN_PASSWORD``
+    are provided. The password is never logged.
+    """
+    email = (getattr(settings, "bootstrap_admin_email", "") or "").strip().lower()
+    bootstrap_password = getattr(settings, "bootstrap_admin_password", None)
+    if not email or bootstrap_password is None:
+        return
+    password = bootstrap_password.get_secret_value()
+    if len(password) < 12:
+        logger.warning("Bootstrap admin skipped: password must be at least 12 characters")
+        return
+    try:
+        async with AsyncSessionLocal() as session:
+            existing = (
+                await session.execute(select(User).where(User.email == email))
+            ).scalar_one_or_none()
+            if existing is not None:
+                return
+            session.add(
+                User(
+                    email=email,
+                    full_name=getattr(settings, "bootstrap_admin_name", "SentinelX Administrator"),
+                    password_hash=hash_password(password),
+                    role="admin",
+                    is_active=True,
+                )
+            )
+            await session.commit()
+            logger.info("Bootstrap admin account created for %s", email)
+    except Exception as exc:
+        logger.warning("Skipping bootstrap admin seed on startup: %s", type(exc).__name__)
+
+
 async def ensure_demo_users() -> None:
-    """Seed default demo accounts if they do not exist yet."""
+    """Seed demo accounts in allowed environments and optional production bootstrap admin."""
     settings = get_settings()
+    await _ensure_bootstrap_admin(settings)
     if not settings.seed_demo_users:
         return
     if settings.app_env.strip().casefold() not in DEMO_SEED_ENVIRONMENTS:

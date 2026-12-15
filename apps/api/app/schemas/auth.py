@@ -25,3 +25,7 @@ class LoginResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserProfile
+
+
+class LogoutResponse(BaseModel):
+    status: str = "logged_out"

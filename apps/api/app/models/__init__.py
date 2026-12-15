@@ -10,7 +10,7 @@ from app.models.investigations import (
     Investigation,
     ResponseAction,
 )
-from app.models.users import User
+from app.models.users import User, UserSession
 
 __all__ = [
     "AgentRun",
@@ -24,4 +24,5 @@ __all__ = [
     "ResponseAction",
     "SecurityEvent",
     "User",
+    "UserSession",
 ]

@@ -27,10 +27,22 @@ class Settings(BaseSettings):
     trusted_proxy_enabled: bool = False
     trusted_proxy_ips: str = ""
 
+    # Rate limiting
+    rate_limit_enabled: bool = True
+    api_rate_limit_requests: int = Field(default=300, ge=1)
+    api_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    login_rate_limit_attempts: int = Field(default=5, ge=1)
+    login_rate_limit_window_seconds: int = Field(default=300, ge=1)
+
     # Authentication & Security
     jwt_secret_key: str = "dev-secret-key-change-in-production-32b"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
+    # "scrypt" (default) or "argon2" when argon2-cffi is installed.
+    password_hash_scheme: str = "scrypt"
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: SecretStr | None = None
+    bootstrap_admin_name: str = "SentinelX Administrator"
 
     # Database (defaults to local SQLite async for dev/test when Neon URL is unset)
     database_url: str = "sqlite+aiosqlite:///./sentinelx_dev.db"
