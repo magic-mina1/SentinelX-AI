@@ -12,11 +12,11 @@ class Settings(BaseSettings):
 
     # Settings precedence: process env > root .env > apps/api/.env > current dir .env.
     # Use lru_cache on get_settings(); any .env edit requires a backend restart.
+    _repo_root = Path(__file__).resolve().parents[4]
     model_config = SettingsConfigDict(
-        env_file=
-        (
-            Path(__file__).resolve().parents[4] / ".env",
-            Path(__file__).resolve().parents[3] / "apps" / "api" / ".env",
+        env_file=(
+            _repo_root / ".env",
+            _repo_root / "apps" / "api" / ".env",
             Path(".env"),
         ),
         env_file_encoding="utf-8",

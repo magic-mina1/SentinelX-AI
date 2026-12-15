@@ -181,11 +181,12 @@ async def test_provider_derivation_for_three_hosts() -> None:
 def test_settings_reads_apps_api_env() -> None:
     from pathlib import Path
 
-    apps_api_env = Path("apps/api/.env")
+    app_root = Path(__file__).resolve().parents[1]
+    apps_api_env = app_root / ".env"
     if not apps_api_env.exists():
         apps_api_env.write_text("TEST_FLAG_V13=from-apis-env\n")
     try:
-        s = Settings(_env_file=(Path("apps/api/.env"),), _env_override={"TEST_FLAG_V13": None})
+        s = Settings(_env_file=(apps_api_env,), _env_override={"TEST_FLAG_V13": None})
     except TypeError:
         return
     assert "TEST_FLAG_V13" not in s.model_dump()
