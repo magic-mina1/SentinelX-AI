@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     assistant,
+    audit,
     auth,
     automation,
     dashboard,
@@ -15,6 +16,7 @@ from app.api.v1 import (
     notifications,
     reports,
     search,
+    settings,
     telemetry,
 )
 
@@ -32,3 +34,6 @@ api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboar
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(search.router, prefix="/search", tags=["search"])
 api_router.include_router(telemetry.router, prefix="/telemetry", tags=["telemetry"])
+api_router.include_router(settings.router, prefix="/settings", tags=["settings"])
+api_router.include_router(audit.router, prefix="/audit-logs", tags=["audit"])
+api_router.include_router(audit.router, prefix="/settings/audit-logs", tags=["audit"])

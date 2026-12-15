@@ -3,7 +3,7 @@
 - **Last updated:** 2026-12-15
 - **Repository:** `C:\Users\Anton\SentinelX-AI`
 - **Branch / HEAD at start:** `develop` / `23a1174`
-- **Current phase:** v10 Phase 4 complete — notifications/search/telemetry API (Phases 0–4 done)
+- **Current phase:** v10 Phase 5 complete ? settings API (Phases 0?5 done)
 - **Context status:** GREEN
 
 ## Phase 0 — Baseline (before any v10 edit)
@@ -29,7 +29,7 @@
 | 2 Security F-06/F-05/F-07 | **GREEN** | 436 passed, 0 skip (62.84s) | `0e226dc` — global API 300/60s/IP limiter + 429 envelope + `Retry-After`, login 5 failed/300s keyed IP+email, logout endpoint + `user_sessions` jti revocation, optional Argon2 (scrypt default), production bootstrap admin, SSE event IDs + `Last-Event-ID` resume + disconnect -> `partial`; new `tests/test_v10_phase2.py` (6) |
 | 3 Report defects (b)-(g) | **GREEN** | 440 passed, 0 skip (74.77s) | `9fc5d73` — (b) dedupes response actions keeping best approval status; (c) PDF+DOCX 15 sections `A.`–`O.` with `[NOT AVAILABLE IN SOURCE DATA]` placeholders; (d) MITRE headers `Incident ID / Tactic / Technique / Technique ID / Confidence`; (e) pluralization + action labels (`recommend_block_ip` -> `Block IP`) + approval wording; (f) timeline reverse-chronological label; (g) compromise indicators -> +30 capped risk escalation, `likely_compromise`, synthesized `contain_host` pending action; HTML/script/control sanitization in service, PDF (incl. metadata), DOCX; new `tests/test_v10_phase3_reports.py` (4) |
 | 4 Notifications/Search/Telemetry API | **GREEN** | 445 passed, 0 skip (105.80s), Ruff clean | commit below — `Notification`/`NotificationPreference` ORM + `NotificationService` fan-out respecting prefs with severity channel plan (critical: WhatsApp+SMS+Email, high: WhatsApp+Email, medium/low: Email), incident-created/escalated fan-out in ingestion; `/notifications` list/unread-count/PATCH read/POST read alias/read-all/preferences GET+PATCH/test-alert; `/search` across incidents/events/investigations/techniques with per-user rate limit; `/telemetry/status` live posture/event-rate; new `tests/test_v10_phase4_api.py` (5) |
-| 5 Settings API | pending | — | — |
+| 5 Settings API | **GREEN** | 448 passed, 0 skip (99.97s), Ruff clean | commit `1e83f18` ? `PATCH /settings/profile` + `/auth/me` alias, `POST /settings/password` + `/auth/change-password` alias (verifies current, 12-char min, revokes other sessions), `GET /settings/sessions`, `DELETE /settings/sessions/{id}`, `POST /settings/sessions/revoke-others`; `ApiToken` ORM + `GET/POST /settings/tokens`, `DELETE /settings/tokens/{id}` (`sx_` raw token shown once, SHA-256 hash lookup, prefix, expiry, revocation, bearer auth in `get_current_user`); admin-only `GET/POST /settings/users`, `PATCH /settings/users/{id}` with self-lockout + last-admin guards; `GET /settings/export` excluding password/token hashes and raw tokens; admin-only `GET /audit-logs` + `/settings/audit-logs` with filters and audit writes for settings actions; new `tests/test_v10_phase5_settings.py` (3) |
 | 6 Anthropic 4-agent MAS | pending | — | — |
 | 7 Frontend wiring | pending | — | — |
 | 8 Live verification / browser | pending | — | — |

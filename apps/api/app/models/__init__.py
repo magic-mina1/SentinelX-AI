@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models."""
+﻿"""SQLAlchemy ORM models."""
 
 from app.models.events import Incident, IncidentEvent, SecurityEvent
 from app.models.investigations import (
@@ -11,10 +11,11 @@ from app.models.investigations import (
     ResponseAction,
 )
 from app.models.notifications import Notification, NotificationPreference
-from app.models.users import User, UserSession
+from app.models.users import ApiToken, User, UserSession
 
 __all__ = [
     "AgentRun",
+    "ApiToken",
     "AttackTechnique",
     "AuditLog",
     "AutomationRun",

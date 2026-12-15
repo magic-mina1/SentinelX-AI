@@ -20,6 +20,8 @@ from app.core.security import (
 )
 from app.models.users import User, UserSession
 from app.schemas.auth import LoginRequest, LoginResponse, LogoutResponse, UserProfile
+from app.schemas.settings import ChangePasswordRequest, ProfileUpdateRequest, StatusResponse
+from app.services.settings_service import SettingsService
 
 router = APIRouter()
 
@@ -126,3 +128,37 @@ async def get_me(
     if user is None:
         raise AppError(status_code=404, code="NOT_FOUND", message="User not found")
     return UserProfile.model_validate(user)
+
+
+@router.patch("/me", response_model=UserProfile)
+async def update_me(
+    payload: ProfileUpdateRequest,
+    request: Request,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> UserProfile:
+    """Alias for PATCH /settings/profile: update the authenticated profile."""
+    return await SettingsService(db).update_profile(
+        UUID(current_user.id),
+        payload,
+        ip_address=resolve_client_ip(request, settings),
+    )
+
+
+@router.post("/change-password", response_model=StatusResponse)
+async def change_password_alias(
+    payload: ChangePasswordRequest,
+    request: Request,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> StatusResponse:
+    """Alias for POST /settings/password: change password and revoke other sessions."""
+    return await SettingsService(db).change_password(
+        UUID(current_user.id),
+        payload,
+        current_jti=current_user.jti,
+        scheme=settings.password_hash_scheme,
+        ip_address=resolve_client_ip(request, settings),
+    )

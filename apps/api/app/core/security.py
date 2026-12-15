@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.errors import AppError
-from app.models.users import User, UserSession
+from app.models.users import ApiToken, User, UserSession
 
 try:  # Optional dependency: Argon2 is used only when installed and configured.
     from argon2 import PasswordHasher as _Argon2Hasher
@@ -222,6 +222,46 @@ async def get_current_user(
             status_code=401,
             code="UNAUTHORIZED",
             message="Missing bearer authentication token",
+        )
+    raw_token = credentials.credentials
+    if raw_token.startswith("sx_"):
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        token_row = (
+            await db.execute(select(ApiToken).where(ApiToken.token_hash == token_hash))
+        ).scalar_one_or_none()
+        now = datetime.now(UTC)
+        if token_row is None or token_row.revoked_at is not None:
+            raise AppError(
+                status_code=401,
+                code="UNAUTHORIZED",
+                message="Invalid or revoked API token",
+            )
+        if token_row.expires_at is not None:
+            expires_at = token_row.expires_at
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
+            if expires_at <= now:
+                raise AppError(
+                    status_code=401,
+                    code="UNAUTHORIZED",
+                    message="API token has expired",
+                )
+        owner = (
+            await db.execute(select(User).where(User.id == token_row.user_id))
+        ).scalar_one_or_none()
+        if owner is None or not owner.is_active:
+            raise AppError(
+                status_code=401,
+                code="UNAUTHORIZED",
+                message="User account is inactive",
+            )
+        token_row.last_used_at = now
+        await db.commit()
+        return CurrentUser(
+            id=str(owner.id),
+            email=str(owner.email),
+            role=str(owner.role),
+            jti=None,
         )
     try:
         payload = jwt.decode(
