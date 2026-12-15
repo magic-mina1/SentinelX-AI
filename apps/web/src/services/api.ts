@@ -32,7 +32,6 @@ import type {
   SessionInfo,
   SessionListResponse,
   TelemetryStatus,
-  TestAlertResponse,
   TimelineEntry,
   TimelineResponse,
   UserProfile,
@@ -214,16 +213,6 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(patch),
     }),
-  sendTestAlert: (payload: {
-    severity?: string;
-    title?: string;
-    message?: string;
-  }) =>
-    apiFetch<TestAlertResponse>("/notifications/test-alert", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-
   // Account settings
   updateProfile: (payload: { full_name?: string; email?: string }) =>
     apiFetch<UserProfile>("/settings/profile", {

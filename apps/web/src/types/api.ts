@@ -286,12 +286,6 @@ export interface NotificationPreferences {
   updated_at: string;
 }
 
-export interface TestAlertResponse {
-  status: string;
-  channels: string[];
-  notification: NotificationItem;
-}
-
 export interface SearchResultItem {
   type: "incident" | "event" | "investigation" | "technique" | string;
   id: string;
