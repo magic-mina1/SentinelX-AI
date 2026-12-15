@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ShieldAlert, Search } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { api } from "@/services/api";
@@ -15,6 +15,8 @@ const SEVERITY_STYLE: Record<Incident["severity"], string> = {
 export default function IncidentCenter() {
   const { t, locale } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const incidentParam = searchParams.get("incident");
 
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +43,7 @@ export default function IncidentCenter() {
       .then((res) => {
         if (cancelled) return;
         setIncidents(res.items);
-        setSelectedId((current) => current ?? res.items[0]?.id ?? null);
+        setSelectedId((current) => incidentParam ?? current ?? res.items[0]?.id ?? null);
       })
       .catch(() => {
         if (!cancelled) setLoadError(t("تعذّر تحميل الحوادث"));
@@ -55,6 +57,10 @@ export default function IncidentCenter() {
     // Load once on mount; t only changes the error text language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (incidentParam) setSelectedId(incidentParam);
+  }, [incidentParam]);
 
   useEffect(() => {
     if (!selectedId) {

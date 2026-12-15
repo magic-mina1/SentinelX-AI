@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ShieldCheck, User, Lock } from "lucide-react";
+import { User, Lock } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import LanguageToggle from "@/components/LanguageToggle";
+import BrandEmblem from "@/components/BrandEmblem";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function LoginPage() {
@@ -38,7 +39,7 @@ export default function LoginPage() {
       <LanguageToggle className="absolute top-4 end-4" />
       <div className="max-w-md w-full bg-surface rounded-2xl shadow-xl p-8 border border-line">
         <div className="text-center mb-8">
-          <ShieldCheck className="mx-auto h-12 w-12 text-accent mb-2" />
+          <BrandEmblem className="mx-auto h-14 w-14 mb-2" />
           <h2 className="text-2xl font-bold text-content">{t("تسجيل الدخول")}</h2>
           <p className="text-muted mt-2">SentinelX SOC Platform</p>
         </div>

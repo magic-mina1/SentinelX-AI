@@ -1,17 +1,39 @@
 import type {
+  AccountExportResponse,
+  AdminUser,
+  AdminUserListResponse,
+  ApiTokenCreated,
+  ApiTokenInfo,
+  ApiTokenListResponse,
   AssistantResponse,
+  AuditLogItem,
+  AuditLogListResponse,
   AutomationRun,
   DashboardSummary,
   Incident,
   IncidentDetail,
   InvestigationDetail,
   LoginResponse,
+  MasModelsResponse,
+  MasRun,
+  MasRunListResponse,
+  MasRunRequest,
+  MasStatus,
+  NotificationItem,
+  NotificationListResponse,
+  NotificationPreferences,
   ReportPreview,
   ReportRequest,
   ResponseAction,
+  SearchResponse,
   SecurityEvent,
+  SessionInfo,
+  SessionListResponse,
+  TelemetryStatus,
+  TestAlertResponse,
   TimelineEntry,
   UserProfile,
+  UserRole,
 } from "../types/api";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
@@ -82,10 +104,12 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   me: () => apiFetch<UserProfile>("/auth/me"),
+  logout: () => apiFetch<{ status: string }>("/auth/logout", { method: "POST" }),
   dashboardSummary: (signal?: AbortSignal) =>
     apiFetch<DashboardSummary>("/dashboard/summary", { signal }),
   listEvents: (params = "", signal?: AbortSignal) =>
     apiFetch<{ items: SecurityEvent[]; total: number }>(`/events${params}`, { signal }),
+  getEvent: (id: string) => apiFetch<SecurityEvent>(`/events/${id}`),
   listIncidents: (params = "?limit=50", signal?: AbortSignal) =>
     apiFetch<{ items: Incident[]; total: number }>(`/incidents${params}`, { signal }),
   getIncident: (id: string, signal?: AbortSignal) =>
@@ -137,6 +161,131 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  // Global search + live telemetry
+  search: (query: string, limit = 8, signal?: AbortSignal) =>
+    apiFetch<SearchResponse>(
+      `/search?q=${encodeURIComponent(query)}&limit=${limit}`,
+      { signal }
+    ),
+  telemetryStatus: (signal?: AbortSignal) =>
+    apiFetch<TelemetryStatus>("/telemetry/status", { signal }),
+
+  // Notifications
+  listNotifications: (params = "?limit=50", signal?: AbortSignal) =>
+    apiFetch<NotificationListResponse>(`/notifications${params}`, { signal }),
+  unreadNotificationCount: (signal?: AbortSignal) =>
+    apiFetch<{ unread_count: number }>("/notifications/unread-count", { signal }),
+  markNotificationRead: (id: string, isRead = true) =>
+    apiFetch<NotificationItem>(`/notifications/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_read: isRead }),
+    }),
+  markAllNotificationsRead: () =>
+    apiFetch<{ updated: number }>("/notifications/read-all", { method: "POST" }),
+  getNotificationPreferences: () =>
+    apiFetch<NotificationPreferences>("/notifications/preferences"),
+  updateNotificationPreferences: (
+    patch: Partial<
+      Pick<
+        NotificationPreferences,
+        "in_app_enabled" | "incident_alerts" | "approval_alerts" | "report_ready"
+      >
+    >
+  ) =>
+    apiFetch<NotificationPreferences>("/notifications/preferences", {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  sendTestAlert: (payload: {
+    severity?: string;
+    title?: string;
+    message?: string;
+  }) =>
+    apiFetch<TestAlertResponse>("/notifications/test-alert", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // Account settings
+  updateProfile: (payload: { full_name?: string; email?: string }) =>
+    apiFetch<UserProfile>("/settings/profile", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  changePassword: (payload: {
+    current_password: string;
+    new_password: string;
+  }) =>
+    apiFetch<{ status: string }>("/settings/password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listSessions: () =>
+    apiFetch<SessionListResponse>("/settings/sessions"),
+  revokeSession: (id: string) =>
+    apiFetch<{ status: string }>(`/settings/sessions/${id}`, { method: "DELETE" }),
+  revokeOtherSessions: () =>
+    apiFetch<{ revoked: number }>("/settings/sessions/revoke-others", {
+      method: "POST",
+    }),
+  listTokens: () => apiFetch<ApiTokenListResponse>("/settings/tokens"),
+  createToken: (payload: { name: string; expires_in_days?: number | null }) =>
+    apiFetch<ApiTokenCreated>("/settings/tokens", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  revokeToken: (id: string) =>
+    apiFetch<{ status: string }>(`/settings/tokens/${id}`, { method: "DELETE" }),
+  exportAccount: () => apiFetch<AccountExportResponse>("/settings/export"),
+  listUsers: () => apiFetch<AdminUserListResponse>("/settings/users"),
+  createUser: (payload: {
+    email: string;
+    full_name: string;
+    password: string;
+    role: UserRole;
+  }) =>
+    apiFetch<AdminUser>("/settings/users", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateUser: (
+    id: string,
+    payload: {
+      full_name?: string;
+      role?: UserRole;
+      is_active?: boolean;
+    }
+  ) =>
+    apiFetch<AdminUser>(`/settings/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  listAuditLogs: (params = "?limit=50") =>
+    apiFetch<AuditLogListResponse>(`/audit-logs${params}`),
+
+  // Anthropic four-agent MAS
+  masStatus: (signal?: AbortSignal) =>
+    apiFetch<MasStatus>("/mas/status", { signal }),
+  masModels: () => apiFetch<MasModelsResponse>("/mas/models"),
+  listMasRuns: (params = "?limit=20", signal?: AbortSignal) =>
+    apiFetch<MasRunListResponse>(`/mas/runs${params}`, { signal }),
+  getMasRun: (id: string, signal?: AbortSignal) =>
+    apiFetch<MasRun>(`/mas/runs/${id}`, { signal }),
+  analyzeMas: (payload: MasRunRequest, signal?: AbortSignal) =>
+    apiFetch<MasRun>("/mas/analyze", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
+};
+
+export type {
+  AdminUser,
+  ApiTokenInfo,
+  AuditLogItem,
+  NotificationItem,
+  SessionInfo,
 };
 
 export const isAssistantEnabled = (): boolean =>
@@ -161,11 +310,16 @@ export const assistantApi = {
 
 export async function streamInvestigationEvents(
   investigationId: string,
-  onEvent: (eventName: string, data: Record<string, unknown>) => void
+  onEvent: (eventName: string, data: Record<string, unknown>) => void,
+  lastEventId?: string
 ): Promise<void> {
   const token = getToken();
+  const headers: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+  if (lastEventId) headers["Last-Event-ID"] = lastEventId;
   const res = await fetch(`${API_BASE}/investigations/${investigationId}/stream`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers,
   });
   if (!res.ok || !res.body) {
     throw new Error(`Failed to open SSE stream (${res.status})`);

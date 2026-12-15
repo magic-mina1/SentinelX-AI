@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, Play, Pause } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { api } from "@/services/api";
@@ -21,6 +22,8 @@ const REFRESH_MS = 5000;
 
 export default function LiveEvents() {
   const { t, locale } = useLanguage();
+  const [searchParams] = useSearchParams();
+  const eventParam = searchParams.get("event");
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -42,6 +45,27 @@ export default function LiveEvents() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+
+  // Deep link from global search: select the event even if it is outside the latest 50.
+  useEffect(() => {
+    if (!eventParam) return undefined;
+    setSelectedId(eventParam);
+    let cancelled = false;
+    api
+      .getEvent(eventParam)
+      .then((event) => {
+        if (cancelled) return;
+        setEvents((prev) =>
+          prev.some((item) => item.id === event.id)
+            ? prev
+            : [event as unknown as SecurityEvent, ...prev]
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [eventParam]);
 
   useEffect(() => {
     const controller = new AbortController();

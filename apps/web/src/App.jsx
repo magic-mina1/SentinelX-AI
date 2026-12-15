@@ -11,6 +11,8 @@ import AutomationCenter from './pages/AutomationCenter';
 import AgentsInfrastructure from './pages/AgentsInfrastructure';
 import ReportsAnalytics from './pages/ReportsAnalytics';
 import Settings from './pages/Settings';
+import NotificationsCenter from './pages/NotificationsCenter';
+import MasAnalysis from './pages/MasAnalysis';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './context/ThemeContext';
@@ -37,6 +39,8 @@ function AppContent() {
         <Route path="/live-events" element={<LiveEvents />} />
         <Route path="/incident-center" element={<IncidentCenter />} />
         <Route path="/investigation-room" element={<InvestigationRoom />} />
+        <Route path="/mas" element={<MasAnalysis />} />
+        <Route path="/notifications" element={<NotificationsCenter />} />
         <Route path="/attack-timeline" element={<AttackTimeline />} />
         <Route path="/response-center" element={<ResponseCenter />} />
         <Route path="/automation-center" element={<AutomationCenter />} />

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Globe } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 /**
@@ -20,7 +19,6 @@ export default function LanguageToggle({ className = '' }) {
       aria-label={isEn ? 'Language' : 'اللغة'}
       className={`flex items-center gap-2 ${className}`}
     >
-      <Globe className="w-4 h-4 text-dim hidden sm:block" aria-hidden="true" />
       <div className="relative flex items-center w-[88px] h-9 p-[3px] rounded-full bg-surface-alt border border-line shadow-inner">
         <span
           aria-hidden="true"

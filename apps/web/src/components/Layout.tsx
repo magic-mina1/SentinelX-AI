@@ -2,13 +2,36 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import type { AuthUser } from '../context/AuthContext';
 
-export default function Layout({ user }) {
-  const [collapsed, setCollapsed] = React.useState(false);
+const COLLAPSED_KEY = 'sentinelx-sidebar-collapsed';
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+interface LayoutProps {
+  user: AuthUser | null;
+}
+
+export default function Layout({ user }: LayoutProps) {
+  const [collapsed, setCollapsed] = React.useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   React.useEffect(() => {
-    const onKeyDown = (event) => {
+    try {
+      localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+    } catch {
+      // Storage unavailable: collapse still works for this session.
+    }
+  }, [collapsed]);
+
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);
@@ -54,7 +77,7 @@ export default function Layout({ user }) {
           onToggleSidebar={() => setCollapsed((value) => !value)}
           onMenuClick={() => setMobileOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 md:p-8">
+        <main id="main-content" className="flex-1 p-4 sm:p-6 md:p-8">
           <Outlet />
         </main>
       </div>
