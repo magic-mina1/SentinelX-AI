@@ -184,7 +184,9 @@ class AutomationService:
         await session.commit()
         return AutomationTriggerResponse(automation_run_id=run.id, status=run.status)
 
-    async def record_callback(self, req: AutomationCallbackRequest) -> AutomationCallbackResponse:
+    async def record_callback(
+        self, req: AutomationCallbackRequest, *, ip_address: str | None = None
+    ) -> AutomationCallbackResponse:
         """Record or update an automation_runs execution result from an n8n callback."""
         incident = await EventRepository(self.inv_repo.session).get_incident_by_id(req.incident_id)
         if incident is None:
@@ -254,6 +256,7 @@ class AutomationService:
                 "idempotency_key": req.idempotency_key,
                 "external_reference": run.external_reference,
             },
+            ip_address=ip_address,
         )
         await session.commit()
         return AutomationCallbackResponse(
@@ -276,7 +279,12 @@ class InvestigationService:
         self.automation = AutomationService(self.inv_repo)
 
     async def trigger_investigation(
-        self, incident_id: UUID, *, force_rerun: bool = False, actor_id: UUID | None = None
+        self,
+        incident_id: UUID,
+        *,
+        force_rerun: bool = False,
+        actor_id: UUID | None = None,
+        ip_address: str | None = None,
     ) -> InvestigateTriggerResponse:
         incident = await self.event_repo.get_incident_by_id(incident_id)
         if incident is None:
@@ -308,6 +316,7 @@ class InvestigationService:
             resource_type="investigation",
             resource_id=inv.id,
             details={"incident_id": str(incident_id), "trigger_type": "manual", "force_rerun": force_rerun},
+            ip_address=ip_address,
         )
         incident.status = "investigating"
         await self.session.commit()
@@ -662,6 +671,7 @@ class InvestigationService:
         req: ApprovalRequest,
         *,
         actor_id: UUID,
+        ip_address: str | None = None,
     ) -> ResponseActionOut:
         action = await self.inv_repo.get_response_action(req.action_id, incident_id, for_update=True)
         if action is None:
@@ -685,6 +695,7 @@ class InvestigationService:
             resource_type="response_action",
             resource_id=action.id,
             details={"incident_id": str(incident_id), "comment": req.comment},
+            ip_address=ip_address,
         )
         await self.session.flush()
         await self._resume_graph_after_decision(investigation, req.comment)
@@ -707,6 +718,7 @@ class InvestigationService:
         req: ContainIncidentRequest | None,
         *,
         actor_id: UUID,
+        ip_address: str | None = None,
     ):
         incident = await self.event_repo.get_incident_by_id(incident_id)
         if incident is None:
@@ -725,6 +737,7 @@ class InvestigationService:
             resource_type="incident",
             resource_id=incident.id,
             details={"containment_note": note},
+            ip_address=ip_address,
         )
         await self.session.commit()
 
@@ -743,6 +756,7 @@ class InvestigationService:
         req: CloseIncidentRequest,
         *,
         actor_id: UUID,
+        ip_address: str | None = None,
     ):
         incident = await self.event_repo.get_incident_by_id(incident_id)
         if incident is None:
@@ -758,6 +772,7 @@ class InvestigationService:
             resource_type="incident",
             resource_id=incident.id,
             details={"resolution_note": req.resolution_note},
+            ip_address=ip_address,
         )
         await self.session.commit()
 

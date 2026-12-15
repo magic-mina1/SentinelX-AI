@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import ipaddress
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -15,6 +16,59 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _parse_ip(value: str) -> str | None:
+    """Return a normalized IP string, or None when the value is malformed."""
+    candidate = value.strip().strip('"').strip("'")
+    if not candidate:
+        return None
+    if candidate.startswith("[") and "]" in candidate:
+        candidate = candidate[1 : candidate.index("]")]
+    elif candidate.count(":") == 1 and "." in candidate:
+        host, _, port = candidate.rpartition(":")
+        if port.isdigit():
+            candidate = host
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def resolve_client_ip(request: Request, settings: Settings | None = None) -> str:
+    """Resolve the client IP without trusting spoofable forwarding headers by default.
+
+    ``X-Forwarded-For`` is only consulted when ``TRUSTED_PROXY_ENABLED`` is true
+    and the immediate peer address is listed in ``TRUSTED_PROXY_IPS``. In that
+    case the leftmost valid non-trusted address is returned. Malformed or empty
+    headers fall back to the direct peer address.
+    """
+    cfg = settings or get_settings()
+    peer_raw = request.client.host if request.client else "unknown"
+    peer = _parse_ip(peer_raw) or peer_raw
+    if not cfg.trusted_proxy_enabled:
+        return peer
+    trusted = {
+        parsed
+        for item in cfg.trusted_proxy_ips.split(",")
+        if (parsed := _parse_ip(item)) is not None
+    }
+    if peer not in trusted:
+        return peer
+    header = request.headers.get("x-forwarded-for", "")
+    if not header.strip():
+        return peer
+    valid: list[str] = []
+    for part in header.split(","):
+        parsed = _parse_ip(part)
+        if parsed is not None:
+            valid.append(parsed)
+    if not valid:
+        return peer
+    for candidate in valid:
+        if candidate not in trusted:
+            return candidate
+    return valid[0]
 
 
 def hash_password(password: str) -> str:

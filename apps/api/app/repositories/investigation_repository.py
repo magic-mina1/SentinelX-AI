@@ -240,6 +240,7 @@ class InvestigationRepository:
         resource_type: str,
         resource_id: UUID | None,
         details: dict,
+        ip_address: str | None = None,
     ) -> AuditLog:
         log = AuditLog(
             actor_id=actor_id,
@@ -247,6 +248,7 @@ class InvestigationRepository:
             resource_type=resource_type,
             resource_id=resource_id,
             details=details,
+            ip_address=ip_address,
         )
         self.session.add(log)
         return log

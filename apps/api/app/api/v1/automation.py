@@ -2,11 +2,12 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.security import require_roles, verify_n8n_webhook
+from app.core.security import require_roles, resolve_client_ip, verify_n8n_webhook
 from app.repositories.investigation_repository import InvestigationRepository
 from app.schemas.investigations import (
     AutomationCallbackRequest,
@@ -44,11 +45,14 @@ async def trigger_automation(
 )
 async def automation_callback(
     payload: AutomationCallbackRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> AutomationCallbackResponse:
     """Receive signed execution status callbacks from n8n workflows."""
     service = AutomationService(InvestigationRepository(db))
-    return await service.record_callback(payload)
+    return await service.record_callback(
+        payload, ip_address=resolve_client_ip(request, get_settings())
+    )
 
 
 @router.get(

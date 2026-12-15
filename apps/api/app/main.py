@@ -26,11 +26,15 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    docs_enabled = not (
+        settings.app_env.strip().casefold() == "production" and not settings.enable_docs_in_prod
+    )
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if docs_enabled else None,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
         lifespan=lifespan,
     )
 
@@ -51,6 +55,15 @@ def create_app() -> FastAPI:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if not request.url.path.startswith(("/docs", "/redoc")):
+            response.headers.setdefault(
+                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+            )
+        response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        path = request.url.path
+        protected_prefix = f"{settings.api_v1_prefix}/"
+        if path.startswith((f"{protected_prefix}auth/", f"{protected_prefix}reports/")):
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     register_exception_handlers(app)

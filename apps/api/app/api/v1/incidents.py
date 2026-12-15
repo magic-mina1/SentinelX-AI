@@ -2,12 +2,13 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import AppError
-from app.core.security import CurrentUser, require_roles
+from app.core.security import CurrentUser, require_roles, resolve_client_ip
 from app.repositories.event_repository import EventRepository
 from app.repositories.investigation_repository import InvestigationRepository
 from app.schemas.events import (
@@ -94,6 +95,7 @@ async def get_incident_detail(
 )
 async def trigger_investigation(
     incident_id: UUID,
+    request: Request,
     payload: InvestigateRequest | None = None,
     db: AsyncSession = Depends(get_db),
     user: CurrentUser = Depends(require_roles("admin", "analyst")),
@@ -101,7 +103,12 @@ async def trigger_investigation(
     """Queue a multi-agent investigation for an incident."""
     service = InvestigationService(db)
     force_rerun = payload.force_rerun if payload else False
-    return await service.trigger_investigation(incident_id, force_rerun=force_rerun, actor_id=UUID(user.id))
+    return await service.trigger_investigation(
+        incident_id,
+        force_rerun=force_rerun,
+        actor_id=UUID(user.id),
+        ip_address=resolve_client_ip(request, get_settings()),
+    )
 
 
 @router.post(
@@ -110,6 +117,7 @@ async def trigger_investigation(
 )
 async def contain_incident(
     incident_id: UUID,
+    request: Request,
     payload: ContainIncidentRequest | None = None,
     user: CurrentUser = Depends(require_roles("admin", "analyst")),
     db: AsyncSession = Depends(get_db),
@@ -120,6 +128,7 @@ async def contain_incident(
         incident_id,
         payload,
         actor_id=UUID(user.id),
+        ip_address=resolve_client_ip(request, get_settings()),
     )
     return IncidentSummary.model_validate(incident)
 
@@ -130,6 +139,7 @@ async def contain_incident(
 )
 async def close_incident(
     incident_id: UUID,
+    request: Request,
     payload: CloseIncidentRequest,
     user: CurrentUser = Depends(require_roles("admin", "analyst")),
     db: AsyncSession = Depends(get_db),
@@ -140,6 +150,7 @@ async def close_incident(
         incident_id,
         payload,
         actor_id=UUID(user.id),
+        ip_address=resolve_client_ip(request, get_settings()),
     )
     return IncidentSummary.model_validate(incident)
 
@@ -186,6 +197,7 @@ async def get_incident_evidence(
 )
 async def submit_approval(
     incident_id: UUID,
+    request: Request,
     payload: ApprovalRequest,
     user: CurrentUser = Depends(require_roles("admin", "analyst")),
     db: AsyncSession = Depends(get_db),
@@ -196,4 +208,5 @@ async def submit_approval(
         incident_id,
         payload,
         actor_id=UUID(user.id),
+        ip_address=resolve_client_ip(request, get_settings()),
     )

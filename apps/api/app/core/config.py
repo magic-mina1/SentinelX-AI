@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     seed_demo_users: bool = True
+    enable_docs_in_prod: bool = False
+    trusted_proxy_enabled: bool = False
+    trusted_proxy_ips: str = ""
 
     # Authentication & Security
     jwt_secret_key: str = "dev-secret-key-change-in-production-32b"
