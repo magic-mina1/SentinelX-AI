@@ -13,13 +13,10 @@ import {
   Settings,
   Bell,
   LogOut,
-  ChevronLeft,
   PanelLeftClose,
-  PanelLeftOpen,
   Server,
   Zap,
   BrainCircuit,
-  X,
 } from 'lucide-react';
 import BrandEmblem from './BrandEmblem';
 
@@ -49,8 +46,9 @@ export default function Sidebar({
   setCollapsed,
   mobileOpen = false,
   setMobileOpen,
+  isMobile = false,
 }) {
-  const { t, lang } = useLanguage();
+  const { lang } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const collapsedState = collapsed ?? false;
@@ -83,29 +81,23 @@ export default function Sidebar({
           <BrandEmblem className="w-9 h-9 shrink-0" />
           <span className="text-lg font-bold text-content tracking-tight whitespace-nowrap">SentinelX-AI</span>
         </button>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setMobileOpen?.(false)}
-            className="rounded-lg p-2 text-muted transition-colors hover:bg-line hover:text-content md:hidden"
-            aria-label={L('إغلاق الشريط الجانبي', 'Close sidebar')}
-            title={L('إغلاق الشريط الجانبي', 'Close sidebar')}
-          >
-            <X className="w-5 h-5" />
-          </button>
+        {((isMobile && mobileOpen) || (!isMobile && !collapsedState)) && (
           <button
             type="button"
             data-testid="sidebar-toggle"
-            onClick={() => setCollapsedState(!collapsedState)}
-            className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-line hover:text-content md:inline-flex"
-            aria-label={collapsedState ? L('توسيع الشريط الجانبي', 'Expand sidebar') : L('طي الشريط الجانبي', 'Collapse sidebar')}
-            title={collapsedState ? L('توسيع الشريط الجانبي', 'Expand sidebar') : L('طي الشريط الجانبي', 'Collapse sidebar')}
+            onClick={() => {
+              if (isMobile) setMobileOpen?.(false);
+              else setCollapsedState(true);
+            }}
+            className="inline-flex rounded-lg p-2 text-muted transition-colors hover:bg-line hover:text-content"
+            aria-label={L('طي الشريط الجانبي', 'Collapse sidebar')}
+            title={L('طي الشريط الجانبي', 'Collapse sidebar')}
             aria-controls="app-sidebar"
-            aria-expanded={!collapsedState}
+            aria-expanded
           >
-            {collapsedState ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
+            <PanelLeftClose className="w-5 h-5" />
           </button>
-        </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-5">

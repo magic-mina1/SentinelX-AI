@@ -116,3 +116,8 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - Automation: same as v16, re-verified live (state configured_and_failing, 17 failed runs with HTTP 404 + error_message).
 - Search: backend returns all types with `link`/`severity`/`status`/`timestamp`; direct deep links; empty query -> 200 {total:0}; frontend debounce 250ms, grouped dropdown, highlight, keyboard nav, honest empty state; AttackTimeline reads ?technique + ?incident. Reports category exists in UI grouping only (no persisted reports table → no report hits). Tests: new test_v17_search.py (4); suite 181 passed (177 + 4); no existing test edited.
 - Verify: ruff/tsc/build exit 0; dist banned grep 0/12; Playwright all checks PASS; screenshots v17/; e2e_results_v17.json. No push. MAS blocked. EPS snapshot.
+
+## v18 — DeepSeek-style sidebar toggle swap
+- Cleanup: removed unused imports (Sidebar ChevronLeft/X, Header History), unused `t` in Sidebar, unused `lang` in AttackTimeline, and the duplicate mobile X close button (the swap toggle closes the drawer).
+- Toggle swap: one `data-testid="sidebar-toggle"` rendered at a time. Expanded -> Sidebar header (PanelLeftClose, "Collapse sidebar"). Collapsed -> Header far left before page title (PanelLeftOpen, "Expand sidebar"). Mobile: drawer closed -> Header toggle; drawer open -> drawer toggle. Main width 1024 <-> 1280 on 1280px viewport. State persisted in localStorage and applied before first paint.
+- Verify: tsc 0, build 0, dist banned grep 0/12, pytest 181 passed, ruff 0, Playwright all 15 checks PASS. Evidence: screenshots/v18/, e2e_results_v18.json. No push.

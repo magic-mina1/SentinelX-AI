@@ -21,6 +21,16 @@ interface LayoutProps {
 export default function Layout({ user }: LayoutProps) {
   const [collapsed, setCollapsed] = React.useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [isMobile, setIsMobile] = React.useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
+
+  React.useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobile(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -54,6 +64,7 @@ export default function Layout({ user }: LayoutProps) {
         setCollapsed={setCollapsed}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
+        isMobile={isMobile}
         user={user}
       />
       {mobileOpen && (
@@ -66,14 +77,17 @@ export default function Layout({ user }: LayoutProps) {
         />
       )}
       <div
-        className={`flex flex-col transition-all duration-300 ${
+        className={`flex flex-col transition-[margin] duration-200 ${
           collapsed ? 'md:ms-0' : 'md:ms-64'
         }`}
       >
         <Header
           user={user}
+          collapsed={collapsed}
+          isMobile={isMobile}
           mobileNavOpen={mobileOpen}
           onMenuClick={() => setMobileOpen(true)}
+          onToggleSidebar={() => setCollapsed(false)}
         />
         <main id="main-content" className="flex-1 p-4 sm:p-6 md:p-8">
           <Outlet />

@@ -19,7 +19,6 @@ import {
   Info,
   Loader2,
   FileSearch,
-  History,
   Network,
 } from 'lucide-react';
 import { api } from '@/services/api';
@@ -27,7 +26,10 @@ import type { NotificationItem, SearchResultItem, TelemetryStatus } from '@/type
 
 interface HeaderProps {
   user?: { name?: string; full_name?: string; role?: string; email?: string } | null;
+  collapsed?: boolean;
+  isMobile?: boolean;
   onMenuClick: () => void;
+  onToggleSidebar?: () => void;
   mobileNavOpen?: boolean;
 }
 
@@ -126,7 +128,10 @@ const resultIcon = (type: string) => {
 };
 
 export default function Header({
+  collapsed = false,
+  isMobile = false,
   onMenuClick,
+  onToggleSidebar,
   mobileNavOpen = false,
 }: HeaderProps) {
   const { lang, locale } = useLanguage();
@@ -395,18 +400,20 @@ export default function Header({
     <header className="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            data-testid="mobile-sidebar-toggle"
-            onClick={onMenuClick}
-            className="p-2 rounded-lg hover:bg-line transition-colors text-muted hover:text-content md:hidden"
-            aria-label={L('فتح القائمة الرئيسية', 'Open navigation menu')}
-            title={L('فتح القائمة الرئيسية', 'Open navigation menu')}
-            aria-controls="app-sidebar"
-            aria-expanded={mobileNavOpen}
-          >
-            <PanelLeftOpen className="w-5 h-5" />
-          </button>
+          {(isMobile ? !mobileNavOpen : collapsed) && (
+            <button
+              type="button"
+              data-testid="sidebar-toggle"
+              onClick={isMobile ? onMenuClick : onToggleSidebar}
+              className="p-2 rounded-lg hover:bg-line transition-colors text-muted hover:text-content shrink-0"
+              aria-label={L('فتح الشريط الجانبي', 'Expand sidebar')}
+              title={L('فتح الشريط الجانبي', 'Expand sidebar')}
+              aria-controls="app-sidebar"
+              aria-expanded={false}
+            >
+              <PanelLeftOpen className="w-5 h-5" />
+            </button>
+          )}
           <div className="flex items-center gap-2 min-w-0">
             <BrandEmblem className="w-8 h-8 md:hidden shrink-0" />
             <h1

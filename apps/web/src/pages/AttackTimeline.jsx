@@ -4,7 +4,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { api } from '@/services/api';
 
 export default function AttackTimeline() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const [searchParams] = useSearchParams();
   const incidentParam = searchParams.get('incident');
   const techniqueParam = searchParams.get('technique');
