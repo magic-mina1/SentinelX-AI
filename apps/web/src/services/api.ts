@@ -9,6 +9,8 @@ import type {
   AuditLogItem,
   AuditLogListResponse,
   AutomationRun,
+  AgentStatus,
+  AutomationStatus,
   DashboardSummary,
   Incident,
   IncidentDetail,
@@ -32,6 +34,7 @@ import type {
   TelemetryStatus,
   TestAlertResponse,
   TimelineEntry,
+  TimelineResponse,
   UserProfile,
   UserRole,
 } from "../types/api";
@@ -121,10 +124,8 @@ export const api = {
     ),
   getInvestigation: (id: string, signal?: AbortSignal) =>
     apiFetch<InvestigationDetail>(`/investigations/${id}`, { signal }),
-  getTimeline: (incidentId: string) =>
-    apiFetch<{ incident_id: string; items: TimelineEntry[] }>(
-      `/incidents/${incidentId}/timeline`
-    ),
+  getTimeline: (incidentId: string, signal?: AbortSignal) =>
+    apiFetch<TimelineResponse>(`/incidents/${incidentId}/timeline`, { signal }),
   submitApproval: (
     incidentId: string,
     actionId: string,
@@ -140,8 +141,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ resolution_note: resolutionNote }),
     }),
-  listAutomationRuns: () =>
-    apiFetch<{ items: AutomationRun[]; total: number }>("/automation/runs?limit=50"),
+  listAutomationRuns: (params = "?limit=50", signal?: AbortSignal) =>
+    apiFetch<{ items: AutomationRun[]; total: number }>(`/automation/runs${params}`, { signal }),
+  automationStatus: (signal?: AbortSignal) =>
+    apiFetch<AutomationStatus>("/automation/status", { signal }),
+  listResponseActions: (params = "?limit=50", signal?: AbortSignal) =>
+    apiFetch<{ items: ResponseAction[]; total: number; page: number; limit: number }>(`/response-actions${params}`, { signal }),
+  approveResponseAction: (id: string) =>
+    apiFetch<ResponseAction>(`/response-actions/${id}/approve`, {
+      method: "PATCH",
+      body: JSON.stringify({ comment: "Approved from Response Center" }),
+    }),
+  rejectResponseAction: (id: string) =>
+    apiFetch<ResponseAction>(`/response-actions/${id}/reject`, {
+      method: "PATCH",
+      body: JSON.stringify({ comment: "Rejected from Response Center" }),
+    }),
+  agentsStatus: (signal?: AbortSignal) =>
+    apiFetch<AgentStatus[]>("/agents/status", { signal }),
   getIncidentTrend: () =>
     apiFetch<{ trend: Array<{ date: string; count: number }> }>("/reports/incidents"),
   getThreatSources: () =>

@@ -90,3 +90,15 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - Playwright Chrome 5173: 8 pages checked, no 404/500 text; notifications real (no Send Test Alert, no Request failed); /mas configured=false; search ssh total 7.
 - Evidence: screenshots/v14-redo/, e2e_results_v14_redo.json.
 - MAS live BLOCKED (no ANTHROPIC_API_KEY). No push.
+
+## v15 — Phase B gate (honest pages)
+- Secret audit: scripts/darwin_demo_api_key_finder.py clean (prints only set/empty + length of ANTHROPIC_API_KEY, never the value). Kept.
+- aiohttp added to apps/api/requirements.txt (needed by scripts/import_wazuh_sample.py).
+- FIX 1 Attack Timeline: real GET /incidents/{id}/timeline + attack_techniques; 615B1F3B -> 43 items, 13 events, 4 MITRE techniques. Banned strings (185.199.110.72, Repeated SSH failures, Backdoor account created) absent from DOM and dist.
+- FIX 2 Response Center: GET /response-actions + PATCH /{id}/approve|reject; 15 real rows, 0 pending -> "No pending response actions". No ACT-01/INC-1047.
+- FIX 3 Automation Center: GET /automation/runs (17 real) + GET /automation/status. No 1420/85/310/"2 min ago". Test proves configured=false with env unset.
+- FIX 4 Agents: GET /agents/status -> 5 real agents (registry has 5, not 6) with real last_status/duration/run_count; no CPU/RAM faked.
+- FIX 5/6 Settings: test-alert button + severity dropdown removed from Notifications tab; preference descriptions localized with L(ar, en); EN mode has no Arabic in Settings.
+- FIX 7: deterministic fallback message left honest; no key invented.
+- Verify: pytest 174 passed (169 + 5 new, repo root), ruff/tsc/build exit 0, Playwright 12 pages no 404/500 and no banned strings. Evidence: screenshots/v15/, e2e_results_v15.json.
+- MAS still blocked (ANTHROPIC_API_KEY missing). EPS 0.0 expected when idle (60s snapshot). No push.

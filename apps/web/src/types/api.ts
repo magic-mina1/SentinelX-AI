@@ -119,6 +119,25 @@ export interface TimelineEntry {
   details: Record<string, unknown>;
 }
 
+export interface TimelineResponse {
+  incident_id: string;
+  items: TimelineEntry[];
+  attack_techniques: AttackTechnique[];
+}
+
+export interface AutomationStatus {
+  configured: boolean;
+  reason: string;
+}
+
+export interface AgentStatus {
+  agent_name: string;
+  last_status: string | null;
+  last_run_at: string | null;
+  duration_ms: number | null;
+  run_count: number;
+}
+
 export interface AutomationRun {
   id: string;
   incident_id: string;

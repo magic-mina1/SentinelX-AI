@@ -13,6 +13,7 @@ from app.schemas.investigations import (
     AutomationCallbackRequest,
     AutomationCallbackResponse,
     AutomationRunOut,
+    AutomationStatusOut,
     AutomationTriggerRequest,
     AutomationTriggerResponse,
     PaginatedAutomationRunsResponse,
@@ -20,6 +21,25 @@ from app.schemas.investigations import (
 from app.services.investigation_service import AutomationService
 
 router = APIRouter()
+
+
+@router.get(
+    "/status",
+    response_model=AutomationStatusOut,
+    dependencies=[Depends(require_roles("admin", "analyst", "viewer"))],
+)
+async def automation_status() -> AutomationStatusOut:
+    """Report whether n8n is configured (webhook base URL set)."""
+    base_url = get_settings().n8n_webhook_base_url
+    configured = bool(base_url)
+    return AutomationStatusOut(
+        configured=configured,
+        reason=(
+            "n8n webhook base URL is configured."
+            if configured
+            else "n8n not connected — configure N8N_WEBHOOK_BASE_URL."
+        ),
+    )
 
 
 @router.post(

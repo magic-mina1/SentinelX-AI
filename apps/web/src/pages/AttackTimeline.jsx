@@ -1,16 +1,38 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { GitCommitHorizontal as Timeline, CheckCircle2, AlertCircle, Clock, ArrowRight } from 'lucide-react';
-
+import { api } from '@/services/api';
 
 export default function AttackTimeline() {
-  const { t } = useLanguage();
-  const ATTACK_STEPS = [
-    { step: t('1. الوصول الأولي'), time: '14:42:00', title: t('فشل SSH متكرر'), desc: t('محاولة تسجيل دخول فاشلة من IP 185.199.110.72'), status: 'completed' },
-    { step: t('2. التنفيذ'), time: '14:43:15', title: t('تشغيل سكربت مشبوه'), desc: t('تم تنفيذ أمر غير مصرح به على الخادم'), status: 'completed' },
-    { step: t('3. الثبات'), time: '14:45:00', title: t('إنشاء حساب خلفي'), desc: t('إضافة حساب جديد بصلاحيات جذرية'), status: 'running' },
-    { step: t('4. الاستخلاص'), time: '14:48:30', title: t('نقل بيانات حساسة'), desc: t('محاولة إرسال بيانات إلى خادم خارجي'), status: 'pending' },
-  ];
+  const { t, lang } = useLanguage();
+  const [incidents, setIncidents] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [timeline, setTimeline] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api.listIncidents('?limit=20', ctrl.signal).then((res) => {
+      const items = res.items || [];
+      setIncidents(items);
+      if (items.length) setSelectedId(items[0].id);
+      else setLoading(false);
+    }).catch((e) => { if (e.name !== 'AbortError') { setError(String(e.message || e)); setLoading(false); } });
+    return () => ctrl.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const ctrl = new AbortController();
+    setLoading(true);
+    api.getTimeline(selectedId, ctrl.signal).then(setTimeline).catch((e) => {
+      if (e.name !== 'AbortError') setError(String(e.message || e));
+    }).finally(() => setLoading(false));
+    return () => ctrl.abort();
+  }, [selectedId]);
+
+  const items = timeline?.items || [];
+  const techniques = timeline?.attack_techniques || [];
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -20,21 +42,51 @@ export default function AttackTimeline() {
       </div>
 
       <div className="card p-6 glass rounded-2xl shadow-card space-y-6">
-        <div className="relative border-s-2 border-line ps-6 space-y-8 ms-4">
-          {ATTACK_STEPS.map((item, i) => (
-            <div key={i} className="relative">
-              <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-canvas ${item.status === 'completed' ? 'bg-success' : item.status === 'running' ? 'bg-accent-strong animate-pulse' : 'bg-dim'}`} />
-              <div className="card p-5 glass rounded-xl border border-line">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono text-accent">{item.step}</span>
-                  <span className="text-xs text-dim font-mono">{item.time}</span>
+        {incidents.length > 1 && (
+          <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="py-2 px-3 bg-canvas border border-line rounded-xl text-sm text-content">
+            {incidents.map((inc) => (
+              <option key={inc.id} value={inc.id}>{inc.title} ({inc.severity})</option>
+            ))}
+          </select>
+        )}
+
+        {error ? (
+          <p className="text-sm text-danger">{t('تعذّر تحميل البيانات')} — {error}</p>
+        ) : loading ? (
+          <p className="text-sm text-muted">{t('جارٍ التحميل...')}</p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted text-center py-8">{t('لا توجد بيانات للجدول الزمني بعد')}</p>
+        ) : (
+          <div className="relative border-s-2 border-line ps-6 space-y-6 ms-4">
+            {items.map((item, i) => (
+              <div key={i} className="relative">
+                <div className={`absolute -start-[31px] top-0 w-4 h-4 rounded-full border-2 border-canvas ${item.entry_type === 'event' ? 'bg-success' : item.entry_type === 'agent_run' ? 'bg-accent-strong' : 'bg-dim'}`} />
+                <div className="card p-4 glass rounded-xl border border-line">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-mono text-accent">{item.entry_type}</span>
+                    <span className="text-xs text-dim font-mono">{new Date(item.timestamp).toLocaleString()}</span>
+                  </div>
+                  <h3 className="text-base font-bold text-content">{item.title}</h3>
+                  {item.details?.rule_id && <p className="text-xs text-muted font-mono">Rule {item.details.rule_id} · {item.details.src_ip || ''}</p>}
+                  {item.details?.status && <p className="text-xs text-muted">{item.details.status}</p>}
                 </div>
-                <h3 className="text-lg font-bold text-content mb-1">{item.title}</h3>
-                <p className="text-sm text-muted">{item.desc}</p>
               </div>
+            ))}
+          </div>
+        )}
+
+        {techniques.length > 0 && (
+          <div className="border-t border-line pt-4">
+            <h2 className="text-sm font-semibold text-content mb-3">{t('تقنيات MITRE ATT&CK')}: {techniques.length}</h2>
+            <div className="flex flex-wrap gap-2">
+              {techniques.map((tech) => (
+                <span key={tech.id} className="px-2.5 py-1 rounded-full text-xs font-mono bg-accent/10 text-accent border border-accent/30" title={tech.rationale}>
+                  {tech.technique_id} · {tech.tactic}
+                </span>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

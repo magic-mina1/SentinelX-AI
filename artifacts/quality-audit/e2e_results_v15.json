@@ -1,0 +1,206 @@
+{
+  "api": {
+    "agents_status": [
+      {
+        "agent_name": "log_analyst",
+        "last_status": "completed",
+        "last_run_at": "2026-12-15T18:54:18.954335",
+        "duration_ms": 21,
+        "run_count": 5
+      },
+      {
+        "agent_name": "correlation_agent",
+        "last_status": "completed",
+        "last_run_at": "2026-12-15T18:54:18.985825",
+        "duration_ms": 289,
+        "run_count": 5
+      },
+      {
+        "agent_name": "threat_hunter",
+        "last_status": "completed",
+        "last_run_at": "2026-12-15T18:54:19.316871",
+        "duration_ms": 37,
+        "run_count": 5
+      },
+      {
+        "agent_name": "incident_analyst",
+        "last_status": "completed",
+        "last_run_at": "2026-12-15T18:54:19.387701",
+        "duration_ms": 69,
+        "run_count": 5
+      },
+      {
+        "agent_name": "response_advisor",
+        "last_status": "completed",
+        "last_run_at": "2026-12-15T18:54:19.512665",
+        "duration_ms": 59,
+        "run_count": 5
+      }
+    ],
+    "automation_status": {
+      "configured": true,
+      "reason": "n8n webhook base URL is configured."
+    },
+    "response_actions_pending": {
+      "items": [],
+      "total": 0,
+      "page": 1,
+      "limit": 5
+    },
+    "mas_status": {
+      "configured": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-5",
+      "base_url": "https://api.anthropic.com",
+      "version": "2023-06-01",
+      "max_tokens": 2048,
+      "live": false,
+      "agents": [
+        {
+          "role": "telemetry_forensics",
+          "title": "Telemetry / Forensics Analyst",
+          "description": "Reconstructs facts and timeline from telemetry with event-ID citations.",
+          "output_schema": "TelemetryForensicsOutput"
+        },
+        {
+          "role": "threat_intel_mitre",
+          "title": "Threat Intel / MITRE ATT&CK Analyst",
+          "description": "Maps observed behavior to MITRE ATT&CK techniques with evidence.",
+          "output_schema": "ThreatIntelMitreOutput"
+        },
+        {
+          "role": "offensive_pentest",
+          "title": "Offensive / Pentest Analyst",
+          "description": "Models adversary attack paths and safe validation tests.",
+          "output_schema": "OffensivePentestOutput"
+        },
+        {
+          "role": "lead_soc_commander",
+          "title": "Lead SOC Commander",
+          "description": "Synthesizes findings, verdict, severity, and prioritized actions.",
+          "output_schema": "LeadSocCommanderOutput"
+        }
+      ],
+      "error": null
+    }
+  },
+  "pages": {
+    "attack-timeline": {
+      "route": "/attack-timeline",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nAttack Timeline\n\nDetected attack stages and MITRE ATT&CK techniques\n\nCorrelated Security Activity on xxx from 8.220.202.246 (165 events) (medium)\nCorrelated Security Activity on linux-prod-01 from 203.0.113.50 (13 events) (high)\nevent\n12/15/2026, 8:51:22 PM\nWeb server 400 error code.\n\nRule 31101 · 8.220.202.246\n\nevent\n12/15/2026, 8:51:22 PM\nsshd: Attempt to login using a non-existent user\n\nRule 5710 · 45.55.159.241\n\nevent\n12/15/2026, 8:51:22 PM\nsshd: Attempt to login using a non-existent user\n\nRule 5710 · 45.55.159.241\n\nevent\n12/15/2026, 8:51:23 PM\nsshd: Attemp",
+      "has_timeline_event_title": false
+    },
+    "response-center": {
+      "route": "/response-center",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nResponse Center\n\nReview and approve AI-suggested actions (Human-in-the-Loop)\n\n83af538f\na973c0c6\nmedium\napproved\nrecommend_block_ip\n\nConsider blocking the source IP at the perimeter after analyst review.\n\nOperational risk: medium\n\n12/15/2026, 6:54:19 PM\n\nApproved & executed\nf7afe66a\na973c0c6\nmedium\napproved\nreview_login_history\n\nReview login history for the affected account and source IP.\n\nOperational risk: low\n\n12/15/2026, 6:54:19 PM\n\nApproved & executed\n15b9659d\na973c0c6\nmedium\napproved\ncreate_ticket\n\nOpen a tracking ticket for this incident with the evidence ",
+      "has_no_pending_text": false
+    },
+    "automation-center": {
+      "route": "/automation-center",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nAutomation Center (n8n Workflows)\n\nMonitor and run automated workflows integrated with FastAPI\n\nn8n connected — n8n webhook base URL is configured.\n\nworkflow_b_approval\nfailed\n\nIncident: a973c0c6 · 12/15/2026, 6:54:58 PM\n\nCompleted: 12/15/2026, 6:55:01 PM\n\n4fd2290f\nworkflow_b_approval\nfailed\n\nIncident: a973c0c6 · 12/15/2026, 6:54:39 PM\n\nCompleted: 12/15/2026, 6:54:41 PM\n\nc413f12e\nworkflow_b_approval\nfailed\n\nIncident: a973c0c6 · 12/15/2026, 6:54:27 PM\n\nCompleted: 12/15/2026, 6:54:32 PM\n\n488a9069\nworkflow_a_triage\nfailed\n\nIncident: a973c0c6 · 12/15/2026, 6:52:17 ",
+      "has_not_connected": false
+    },
+    "agents-infrastructure": {
+      "route": "/agents-infrastructure",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nAgents & Infrastructure\n\nMonitor AI agent health and infrastructure services\n\nlog_analyst\n\n5 runs\n\ncompleted\nLast run:12/15/2026, 6:54:18 PM\nDuration (ms):21\ncorrelation_agent\n\n5 runs\n\ncompleted\nLast run:12/15/2026, 6:54:18 PM\nDuration (ms):289\nthreat_hunter\n\n5 runs\n\ncompleted\nLast run:12/15/2026, 6:54:19 PM\nDuration (ms):37\nincident_analyst\n\n5 runs\n\ncompleted\nLast run:12/15/2026, 6:54:19 PM\nDuration (ms):69\nresponse_advisor\n\n5 runs\n\ncompleted\nLast run:12/15/2026, 6:54:19 PM\nDuration (ms):59",
+      "has_log_analyst": true,
+      "has_never_run": false
+    },
+    "settings": {
+      "route": "/settings",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nSettings\n\nManage profile, security, notifications and permissions.\n\nProfile\nSecurity\nNotifications\nPermissions (RBAC)\nAudit Log\nProfile\n\nUpdate your display name and email address.\n\nExport account data\nFull name\nEmail address\nSave profile\nAppearance\n\nChoose dark or light mode; the choice is stored in the browser.\n\nDark mode\nLight mode",
+      "notifications_tab_has_send_test_alert": false,
+      "notifications_tab_has_severity_label": false,
+      "notifications_tab_has_arabic": false
+    },
+    "soc-overview": {
+      "route": "/soc-overview",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nSOC Overview\n\nLive security posture and threat landscape in real time\n\nLast update: 21:38:34 UTC\nPause updates\nRefresh data\nThreat Activity Timeline\n\n100 / 178 events (truncated at 100 max), UTC\n\n1h\n6h\n24h\n22:38 – 21:38 UTC\n22:38\n10:38\n21:38\nThreat Activity Timeline (24h, UTC)\nTime (UTC)\tEvents\n22:38–23:38\t0\n23:38–00:38\t0\n00:38–01:38\t0\n01:38–02:38\t0\n02:38–03:38\t0\n03:38–04:38\t0\n04:38–05:38\t0\n05:38–06:38\t0\n06:38–07:38\t0\n07:38–08:38\t0\n08:38–09:38\t0\n09:38–10:38\t0\n10:38–11:38\t0\n11:38–12:38\t0\n12:38–13:38\t0\n13:38–14:38\t0\n14:38–15:38\t0\n15:38–16:38\t0\n16:38–17:38\t0\n17:38"
+    },
+    "notifications": {
+      "route": "/notifications",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nNotifications\n\nAll in-app incident, approval and report notifications.\n\nAll\nUnread\nRefresh\nMark all read\nCorrelated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\nhigh\n\nSSH authentication failed\n\n12/15/2026, 8:28:47 PM\nChannels: email\nOpen incident\n[LOW] sshd: Attempt to login using a non-existent user on xxx from 45.55.159.241\nlow\n\nsshd: Attempt to login using a non-existent user\n\n12/15/2026, 6:52:17 PM\nChannels: email\nOpen incident"
+    },
+    "reports": {
+      "route": "/reports",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nReports & Analytics\nSOC\n\nProfessional investigation reports in Arabic and English, as PDF and Word\n\nReport builder\nAnalytics\nReport scope\n\nChoose the level of detail for the final file\n\nExecutive\nExecutive summary and key metrics only\nTechnical\nIncludes the timeline and MITRE ATT&CK techniques\nFull\nAll details including response actions\nReport language\n\nSupports Arabic, English and a bilingual edition\n\nArabic\nEnglish\nArabic + English\nDate range\n\nApplied to the incidents and events in the report\n\nLast 7 days\nLast 30 days\nLast 90 days\nFrom\nTo\nIncidents\n\nLeave emp"
+    },
+    "mas": {
+      "route": "/mas",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": true,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nAnthropic four-agent MAS\n\nPipeline: Telemetry/Forensics → Threat Intel/MITRE → Offensive/Pentest → Lead SOC Commander.\n\nRefresh status\nProvider not configured (ANTHROPIC_API_KEY missing)\nProvider: anthropic\nModel: claude-sonnet-4-5\nhttps://api.anthropic.com\n1\nTelemetry / Forensics\n\nReconstructs facts and timeline from telemetry with event-ID citations.\n\nTelemetryForensicsOutput\n\n2\nThreat Intel / MITRE\n\nMaps observed behavior to MITRE ATT&CK techniques with evidence.\n\nThreatIntelMitreOutput\n\n3\nOffensive / Pentest\n\nModels adversary attack paths and safe validatio"
+    },
+    "live-events": {
+      "route": "/live-events",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nLive Events\n\nReal-time security events from Wazuh\n\nRefreshes every 5 seconds\nPause updates\nAll severities\nCritical\nHigh\nMedium\nLow\nTime\tSeverity\tEvent type\tSource IP\tAsset\n9:28:05 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:27:54 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:27:43 PM\t5\tWeb server 400 error code.\t8.220.202.246\txxx\n9:27:32 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:27:21 PM\t5\tsshd: Attempt to login using a non-existent user\t45.55.159.241\txxx\n9:24:43 PM\t5\tsshd: Attempt to login usi"
+    },
+    "incident-center": {
+      "route": "/incident-center",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nIncident Center\n\nManage and track security incidents\n\nActive incidents\n\n2\n\nCritical today\n\n0\n\nResolved\n\n0\n\nMean time to resolve\n\n-\n\nAll statuses\nOpen\nInvestigating\nPending approval\nContained\nResolved\nIncident ID\tSeverity\tTitle\tStatus\tRisk score\na973c0c6\tmedium\tCorrelated Security Activity on xxx from 8.220.202.246 (165 events)\tOpen\t36 / 100\n615b1f3b\thigh\tCorrelated Security Activity on linux-prod-01 from 203.0.113.50 (13 events)\tOpen\t71 / 100\nIncident details\na973c0c6\nmedium\n\nsshd: Attempt to login using a non-existent user\n\nRisk score\n\n36 / 100\n\nStatus\n\nOpen\n\n"
+    },
+    "investigation-room": {
+      "route": "/investigation-room",
+      "banned_found": [],
+      "has_404": false,
+      "has_500": false,
+      "has_arabic": false,
+      "snippet": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nSentinelX-AI\nElevated Risk\n0.0 events/sec\nAR\nEN\nInvestigation Room\n\nPick an incident in the Incident Center to open its investigation"
+    }
+  },
+  "checks": {
+    "attack_timeline_no_banned": true,
+    "response_center_no_banned": true,
+    "automation_center_no_banned": true,
+    "agents_no_banned": true,
+    "settings_no_send_test_alert": true,
+    "settings_no_severity_dropdown": true,
+    "settings_en_no_arabic": true,
+    "agents_status_rows": 5,
+    "automation_status_configured": true,
+    "mas_configured_false": true,
+    "no_regression_404_500": true
+  }
+}

@@ -1,15 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { Zap, Play, CheckCircle2, Clock, AlertTriangle, ArrowRight } from 'lucide-react';
-
+import { api } from '@/services/api';
+import { Zap } from 'lucide-react';
 
 export default function AutomationCenter() {
   const { t } = useLanguage();
-  const WORKFLOWS = [
-    { id: 'WF-1', name: 'Incident Triage Workflow', desc: t('استقبال التنبيهات من Wazuh وتصنيفها آلياً عبر FastAPI'), status: 'active', lastRun: t('منذ دقيقتين'), runs: 1420 },
-    { id: 'WF-2', name: 'Human Approval & Response', desc: t('إرسال طلبات الموافقة للمحللين ثم تنفيذ أوامر العزل والحظر'), status: 'active', lastRun: t('منذ 15 دقيقة'), runs: 85 },
-    { id: 'WF-3', name: 'Incident Lifecycle & Notifications', desc: t('تحديث حالة الحادثة وإرسال إشعارات وإنشاء تذاكر GitHub Issues'), status: 'active', lastRun: t('منذ ساعة'), runs: 310 },
-  ];
+  const [status, setStatus] = useState(null);
+  const [runs, setRuns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [st, res] = await Promise.all([api.automationStatus(), api.listAutomationRuns('?limit=50')]);
+        if (cancelled) return;
+        setStatus(st);
+        setRuns(res.items || []);
+      } catch (e) {
+        if (!cancelled) setError(String(e.message || e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -18,26 +34,36 @@ export default function AutomationCenter() {
         <p className="text-muted text-sm">{t('مراقبة وتشغيل مسارات العمل الآلية المتكاملة مع FastAPI')}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {WORKFLOWS.map((wf) => (
-          <div key={wf.id} className="card p-6 glass rounded-2xl shadow-card flex flex-col justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-purple/20 text-purple flex items-center justify-center">
-                  <Zap className="w-5 h-5" />
-                </div>
-                <span className="flex items-center gap-1 text-xs font-bold text-success bg-success/10 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-success" /> {t('نشط')}
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-content">{wf.name}</h3>
-              <p className="text-xs text-muted leading-relaxed">{wf.desc}</p>
-            </div>
+      {error && <p className="text-sm text-danger">{t('تعذّر تحميل البيانات')} — {error}</p>}
 
-            <div className="mt-6 pt-4 border-t border-line flex items-center justify-between text-xs text-dim">
-              <span>{t('آخر تشغيل:')} {wf.lastRun}</span>
-              <span className="font-mono text-accent">{wf.runs} {t('تشغيل')}</span>
+      {status && !status.configured && (
+        <div className="card p-5 glass rounded-2xl shadow-card border border-warning/40 bg-warning/5">
+          <p className="text-sm font-semibold text-warning flex items-center gap-2"><Zap className="w-4 h-4" /> {t('n8n غير متصل — قم بتكوين N8N_WEBHOOK_BASE_URL')}</p>
+          <p className="text-xs text-muted mt-1">{status.reason}</p>
+          <p className="text-xs text-muted mt-2">{runs.length} {t('تشغيل مسجل في قاعدة البيانات')}</p>
+        </div>
+      )}
+
+      {status?.configured && (
+        <p className="text-sm text-success">{t('n8n متصل')} — {status.reason}</p>
+      )}
+
+      <div className="space-y-4">
+        {loading ? (
+          <p className="text-sm text-muted">{t('جارٍ التحميل...')}</p>
+        ) : runs.length === 0 ? (
+          <p className="text-sm text-muted text-center py-8">{t('لا توجد تشغيلات أتمتة مسجلة بعد')}</p>
+        ) : runs.map((run) => (
+          <div key={run.id} className="card p-5 glass rounded-2xl shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-accent text-sm">{run.workflow_name}</span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${run.status === 'succeeded' ? 'bg-success/10 text-success' : run.status === 'failed' ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'}`}>{run.status}</span>
+              </div>
+              <p className="text-xs text-dim font-mono mt-1">{t('الحادثة:')} {run.incident_id.slice(0, 8)} · {new Date(run.triggered_at).toLocaleString()}</p>
+              {run.completed_at && <p className="text-xs text-dim">{t('اكتمل:')} {new Date(run.completed_at).toLocaleString()}</p>}
             </div>
+            <span className="text-xs text-dim font-mono">{run.id.slice(0, 8)}</span>
           </div>
         ))}
       </div>

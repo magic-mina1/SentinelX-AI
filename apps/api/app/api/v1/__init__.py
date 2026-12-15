@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    agents,
     assistant,
     audit,
     auth,
@@ -16,6 +17,7 @@ from app.api.v1 import (
     mas,
     notifications,
     reports,
+    response_actions,
     search,
     settings,
     telemetry,
@@ -31,6 +33,8 @@ api_router.include_router(incidents.router, prefix="/incidents", tags=["incident
 api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 api_router.include_router(investigations.router, prefix="/investigations", tags=["investigations"])
 api_router.include_router(automation.router, prefix="/automation", tags=["automation"])
+api_router.include_router(response_actions.router, prefix="/response-actions", tags=["response-actions"])
+api_router.include_router(agents.router, prefix="/agents", tags=["agents"])
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(search.router, prefix="/search", tags=["search"])

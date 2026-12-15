@@ -893,7 +893,14 @@ class InvestigationService:
             )
 
         entries.sort(key=lambda item: item.timestamp)
-        return IncidentTimelineResponse(incident_id=incident_id, items=entries)
+        techniques = await self.inv_repo.list_attack_techniques_by_incident(incident_id)
+        from app.schemas.investigations import AttackTechniqueOut
+
+        return IncidentTimelineResponse(
+            incident_id=incident_id,
+            items=entries,
+            attack_techniques=[AttackTechniqueOut.model_validate(t) for t in techniques],
+        )
 
     async def get_dashboard_summary(self) -> DashboardSummaryResponse:
         metrics = await self.inv_repo.get_dashboard_metrics()

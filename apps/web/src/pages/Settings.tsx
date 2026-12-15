@@ -30,7 +30,6 @@ import {
   History,
   RefreshCw,
   Save,
-  Send,
   Users,
 } from 'lucide-react';
 
@@ -102,11 +101,9 @@ export default function Settings() {
   const [newRawToken, setNewRawToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Notification preferences + test alert
+  // Notification preferences
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
   const [prefsLoading, setPrefsLoading] = useState(false);
-  const [testSeverity, setTestSeverity] = useState('info');
-  const [testResult, setTestResult] = useState<string | null>(null);
 
   // RBAC users
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -376,27 +373,6 @@ export default function Settings() {
     } catch (err) {
       setFeedback({ kind: 'error', text: errMsg(err, 'تعذر حفظ التفضيلات', 'Failed to save preferences') });
     } finally {
-      setBusy(null);
-    }
-  }
-
-  async function sendTestAlert(e: React.FormEvent) {
-    e.preventDefault();
-    setFeedback(null);
-    setTestResult(null);
-    setBusy('test-alert');
-    try {
-      const res = await api.sendTestAlert({ severity: testSeverity });
-      setTestResult(
-        L(
-          `تم إنشاء إشعار تجريبي. القنوات المخطط لها: ${res.channels.join('، ') || 'داخل التطبيق'}`,
-          `Test notification created. Planned channels: ${res.channels.join(', ') || 'in-app'}`
-        )
-      );
-    } catch (err) {
-      setFeedback({ kind: 'error', text: errMsg(err, 'تعذر إرسال التنبيه التجريبي', 'Failed to send test alert') });
-    } finally {
-      setBusy('test-alert');
       setBusy(null);
     }
   }
@@ -770,19 +746,19 @@ export default function Settings() {
                 <form onSubmit={savePrefs} className="space-y-3">
                   {(
                     [
-                      ['in_app_enabled', 'الإشعارات داخل التطبيق', 'In-app notifications', 'تمكين أو تعطيل كل الإشعارات داخل المنصة'],
-                      ['incident_alerts', 'تنبيهات الحوادث', 'Incident alerts', 'إشعار عند إنشاء حادث أو تصعيده'],
-                      ['approval_alerts', 'تنبيهات الموافقات', 'Approval alerts', 'إشعار عند الحاجة إلى موافقة بشرية'],
-                      ['report_ready', 'جاهزية التقارير', 'Report ready alerts', 'إشعار عند اكتمال إنشاء تقرير'],
+                      ['in_app_enabled', 'الإشعارات داخل التطبيق', 'In-app notifications', 'تمكين أو تعطيل كل الإشعارات داخل المنصة', 'Enable or disable all in-platform notifications'],
+                      ['incident_alerts', 'تنبيهات الحوادث', 'Incident alerts', 'إشعار عند إنشاء حادث أو تصعيده', 'Notify when an incident is created or escalated'],
+                      ['approval_alerts', 'تنبيهات الموافقات', 'Approval alerts', 'إشعار عند الحاجة إلى موافقة بشرية', 'Notify when human approval is needed'],
+                      ['report_ready', 'جاهزية التقارير', 'Report ready alerts', 'إشعار عند اكتمال إنشاء تقرير', 'Notify when a report is ready'],
                     ] as const
-                  ).map(([key, ar, en, descAr]) => (
+                  ).map(([key, ar, en, descAr, descEn]) => (
                     <label
                       key={key}
                       className="flex items-center justify-between gap-4 p-3.5 bg-canvas/50 rounded-xl border border-line cursor-pointer"
                     >
                       <span>
                         <span className="block text-sm font-medium text-content">{L(ar, en)}</span>
-                        <span className="block text-xs text-dim">{descAr}</span>
+                        <span className="block text-xs text-dim">{L(descAr, descEn)}</span>
                       </span>
                       <input
                         type="checkbox"
@@ -805,32 +781,6 @@ export default function Settings() {
                 </button>
               )}
 
-              <form onSubmit={sendTestAlert} className="border-t border-line pt-5 space-y-3">
-                <h3 className="text-sm font-semibold text-content">{L('إرسال تنبيه تجريبي', 'Send a test alert')}</h3>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="space-y-1">
-                    <label htmlFor="test-severity" className="text-xs font-medium text-muted">
-                      {L('مستوى الخطورة', 'Severity')}
-                    </label>
-                    <select id="test-severity" className={inputClass} value={testSeverity} onChange={(e) => setTestSeverity(e.target.value)}>
-                      <option value="info">info</option>
-                      <option value="low">low</option>
-                      <option value="medium">medium</option>
-                      <option value="high">high</option>
-                      <option value="critical">critical</option>
-                    </select>
-                  </div>
-                  <button type="submit" disabled={busy === 'test-alert'} className={btnPrimary}>
-                    <Send className="w-4 h-4" aria-hidden="true" />
-                    {busy === 'test-alert' ? L('جارٍ الإرسال...', 'Sending...') : L('إرسال التنبيه', 'Send test alert')}
-                  </button>
-                </div>
-                {testResult && (
-                  <p role="status" aria-live="polite" className="text-sm text-success">
-                    {testResult}
-                  </p>
-                )}
-              </form>
             </>
           )}
 

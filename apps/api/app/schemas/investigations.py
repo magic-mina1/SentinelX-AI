@@ -83,6 +83,30 @@ class ResponseActionOut(BaseModel):
     created_at: datetime
 
 
+class ResponseActionApproveRequest(BaseModel):
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class PaginatedResponseActionsResponse(BaseModel):
+    items: list[ResponseActionOut]
+    total: int
+    page: int
+    limit: int
+
+
+class AutomationStatusOut(BaseModel):
+    configured: bool
+    reason: str
+
+
+class AgentStatusOut(BaseModel):
+    agent_name: str
+    last_status: str | None = None
+    last_run_at: datetime | None = None
+    duration_ms: int | None = None
+    run_count: int = 0
+
+
 class InvestigationDetailResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -112,6 +136,7 @@ class TimelineEntry(BaseModel):
 class IncidentTimelineResponse(BaseModel):
     incident_id: UUID
     items: list[TimelineEntry]
+    attack_techniques: list[AttackTechniqueOut] = Field(default_factory=list)
 
 
 class IncidentEvidenceResponse(BaseModel):
