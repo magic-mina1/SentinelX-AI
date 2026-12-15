@@ -68,6 +68,15 @@ class Settings(BaseSettings):
     # Optional attribution headers, sent only when the base URL is OpenRouter.
     llm_http_referer: str = ""
     llm_x_title: str = ""
+    # Anthropic four-agent MAS (Phase 6). Never log or expose the API key.
+    anthropic_api_key: SecretStr | None = None
+    anthropic_base_url: str = "https://api.anthropic.com"
+    anthropic_model: str = "claude-sonnet-4-5"
+    anthropic_version: str = "2023-06-01"
+    anthropic_timeout_seconds: float = Field(default=60, gt=0)
+    anthropic_max_retries: int = Field(default=2, ge=0, le=5)
+    anthropic_retry_backoff_seconds: float = Field(default=0.5, ge=0, le=60)
+    anthropic_max_tokens: int = Field(default=2048, ge=256, le=8192)
     # Log Analyst triage cache & alert-burst compression (deterministic, offline).
     # The cache is bounded and short-lived; disable it to always call the LLM.
     log_analyst_cache_enabled: bool = True

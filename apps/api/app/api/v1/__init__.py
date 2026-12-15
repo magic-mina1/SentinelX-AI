@@ -13,6 +13,7 @@ from app.api.v1 import (
     incidents,
     integrations,
     investigations,
+    mas,
     notifications,
     reports,
     search,
@@ -35,5 +36,6 @@ api_router.include_router(notifications.router, prefix="/notifications", tags=["
 api_router.include_router(search.router, prefix="/search", tags=["search"])
 api_router.include_router(telemetry.router, prefix="/telemetry", tags=["telemetry"])
 api_router.include_router(settings.router, prefix="/settings", tags=["settings"])
+api_router.include_router(mas.router, prefix="/mas", tags=["mas"])
 api_router.include_router(audit.router, prefix="/audit-logs", tags=["audit"])
 api_router.include_router(audit.router, prefix="/settings/audit-logs", tags=["audit"])

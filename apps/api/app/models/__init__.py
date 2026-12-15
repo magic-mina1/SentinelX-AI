@@ -10,6 +10,7 @@ from app.models.investigations import (
     Investigation,
     ResponseAction,
 )
+from app.models.mas import MasRun
 from app.models.notifications import Notification, NotificationPreference
 from app.models.users import ApiToken, User, UserSession
 
@@ -23,6 +24,7 @@ __all__ = [
     "Incident",
     "IncidentEvent",
     "Investigation",
+    "MasRun",
     "Notification",
     "NotificationPreference",
     "ResponseAction",
