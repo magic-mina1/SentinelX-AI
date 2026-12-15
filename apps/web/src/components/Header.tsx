@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   ShieldAlert,
   Activity,
-  PanelLeftClose,
   PanelLeftOpen,
   Moon,
   Sun,
@@ -29,8 +28,6 @@ import type { NotificationItem, SearchResultItem, TelemetryStatus } from '@/type
 interface HeaderProps {
   user?: { name?: string; full_name?: string; role?: string; email?: string } | null;
   onMenuClick: () => void;
-  onToggleSidebar: () => void;
-  sidebarCollapsed?: boolean;
   mobileNavOpen?: boolean;
 }
 
@@ -68,6 +65,38 @@ function relativeTime(iso: string, lang: string): string {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
+const SEARCH_GROUPS: Array<{ key: string; ar: string; en: string; types: string[] }> = [
+  { key: 'incident', ar: 'الحوادث', en: 'Incidents', types: ['incident'] },
+  { key: 'event', ar: 'الأحداث', en: 'Events', types: ['event'] },
+  { key: 'investigation', ar: 'التحقيقات', en: 'Investigations', types: ['investigation'] },
+  { key: 'technique', ar: 'التقنيات', en: 'Techniques', types: ['technique'] },
+  { key: 'report', ar: 'التقارير', en: 'Reports', types: ['report'] },
+];
+
+/** Bold the matched part of a search result title/subtitle. */
+function renderHighlight(text: string, query: string): React.ReactNode {
+  const q = query.trim();
+  if (!q) return text;
+  const lower = text.toLowerCase();
+  const qLower = q.toLowerCase();
+  const parts: React.ReactNode[] = [];
+  let start = 0;
+  let pos = lower.indexOf(qLower);
+  let key = 0;
+  while (pos !== -1) {
+    if (pos > start) parts.push(text.slice(start, pos));
+    parts.push(
+      <mark key={key++} className="bg-accent/20 text-content rounded px-0.5">
+        {text.slice(pos, pos + q.length)}
+      </mark>
+    );
+    start = pos + q.length;
+    pos = lower.indexOf(qLower, start);
+  }
+  if (start < text.length) parts.push(text.slice(start));
+  return parts.length ? parts : text;
+}
+
 const SEVERITY_STYLE: Record<string, string> = {
   critical: 'bg-danger/10 text-danger',
   high: 'bg-warning/10 text-warning',
@@ -98,8 +127,6 @@ const resultIcon = (type: string) => {
 
 export default function Header({
   onMenuClick,
-  onToggleSidebar,
-  sidebarCollapsed = false,
   mobileNavOpen = false,
 }: HeaderProps) {
   const { lang, locale } = useLanguage();
@@ -228,7 +255,7 @@ export default function Header({
     }
   };
 
-  // Debounced global search (300 ms) with cancellation of stale responses.
+  // Debounced global search (250 ms) with cancellation of stale responses.
   React.useEffect(() => {
     const query = searchQuery.trim();
     if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -260,7 +287,7 @@ export default function Header({
           setSearchError(err instanceof Error ? err.message : L('فشل البحث', 'Search failed'));
           setSearchLoading(false);
         });
-    }, 300);
+    }, 250);
     return () => {
       controller.abort();
       if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -370,6 +397,7 @@ export default function Header({
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
+            data-testid="mobile-sidebar-toggle"
             onClick={onMenuClick}
             className="p-2 rounded-lg hover:bg-line transition-colors text-muted hover:text-content md:hidden"
             aria-label={L('فتح القائمة الرئيسية', 'Open navigation menu')}
@@ -378,17 +406,6 @@ export default function Header({
             aria-expanded={mobileNavOpen}
           >
             <PanelLeftOpen className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            className="hidden md:inline-flex p-2 rounded-lg hover:bg-line transition-colors text-muted hover:text-content"
-            aria-label={sidebarCollapsed ? L('توسيع الشريط الجانبي', 'Expand sidebar') : L('طي الشريط الجانبي', 'Collapse sidebar')}
-            title={sidebarCollapsed ? L('توسيع الشريط الجانبي', 'Expand sidebar') : L('طي الشريط الجانبي', 'Collapse sidebar')}
-            aria-controls="app-sidebar"
-            aria-expanded={!sidebarCollapsed}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
           </button>
           <div className="flex items-center gap-2 min-w-0">
             <BrandEmblem className="w-8 h-8 md:hidden shrink-0" />
@@ -408,6 +425,7 @@ export default function Header({
               />
               <input
                 type="text"
+                data-testid="global-search-input"
                 role="combobox"
                 aria-label={L('البحث العالمي', 'Global search')}
                 aria-expanded={searchOpen}
@@ -422,15 +440,16 @@ export default function Header({
                   if (searchQuery.trim().length >= 2) setSearchOpen(true);
                 }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder={L('ابحث في الحوادث والأحداث والتحقيقات...', 'Search incidents, events, investigations...')}
-                className="w-56 lg:w-72 ps-9 pe-3 py-1.5 bg-canvas border border-line rounded-lg text-sm text-content placeholder:text-dim focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
+                placeholder={L('ابحث في الحوادث والأحداث والتقنيات...', 'Search incidents, events, techniques...')}
+                className="w-60 lg:w-80 ps-9 pe-3 py-1.5 bg-canvas border border-line rounded-lg text-sm text-content placeholder:text-dim focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
               />
               {searchOpen && (
                 <div
                   id="global-search-results"
+                  data-testid="global-search-results"
                   role="listbox"
                   aria-label={L('نتائج البحث', 'Search results')}
-                  className="absolute start-0 mt-2 w-[22rem] max-w-[80vw] bg-surface border border-line rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in"
+                  className="absolute start-0 mt-2 w-[26rem] max-w-[85vw] bg-surface border border-line rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in max-h-[70vh] overflow-y-auto"
                 >
                   {searchLoading && (
                     <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted">
@@ -444,39 +463,61 @@ export default function Header({
                     </div>
                   )}
                   {!searchLoading && !searchError && searchResults.length === 0 && (
-                    <div className="px-4 py-3 text-sm text-muted">
-                      {L('لا توجد نتائج مطابقة', 'No matching results')}
+                    <div data-testid="global-search-empty" className="px-4 py-3 text-sm text-muted">
+                      {L(
+                        `لا توجد نتائج لـ "${searchQuery.trim()}"`,
+                        `No results for "${searchQuery.trim()}"`
+                      )}
                     </div>
                   )}
                   {!searchLoading &&
                     !searchError &&
-                    searchResults.map((item, index) => {
-                      const Icon = resultIcon(item.type);
-                      const selected = index === activeIndex;
+                    SEARCH_GROUPS.map((group) => {
+                      const entries = searchResults
+                        .map((item, index) => ({ item, index }))
+                        .filter(({ item }) => group.types.includes(item.type));
+                      if (entries.length === 0) return null;
                       return (
-                        <button
-                          key={`${item.type}-${item.id}`}
-                          id={`global-search-option-${index}`}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onMouseEnter={() => setActiveIndex(index)}
-                          onClick={() => openResult(item)}
-                          className={`w-full flex items-start gap-3 px-4 py-2.5 text-start transition-colors ${
-                            selected ? 'bg-accent/10' : 'hover:bg-line/50'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4 text-accent mt-0.5 shrink-0" aria-hidden="true" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-medium text-content truncate">{item.title}</span>
-                            {item.subtitle && (
-                              <span className="block text-xs text-dim truncate">{item.subtitle}</span>
-                            )}
-                          </span>
-                          <span className="text-[10px] uppercase tracking-wide text-dim mt-0.5">
-                            {item.type}
-                          </span>
-                        </button>
+                        <div key={group.key} data-testid={`global-search-group-${group.key}`} className="py-1">
+                          <div className="px-4 py-1 text-[10px] font-semibold uppercase tracking-wide text-dim">
+                            {L(group.ar, group.en)}
+                          </div>
+                          {entries.map(({ item, index }) => {
+                            const Icon = resultIcon(item.type);
+                            const selected = index === activeIndex;
+                            return (
+                              <button
+                                key={`${item.type}-${item.id}`}
+                                id={`global-search-option-${index}`}
+                                data-testid="global-search-item"
+                                data-type={item.type}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onMouseEnter={() => setActiveIndex(index)}
+                                onClick={() => openResult(item)}
+                                className={`w-full flex items-start gap-3 px-4 py-2.5 text-start transition-colors ${
+                                  selected ? 'bg-accent/10' : 'hover:bg-line/50'
+                                }`}
+                              >
+                                <Icon className="w-4 h-4 text-accent mt-0.5 shrink-0" aria-hidden="true" />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-sm font-medium text-content truncate">
+                                    {renderHighlight(item.title, searchQuery)}
+                                  </span>
+                                  {item.subtitle && (
+                                    <span className="block text-xs text-dim truncate">
+                                      {renderHighlight(item.subtitle, searchQuery)}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="text-[10px] uppercase tracking-wide text-dim mt-0.5 shrink-0">
+                                  {item.type}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       );
                     })}
                 </div>

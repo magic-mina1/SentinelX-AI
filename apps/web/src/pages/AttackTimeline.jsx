@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { api } from '@/services/api';
 
 export default function AttackTimeline() {
   const { t, lang } = useLanguage();
+  const [searchParams] = useSearchParams();
+  const incidentParam = searchParams.get('incident');
+  const techniqueParam = searchParams.get('technique');
   const [incidents, setIncidents] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [timeline, setTimeline] = useState(null);
@@ -15,11 +19,18 @@ export default function AttackTimeline() {
     api.listIncidents('?limit=20', ctrl.signal).then((res) => {
       const items = res.items || [];
       setIncidents(items);
-      if (items.length) setSelectedId(items[0].id);
+      if (incidentParam) setSelectedId(incidentParam);
+      else if (items.length) setSelectedId(items[0].id);
       else setLoading(false);
     }).catch((e) => { if (e.name !== 'AbortError') { setError(String(e.message || e)); setLoading(false); } });
     return () => ctrl.abort();
+    // Deep link from global search: select the incident once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (incidentParam) setSelectedId(incidentParam);
+  }, [incidentParam]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -40,6 +51,15 @@ export default function AttackTimeline() {
         <h1 className="text-2xl font-bold text-content">{t('الجدول الزمني للهجوم')}</h1>
         <p className="text-muted text-sm">{t('تسلسل مراحل الهجوم المكتشفة وتقنيات MITRE ATT&CK')}</p>
       </div>
+
+      {techniqueParam && (
+        <div
+          data-testid="timeline-technique-filter"
+          className="card px-4 py-3 rounded-xl border border-accent/40 bg-accent/5 text-sm text-content"
+        >
+          {t('عرض الحادثة لتقنية MITRE:')} <span className="font-mono text-accent">{techniqueParam}</span>
+        </div>
+      )}
 
       <div className="card p-6 glass rounded-2xl shadow-card space-y-6">
         {incidents.length > 1 && (
@@ -79,11 +99,21 @@ export default function AttackTimeline() {
           <div className="border-t border-line pt-4">
             <h2 className="text-sm font-semibold text-content mb-3">{t('تقنيات MITRE ATT&CK')}: {techniques.length}</h2>
             <div className="flex flex-wrap gap-2">
-              {techniques.map((tech) => (
-                <span key={tech.id} className="px-2.5 py-1 rounded-full text-xs font-mono bg-accent/10 text-accent border border-accent/30" title={tech.rationale}>
-                  {tech.technique_id} · {tech.tactic}
-                </span>
-              ))}
+              {techniques.map((tech) => {
+                const isMatch = !!techniqueParam && tech.technique_id === techniqueParam;
+                return (
+                  <span
+                    key={tech.id}
+                    data-testid="timeline-technique-chip"
+                    data-technique={tech.technique_id}
+                    data-matched={isMatch ? 'true' : 'false'}
+                    className={`px-2.5 py-1 rounded-full text-xs font-mono border ${isMatch ? 'bg-accent/25 text-content border-accent ring-2 ring-accent/50' : 'bg-accent/10 text-accent border-accent/30'}`}
+                    title={tech.rationale}
+                  >
+                    {tech.technique_id} · {tech.tactic}
+                  </span>
+                );
+              })}
             </div>
           </div>
         )}

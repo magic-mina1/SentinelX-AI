@@ -95,6 +95,7 @@ export default function Sidebar({
           </button>
           <button
             type="button"
+            data-testid="sidebar-toggle"
             onClick={() => setCollapsedState(!collapsedState)}
             className="hidden rounded-lg p-2 text-muted transition-colors hover:bg-line hover:text-content md:inline-flex"
             aria-label={collapsedState ? L('توسيع الشريط الجانبي', 'Expand sidebar') : L('طي الشريط الجانبي', 'Collapse sidebar')}

@@ -109,3 +109,10 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - Automation: derived `error_message` + `response_status` on `AutomationRunOut` (no DB column, no migration); `/automation/status` returns `configured`, `recent_runs_total/failed/succeeded`, `state`, `reason`. Expected states: `not_configured`, `configured_and_failing`, `configured_and_succeeding`, `configured_no_runs`; live = `configured_and_failing` (17/17 HTTP 404). UI shows HTTP 404 badge + error_message per failed run.
 - Verify: pytest 177 passed (174 + 3 new v16); ruff exit 0; tsc exit 0; build exit 0; banned-strings dist grep 0/12; Playwright Chrome all checks true; screenshots v16/; e2e_results_v16.json.
 - MAS still blocked. EPS still snapshot. No push.
+
+## v17 — Sidebar toggle once + enhanced global search
+- Toggle: before 2 (Sidebar + Header) → after 1 (Sidebar, `data-testid="sidebar-toggle"`). Mobile (<768px): Header hamburger `mobile-sidebar-toggle` only, opens drawer. Desktop header has title/search/chips/lang/theme/bell only.
+- EPS tooltip: same as v16, re-verified (hover shows "last 60 seconds" + last event timestamp).
+- Automation: same as v16, re-verified live (state configured_and_failing, 17 failed runs with HTTP 404 + error_message).
+- Search: backend returns all types with `link`/`severity`/`status`/`timestamp`; direct deep links; empty query -> 200 {total:0}; frontend debounce 250ms, grouped dropdown, highlight, keyboard nav, honest empty state; AttackTimeline reads ?technique + ?incident. Reports category exists in UI grouping only (no persisted reports table → no report hits). Tests: new test_v17_search.py (4); suite 181 passed (177 + 4); no existing test edited.
+- Verify: ruff/tsc/build exit 0; dist banned grep 0/12; Playwright all checks PASS; screenshots v17/; e2e_results_v17.json. No push. MAS blocked. EPS snapshot.

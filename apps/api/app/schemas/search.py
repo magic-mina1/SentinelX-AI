@@ -37,6 +37,7 @@ class SearchInvestigationHit(BaseModel):
 class SearchTechniqueHit(BaseModel):
     id: UUID
     investigation_id: UUID
+    incident_id: UUID | None = None
     technique_id: str
     technique_name: str
     tactic: str
@@ -49,6 +50,10 @@ class SearchResultItem(BaseModel):
     title: str
     subtitle: str = ""
     url: str
+    link: str = ""
+    severity: str | None = None
+    status: str | None = None
+    timestamp: datetime | None = None
 
 
 class SearchResponse(BaseModel):

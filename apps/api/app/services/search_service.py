@@ -62,6 +62,7 @@ class SearchService:
                         SecurityEvent.src_ip.ilike(pattern, escape="\\"),
                         SecurityEvent.username.ilike(pattern, escape="\\"),
                         SecurityEvent.agent_name.ilike(pattern, escape="\\"),
+                        SecurityEvent.external_event_id.ilike(pattern, escape="\\"),
                     )
                 )
                 .order_by(SecurityEvent.occurred_at.desc())
@@ -107,7 +108,7 @@ class SearchService:
                 severity=row.severity,
                 status=row.status,
                 risk_score=int(row.risk_score),
-                url=f"/incidents?incident={row.id}",
+                url=f"/incident-center?incident={row.id}",
             )
             for row in incidents
         ]
@@ -119,7 +120,7 @@ class SearchService:
                 src_ip=row.src_ip,
                 username=row.username,
                 occurred_at=_utc(row.occurred_at) or datetime.now(UTC),
-                url=f"/events?event={row.id}",
+                url=f"/live-events?event={row.id}",
             )
             for row in events
         ]
@@ -129,7 +130,7 @@ class SearchService:
                 incident_id=row.incident_id,
                 status=row.status,
                 executive_summary=row.executive_summary,
-                url=f"/investigations/{row.id}",
+                url=f"/investigation-room?investigation={row.id}",
             )
             for row in investigations
         ]
@@ -137,12 +138,16 @@ class SearchService:
             SearchTechniqueHit(
                 id=technique.id,
                 investigation_id=technique.investigation_id,
+                incident_id=incident_id,
                 technique_id=technique.technique_id,
                 technique_name=technique.technique_name,
                 tactic=technique.tactic,
-                url=f"/investigations/{technique.investigation_id}",
+                url=(
+                    f"/attack-timeline?technique={technique.technique_id}"
+                    + (f"&incident={incident_id}" if incident_id else "")
+                ),
             )
-            for technique, _incident_id in techniques_rows
+            for technique, incident_id in techniques_rows
         ]
 
         flat: list[SearchResultItem] = []
@@ -154,6 +159,9 @@ class SearchService:
                     title=hit.title,
                     subtitle=f"{hit.severity} · {hit.status} · risk {hit.risk_score}",
                     url=hit.url,
+                    link=hit.url,
+                    severity=hit.severity,
+                    status=hit.status,
                 )
             )
         for hit in event_hits:
@@ -168,6 +176,8 @@ class SearchService:
                         if part
                     ),
                     url=hit.url,
+                    link=hit.url,
+                    timestamp=hit.occurred_at,
                 )
             )
         for hit in investigation_hits:
@@ -178,6 +188,8 @@ class SearchService:
                     title=hit.executive_summary or f"Investigation {str(hit.id)[:8]}",
                     subtitle=hit.status,
                     url=hit.url,
+                    link=hit.url,
+                    status=hit.status,
                 )
             )
         for hit in technique_hits:
@@ -188,6 +200,7 @@ class SearchService:
                     title=f"{hit.technique_id} ({hit.technique_name})",
                     subtitle=hit.tactic,
                     url=hit.url,
+                    link=hit.url,
                 )
             )
 

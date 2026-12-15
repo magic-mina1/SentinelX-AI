@@ -72,9 +72,7 @@ export default function Layout({ user }: LayoutProps) {
       >
         <Header
           user={user}
-          sidebarCollapsed={collapsed}
           mobileNavOpen={mobileOpen}
-          onToggleSidebar={() => setCollapsed((value) => !value)}
           onMenuClick={() => setMobileOpen(true)}
         />
         <main id="main-content" className="flex-1 p-4 sm:p-6 md:p-8">
