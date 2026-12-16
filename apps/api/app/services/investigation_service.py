@@ -454,7 +454,16 @@ class InvestigationService:
                 await self.session.commit()
 
     async def _execute_investigation(self, inv: Investigation) -> AsyncGenerator[str, None]:
-        factory = get_settings().investigation_agent_registry
+        settings = get_settings()
+        factory = settings.investigation_agent_registry
+        if not factory:
+            # Phase 6: when Anthropic is configured, the five LLM-backed
+            # investigation agents are the default pipeline. An explicit
+            # INVESTIGATION_AGENT_REGISTRY still wins.
+            from ai.agents.llm_backed import llm_configured
+
+            if llm_configured(settings):
+                factory = "app.integrations.production_agent_registry:build_registry"
         yield self._sse(
             "investigation_started",
             {"investigation_id": str(inv.id), "mode": "langgraph" if factory else "baseline"},

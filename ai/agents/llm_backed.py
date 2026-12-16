@@ -9,7 +9,7 @@ validation, one repair retry).
 from __future__ import annotations
 
 import json
-from typing import Any, Callable
+from typing import Any
 
 from ai.mas.client import (
     AnthropicClient,
@@ -29,6 +29,7 @@ from ai.schemas.outputs import (
     validate_references,
 )
 
+
 # Typed errors surfaced by the investigation pipeline / endpoints.
 class LLMTimeoutError(RuntimeError):
     """LLM call timed out."""
@@ -45,6 +46,9 @@ class LLMUnavailableError(RuntimeError):
 class LLMInvalidOutputError(RuntimeError):
     """LLM output was not valid JSON / schema / grounding after repair."""
 
+
+# Deterministic fallback marker constant
+DETERMINISTIC_FALLBACK_MARKER = "DETERMINISTIC_FALLBACK"
 
 _SYSTEM_PREFIX = (
     "You are {role}. Think step-by-step before answering. "
@@ -96,12 +100,14 @@ class LLMAgent:
         client: AnthropicClient,
         model: str,
         max_tokens: int = 2048,
+        enable_dev_fallback: bool = False,
     ) -> None:
         self.role = role
         self.client = client
         self.model = model
         self.max_tokens = max_tokens
         self.schema = _SCHEMAS[role]
+        self.enable_dev_fallback = enable_dev_fallback
 
     async def __call__(self, agent_input: AgentInput) -> Any:
         system = _SYSTEM_PREFIX.format(
@@ -127,20 +133,33 @@ class LLMAgent:
                     temperature=0.0,
                 )
             except AnthropicTransportError as exc:
+                if self.enable_dev_fallback:
+                    return {"_fallback": "deterministic", "reason": "LLM timeout, using deterministic fallback"}
                 raise LLMTimeoutError(str(exc)) from exc
             except AnthropicHTTPError as exc:
-                raise _map_http_error(exc) from exc
+                mapped = _map_http_error(exc)
+                if self.enable_dev_fallback and isinstance(
+                    mapped, (LLMTimeoutError, LLMRateLimitedError, LLMUnavailableError, LLMInvalidOutputError)
+                ):
+                    return {"_fallback": "deterministic", "reason": f"LLM error: {mapped}"}
+                raise mapped from exc
             try:
                 raw = extract_json_object(response.text)
             except AnthropicResponseError as exc:
+                if self.enable_dev_fallback:
+                    return {"_fallback": "deterministic", "reason": "LLM invalid output, using deterministic fallback"}
                 raise LLMInvalidOutputError(str(exc)) from exc
             try:
                 output = self.schema.model_validate(raw)
             except Exception as exc:  # pydantic ValidationError
+                if self.enable_dev_fallback:
+                    return {"_fallback": "deterministic", "reason": "LLM schema validation failed, using deterministic fallback"}
                 raise LLMInvalidOutputError(str(exc)) from exc
             try:
                 validate_references(output, known_event_ids, known_evidence_ids)
             except Exception as exc:
+                if self.enable_dev_fallback:
+                    return {"_fallback": "deterministic", "reason": "LLM references validation failed, using deterministic fallback"}
                 raise LLMInvalidOutputError(str(exc)) from exc
             return output
 
@@ -156,6 +175,8 @@ class LLMAgent:
             try:
                 return await _attempt(repair)
             except LLMInvalidOutputError as second:
+                if self.enable_dev_fallback:
+                    return {"_fallback": "deterministic", "reason": "LLM output invalid after repair, using deterministic fallback"}
                 raise LLMInvalidOutputError(str(second)) from second
 
 

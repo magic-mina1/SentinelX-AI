@@ -24,7 +24,6 @@ import httpx
 from ai.agents import LogAnalystAgent
 from ai.agents import build_registry as build_team_registry
 from ai.agents.llm_backed import build_llm_investigation_registry, llm_configured
-from ai.mas.client import AnthropicClient
 from ai.alert_compressor import DEFAULT_BURST_THRESHOLD
 from ai.interfaces import AgentRegistry
 from ai.llm_security import (
@@ -32,6 +31,7 @@ from ai.llm_security import (
     resolve_llm_base_url,
     validate_llm_base_url,
 )
+from ai.mas.client import AnthropicClient
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
 from ai.triage_cache import TriageResponseCache
 from app.core.config import Settings, get_settings

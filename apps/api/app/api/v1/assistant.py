@@ -337,7 +337,7 @@ async def chat(
     # 5. Call the configured provider.
     try:
         answer = llm.invoke(prompt, response_format=None)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         text = str(exc).lower()
         if "timeout" in text:
             raise HTTPException(status_code=504, detail="LLM_TIMEOUT") from exc

@@ -14,7 +14,6 @@ from app.models.events import Incident
 from app.models.mas import MasRun
 from app.models.notifications import Notification
 from app.repositories.event_repository import EventRepository
-from app.services.notification_service import channels_for_severity
 from app.schemas.mas import (
     MasRunListResponse,
     MasRunOut,
@@ -22,6 +21,7 @@ from app.schemas.mas import (
     MasRunSummary,
     MasTelemetryEvent,
 )
+from app.services.notification_service import channels_for_severity
 
 
 def utcnow() -> datetime:
