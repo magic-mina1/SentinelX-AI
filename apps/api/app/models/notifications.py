@@ -34,6 +34,15 @@ class Notification(Base):
         DateTime(timezone=True), nullable=False, default=utcnow, index=True
     )
 
+    @property
+    def link(self) -> str | None:
+        """In-app deep link derived from the resource reference."""
+        if self.resource_type == "mas_run" and self.resource_id is not None:
+            return f"/mas?run={self.resource_id}"
+        if self.incident_id is not None:
+            return f"/incident-center?incident={self.incident_id}"
+        return None
+
 
 class NotificationPreference(Base):
     __tablename__ = "notification_preferences"

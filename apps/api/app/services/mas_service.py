@@ -12,7 +12,9 @@ from ai.mas.pipeline import run_four_agent_pipeline
 from app.core.errors import AppError
 from app.models.events import Incident
 from app.models.mas import MasRun
+from app.models.notifications import Notification
 from app.repositories.event_repository import EventRepository
+from app.services.notification_service import channels_for_severity
 from app.schemas.mas import (
     MasRunListResponse,
     MasRunOut,
@@ -186,9 +188,58 @@ class MasService:
         run.total_output_tokens = int(usage.get("output_tokens", 0) or 0)
         run.error_message = None
         run.completed_at = utcnow()
+        self._maybe_notify_likely_compromise(run, result)
         await self.db.commit()
         await self.db.refresh(run)
         return to_out(run)
+
+    def _maybe_notify_likely_compromise(self, run: MasRun, result: dict) -> None:
+        """Add a Notification for the run owner on likely compromise or high/critical severity.
+
+        Added to the same session before the final commit so the run update and
+        notification are persisted in one transaction.
+        """
+        if run.user_id is None:
+            return
+        final = result.get("final") if isinstance(result.get("final"), dict) else {}
+        if not final:
+            agents = result.get("agents") if isinstance(result.get("agents"), dict) else {}
+            candidate = agents.get("lead_soc_commander")
+            if isinstance(candidate, dict):
+                final = candidate
+        verdict = str(result.get("verdict") or final.get("verdict") or "").strip()
+        severity_hint = str(result.get("severity") or final.get("severity") or "").strip()
+        is_likely_compromise = (
+            "compromise" in verdict.lower()
+            or severity_hint.lower() in {"critical", "high"}
+        )
+        if not is_likely_compromise:
+            return
+        severity = (
+            severity_hint.lower()
+            if severity_hint.lower() in {"low", "medium", "high", "critical"}
+            else "high"
+        )
+        summary = str(
+            final.get("executive_summary")
+            or result.get("summary")
+            or final.get("summary")
+            or ""
+        )
+        incident_ref = str(run.incident_id) if run.incident_id is not None else "ad-hoc"
+        self.db.add(
+            Notification(
+                user_id=run.user_id,
+                type="mas_likely_compromise",
+                severity=severity,
+                title=f"MAS verdict: {verdict or 'likely_compromise'} ({severity_hint.lower() or 'high'})"[:255],
+                message=f"Incident {incident_ref}: {summary[:400]}",
+                resource_type="mas_run",
+                resource_id=run.id,
+                incident_id=run.incident_id,
+                channels=channels_for_severity(severity),
+            )
+        )
 
     async def list_runs(
         self,

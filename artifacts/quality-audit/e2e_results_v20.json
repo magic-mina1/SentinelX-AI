@@ -1,0 +1,47 @@
+{
+  "unread_before": 2,
+  "mas_unread_count": 2,
+  "mas_unread": [
+    {
+      "id": "39e55aad-a49b-4948-a38c-f51582302e06",
+      "title": "MAS verdict: likely_compromise (high)",
+      "severity": "high",
+      "resource_id": "b0b84f1e-c9f4-445f-bcad-6e78d73ecf9c",
+      "link": "/mas?run=b0b84f1e-c9f4-445f-bcad-6e78d73ecf9c",
+      "message": "Incident ad-hoc: Telemetry shows two failed SSH root password attempts (evt-101, evt-102) followed by two successful roo"
+    },
+    {
+      "id": "38c06156-0261-4348-aff6-9ac4a167b47b",
+      "title": "MAS verdict: suspicious (high)",
+      "severity": "high",
+      "resource_id": "40b5cc24-a998-4088-92d7-be53c7cc5b51",
+      "link": "/mas?run=40b5cc24-a998-4088-92d7-be53c7cc5b51",
+      "message": "Incident ad-hoc: Two failed SSH root password attempts from 203.0.113.50 (evt-101, evt-102) were followed 11 seconds lat"
+    }
+  ],
+  "mas_initial_has_result": false,
+  "badge_before": "2",
+  "dropdown_text": "Notifications\nMark all read\nMAS verdict: likely_compromise (high)\nIncident ad-hoc: Telemetry shows two failed SSH root password attempts (evt-101, evt-102) followed by two successful root password logins (evt-103, evt-104) from external IP 203.0.113.50 to web-prod-01 (10.0.0.10) within about two minutes. This is consistent with successful password guessing or use of a valid root credential (T1110.001, T1078.003, T1021.004). Confirmed blast radius is one production host (web-prod\n2 hours ago\nMAS verdict: suspicious (high)\nIncident ad-hoc: Two failed SSH root password attempts from 203.0.113.50 ",
+  "mas_items": 2,
+  "navigated_url": "http://127.0.0.1:5173/mas?run=b0b84f1e-c9f4-445f-bcad-6e78d73ecf9c",
+  "url_has_expected_run": true,
+  "result_shown": true,
+  "badge_after_read": "1",
+  "unread_after": 1,
+  "inv_has_deterministic_phrase": true,
+  "inv_has_deterministic_any": true,
+  "inv_text_sample": "SentinelX-AI\nMAIN\nSOC Overview\nLive Events\nIncident Center\nAI Investigation\nAnthropic MAS\nAttack Timeline\nResponse Center\nAutomation Center\nAgents & Infrastructure\nMANAGEMENT\nReports & Analytics\nNotifications\nSettings\nA\n\nAbdullah Hammad (Admin)\n\nadmin@sentinelx.local\n\nadmin\n\nSign out\nAI Investigatio",
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "checks": {
+    "no_auto_selected_result": true,
+    "badge_matches_unread": true,
+    "mas_notification_in_dropdown": true,
+    "notification_title_present": true,
+    "click_opens_mas_run": true,
+    "url_has_expected_run": true,
+    "result_shown_from_notification": true,
+    "badge_decremented_after_read": true
+  }
+}

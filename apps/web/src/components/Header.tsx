@@ -101,7 +101,7 @@ function renderHighlight(text: string, query: string): React.ReactNode {
 
 const SEVERITY_STYLE: Record<string, string> = {
   critical: 'bg-danger/10 text-danger',
-  high: 'bg-warning/10 text-warning',
+  high: 'bg-danger/10 text-danger',
   medium: 'bg-accent/10 text-accent',
   low: 'bg-success/10 text-success',
   info: 'bg-info/10 text-info',
@@ -243,7 +243,10 @@ export default function Header({
         return;
       }
     }
-    if (item.incident_id) {
+    if (item.link) {
+      setNotificationsOpen(false);
+      navigate(item.link);
+    } else if (item.incident_id) {
       setNotificationsOpen(false);
       navigate(`/incident-center?incident=${item.incident_id}`);
     }
@@ -591,6 +594,7 @@ export default function Header({
           <div className="relative" ref={notificationsRef}>
             <button
               type="button"
+              data-testid="notification-bell"
               onClick={toggleNotifications}
               className="relative p-2 rounded-lg hover:bg-line transition-colors text-muted hover:text-content"
               aria-label={`${L('الإشعارات', 'Notifications')}${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
@@ -601,6 +605,7 @@ export default function Header({
               <Bell className="w-5 h-5" aria-hidden="true" />
               {unreadCount > 0 && (
                 <span
+                  data-testid="notification-badge"
                   className="absolute -top-0.5 -end-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-danger text-white text-[10px] font-bold leading-[1.1rem] text-center"
                   aria-hidden="true"
                 >
@@ -611,6 +616,7 @@ export default function Header({
             {notificationsOpen && (
               <div
                 id="notifications-menu"
+                data-testid="notification-dropdown"
                 className="absolute end-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-surface border border-line rounded-xl shadow-2xl z-50 animate-fade-in"
               >
                 <div className="flex items-center justify-between gap-2 p-3 border-b border-line">
@@ -656,6 +662,8 @@ export default function Header({
                         <button
                           key={n.id}
                           type="button"
+                          data-testid="notification-item"
+                          data-notification-type={n.type}
                           onClick={() => void markNotificationRead(n)}
                           className={`w-full flex items-start gap-3 p-3 text-start rounded-lg transition-colors hover:bg-line/50 ${
                             n.is_read ? 'opacity-70' : 'bg-canvas/40'
@@ -673,7 +681,7 @@ export default function Header({
                             </span>
                             <span className="block text-xs text-muted line-clamp-2">{n.message}</span>
                             <span className="block text-[10px] text-dim mt-1">
-                              {new Date(n.created_at).toLocaleString(locale)}
+                              {relativeTime(n.created_at, lang)}
                             </span>
                           </span>
                         </button>

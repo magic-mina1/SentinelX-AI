@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { BrainCircuit, Play, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, AlertCircle, CheckCircle2, History } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { api } from "@/services/api";
@@ -21,6 +22,8 @@ const VERDICT_STYLE: Record<string, string> = {
 export default function MasAnalysis() {
   const { lang, locale } = useLanguage();
   const L = (ar: string, en: string) => (lang === "en" ? en : ar);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const runParam = searchParams.get("run");
 
   const [status, setStatus] = useState<MasStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -78,6 +81,14 @@ export default function MasAnalysis() {
     }
   }
 
+  // Open the run named in ?run=<id> (notification deep link) when it changes.
+  useEffect(() => {
+    if (runParam && selectedRun?.id !== runParam) {
+      void openRun(runParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runParam]);
+
   async function runAnalysis(e: FormEvent) {
     e.preventDefault();
     setRunError(null);
@@ -111,6 +122,7 @@ export default function MasAnalysis() {
         language,
       });
       setSelectedRun(run);
+      setSearchParams({ run: run.id }, { replace: true });
       await loadRuns();
     } catch (err) {
       setRunError(err instanceof Error ? err.message : L("فشل تشغيل MAS", "MAS analysis failed"));
@@ -472,7 +484,8 @@ export default function MasAnalysis() {
                   <button
                     key={run.id}
                     type="button"
-                    onClick={() => void openRun(run.id)}
+                    data-testid="mas-run-item"
+                    onClick={() => setSearchParams({ run: run.id }, { replace: true })}
                     className={`w-full text-start rounded-xl border p-3 transition-colors ${
                       selectedRun?.id === run.id ? "border-accent/40 bg-accent/10" : "border-line hover:bg-line/40"
                     }`}

@@ -22,6 +22,7 @@ class NotificationOut(BaseModel):
     is_read: bool
     read_at: datetime | None = None
     created_at: datetime
+    link: str | None = None
 
 
 class NotificationListResponse(BaseModel):
