@@ -11,15 +11,14 @@ from uuid import uuid4
 import pytest
 from app.core.config import Settings
 from app.models.events import Incident
+from app.models.users import User
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import make_jwt
 
 
-async def _make_user(db: AsyncSession, role: str = "analyst") -> "User":
-    from app.models.users import User
-
+async def _make_user(db: AsyncSession, role: str = "analyst") -> User:
     user = User(
         id=uuid4(),
         email=f"{role}-{uuid4().hex[:6]}@sentinelx.local",
