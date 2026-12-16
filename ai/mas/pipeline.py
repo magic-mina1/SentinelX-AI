@@ -18,6 +18,7 @@ from ai.mas.schemas import (
     AGENT_ROLES,
     AGENT_TITLES,
     ROLE_MODELS,
+    CitationValidationError,
     MasSchemaError,
     parse_agent_output,
     validate_citations,
@@ -117,6 +118,10 @@ def _system_prompt(role: str, language: str) -> str:
             "Allowed risk_rating values: low, medium, high, critical.\n"
         ),
     }.get(role, "")
+    # Build a list of required top-level JSON keys from the role's schema.
+    required_keys = _required_keys_for_role(role)
+    keys_listing = "\nRequired top-level JSON keys: " + ", ".join(required_keys)
+
     return (
         f"You are the {title} in the SentinelX AI four-agent security analysis pipeline. "
         f"Your responsibility: {description}\n"
@@ -130,6 +135,7 @@ def _system_prompt(role: str, language: str) -> str:
         f"{constraints}"
         "Respond with ONLY one valid JSON object matching this exact shape (extra keys are rejected):\n"
         f"{example}"
+        f"{keys_listing}\n"
     )
 
 
@@ -151,6 +157,51 @@ def _user_prompt(
     return (
         f"Act as the {AGENT_TITLES[role]}. Produce the required JSON object only.\n"
         f"{untrusted}"
+    )
+
+
+def _required_keys_for_role(role: str) -> list[str]:
+    """Return the required top-level JSON keys for the role's Pydantic schema."""
+    model = ROLE_MODELS[role]
+    required = []
+    for name, field_info in model.model_fields.items():
+        if field_info.is_required():
+            required.append(name)
+    # Always include 'summary' as the task requires explicit listing.
+    if "summary" not in required:
+        required.insert(0, "summary")
+    return required
+
+
+def _repair_system_prompt(
+    role: str,
+    original_system: str,
+    error: str,
+    required_keys: list[str],
+) -> str:
+    """Build a repair system prompt that includes the validation error."""
+    return (
+        original_system
+        + "\n\nREPAIR INSTRUCTION: Your previous response failed validation. "
+        + f"Error: {error}\n"
+        + f"You MUST output a valid JSON object containing ALL of these required keys: "
+        + ", ".join(required_keys)
+        + ". Do not omit any required field. Output ONLY the JSON object."
+    )
+
+
+def _repair_user_prompt(
+    role: str,
+    original_user: str,
+    error: str,
+    required_keys: list[str],
+) -> str:
+    """Build a repair user prompt that includes the validation error."""
+    return (
+        f"Your previous JSON output failed validation with this error:\n{error}\n\n"
+        f"Required top-level JSON keys: {', '.join(required_keys)}\n\n"
+        f"Please re-output a valid JSON object with ALL required keys present.\n\n"
+        f"Original request:\n{original_user}"
     )
 
 
@@ -197,6 +248,11 @@ async def run_four_agent_pipeline(
         )
         # Guard against accidental delimiter breakage by untrusted/prior content.
         assert "</untrusted_telemetry>" not in user.rsplit("</untrusted_telemetry>", 1)[0]
+
+        # Required top-level keys for this role's schema (used in repair prompt).
+        required_keys = _required_keys_for_role(role)
+
+        # First attempt.
         response: AnthropicMessage = await client.create_message(
             model=model,
             system=system,
@@ -206,10 +262,36 @@ async def run_four_agent_pipeline(
         )
         try:
             raw = extract_json_object(response.text)
-        except AnthropicResponseError as exc:
-            raise MasSchemaError(role, str(exc)) from exc
-        output = parse_agent_output(role, raw)
-        validate_citations(role, output, valid_ids)
+            output = parse_agent_output(role, raw)
+            validate_citations(role, output, valid_ids)
+        except (AnthropicResponseError, MasSchemaError) as exc:
+            # Citation validation errors are not repairable by prompt changes;
+            # propagate them directly without a retry.
+            if isinstance(exc, CitationValidationError):
+                raise
+            # Automatic repair retry: pass the exact validation error and
+            # required field names back to the LLM.
+            repair_system = _repair_system_prompt(role, system, str(exc), required_keys)
+            repair_user = _repair_user_prompt(role, user, str(exc), required_keys)
+            response = await client.create_message(
+                model=model,
+                system=repair_system,
+                messages=[{"role": "user", "content": repair_user}],
+                max_tokens=max_tokens,
+                temperature=0.0,
+            )
+            try:
+                raw = extract_json_object(response.text)
+                output = parse_agent_output(role, raw)
+                validate_citations(role, output, valid_ids)
+            except (AnthropicResponseError, MasSchemaError) as exc2:
+                if isinstance(exc2, CitationValidationError):
+                    raise
+                if isinstance(exc2, MasSchemaError):
+                    # Re-raise preserving the original message (no double wrapping).
+                    raise
+                raise MasSchemaError(role, str(exc2)) from exc2
+
         dumped = output.model_dump()
         agents[role] = dumped
         total_input += int(response.usage.get("input_tokens", 0))

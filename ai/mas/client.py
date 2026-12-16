@@ -90,14 +90,34 @@ def _build_url(base_url: str, endpoint: str) -> str:
     return f"{normalize_anthropic_base_url(base_url)}/v1/{endpoint.lstrip('/')}"
 
 
+def _strip_think_blocks(text: str) -> str:
+    """Remove <think>...</think> reasoning blocks (including unclosed prefixes).
+
+    Handles both closed blocks and truncated/unclosed <think> prefixes that
+    may appear when reasoning tokens are cut off.
+    """
+    if not isinstance(text, str):
+        return text
+    # Remove closed <think>...</think> blocks (greedy across newlines).
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    # Remove any remaining unclosed <think> prefix (truncated reasoning).
+    text = re.sub(r"<think>.*", "", text, flags=re.DOTALL | re.IGNORECASE)
+    return text.strip()
+
+
 def extract_json_object(text: str) -> dict[str, Any]:
     """Extract and repair one JSON object from an LLM text response.
 
-    Handles markdown fences, prose around the object, and trailing commas.
-    Never evaluates code; only ``json.loads`` on bounded candidate substrings.
+    Handles <think> reasoning blocks, markdown fences, prose around the object,
+    and trailing commas. Never evaluates code; only ``json.loads`` on bounded
+    candidate substrings.
     """
     if not isinstance(text, str) or not text.strip():
         raise AnthropicResponseError("Model response was empty")
+    # Strip reasoning blocks first so they don't pollute JSON extraction.
+    text = _strip_think_blocks(text)
+    if not text.strip():
+        raise AnthropicResponseError("Model response was empty after stripping reasoning")
     cleaned = text.replace("\ufeff", "").replace("\u200b", "").strip()
 
     candidates: list[str] = []
@@ -487,7 +507,7 @@ class NvidiaNimClient:
         model: str,
         system: str,
         messages: list[dict[str, str]],
-        max_tokens: int = 2048,
+        max_tokens: int = 4096,
         temperature: float = 0.0,
         metadata: dict[str, Any] | None = None,
     ) -> AnthropicMessage:
@@ -501,16 +521,31 @@ class NvidiaNimClient:
         for msg in messages:
             oai_messages.append({"role": msg.get("role", "user"), "content": msg.get("content", "")})
 
+        # Ensure max_tokens is large enough to avoid truncating thinking tokens.
+        # NVIDIA NIM models need at least 4096 to reliably emit the full JSON.
+        effective_max_tokens = max(int(max_tokens or 0), 4096)
+
         body: dict[str, Any] = {
             "model": model.strip(),
-            "max_tokens": int(max_tokens),
+            "max_tokens": effective_max_tokens,
             "temperature": float(temperature),
             "messages": oai_messages,
+            "response_format": {"type": "json_object"},
         }
 
-        data = await self._request("POST", self.messages_url, json_body=body)
+        # Try with response_format; fall back without it on HTTP 400.
+        try:
+            data = await self._request("POST", self.messages_url, json_body=body)
+        except AnthropicHTTPError as exc:
+            if exc.status_code == 400:
+                body.pop("response_format", None)
+                data = await self._request("POST", self.messages_url, json_body=body)
+            else:
+                raise
+
         text = self._extract_text(data)
-        # Strip markdown code fences before returning
+        # Strip reasoning blocks and markdown code fences before returning.
+        text = _strip_think_blocks(text)
         text = self._strip_fences(text)
         raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         usage: dict[str, int] = {}
