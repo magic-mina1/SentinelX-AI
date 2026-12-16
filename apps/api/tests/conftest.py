@@ -21,6 +21,7 @@ def _isolate_anthropic_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "anthropic_base_url", "https://api.anthropic.com")
     monkeypatch.setattr(settings, "llm_api_key", None)
     monkeypatch.setattr(settings, "enable_dev_fallback", True)
+    monkeypatch.setattr(settings, "nvidia_api_key", None)
 
 
 @pytest_asyncio.fixture

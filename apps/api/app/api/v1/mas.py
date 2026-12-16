@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from typing import Any
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,7 @@ from ai.mas.client import (
     AnthropicConfigError,
     AnthropicError,
     AnthropicHTTPError,
+    NvidiaNimClient,
     normalize_anthropic_base_url,
 )
 from ai.mas.pipeline import agent_metadata
@@ -33,17 +35,44 @@ from app.services.mas_service import MasService
 router = APIRouter()
 
 
-def get_anthropic_client(settings: Settings = Depends(get_settings)) -> AnthropicClient:
-    """Build the Anthropic client from env config; 503 when no key is configured."""
+def _is_nvidia_provider(settings: Settings) -> bool:
+    """Detect whether the configured provider is NVIDIA NIM."""
+    provider = (getattr(settings, "llm_provider", "") or "").strip().lower()
+    if provider == "nvidia":
+        return True
+    base_url = (settings.anthropic_base_url or "").strip().lower()
+    return "integrate.api.nvidia.com" in base_url
+
+
+def get_anthropic_client(settings: Settings = Depends(get_settings)) -> Any:
+    """Build the MAS client from env config; 503 when no key is configured.
+
+    Selects ``NvidiaNimClient`` when ``LLM_PROVIDER=nvidia`` or the base URL
+    contains ``integrate.api.nvidia.com``; otherwise uses ``AnthropicClient``.
+    """
+    # Resolve the API key: prefer anthropic_api_key, fall back to llm_api_key.
     raw_key = settings.anthropic_api_key
     key = raw_key.get_secret_value() if raw_key is not None else ""
+    if not key.strip():
+        # Fall back to LLM_API_KEY for NVIDIA
+        llm_key = settings.llm_api_key
+        key = llm_key.get_secret_value() if llm_key is not None else ""
     if not key.strip():
         raise AppError(
             status_code=503,
             code="MAS_NOT_CONFIGURED",
-            message="Anthropic MAS is not configured: ANTHROPIC_API_KEY is missing.",
+            message="MAS is not configured: API key is missing.",
         )
+
     try:
+        if _is_nvidia_provider(settings):
+            return NvidiaNimClient(
+                api_key=key,
+                base_url=settings.anthropic_base_url or settings.llm_base_url,
+                timeout_seconds=settings.anthropic_timeout_seconds,
+                max_retries=settings.anthropic_max_retries,
+                backoff_seconds=settings.anthropic_retry_backoff_seconds,
+            )
         return AnthropicClient(
             api_key=key,
             base_url=settings.anthropic_base_url,

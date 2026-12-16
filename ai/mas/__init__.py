@@ -2,6 +2,7 @@
 
 from ai.mas.client import (
     AnthropicClient,
+    NvidiaNimClient,
     AnthropicConfigError,
     AnthropicError,
     AnthropicHTTPError,
@@ -25,6 +26,7 @@ from ai.mas.schemas import (
 __all__ = [
     "AGENT_ROLES",
     "AnthropicClient",
+    "NvidiaNimClient",
     "AnthropicConfigError",
     "AnthropicError",
     "AnthropicHTTPError",

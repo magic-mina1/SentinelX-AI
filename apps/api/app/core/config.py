@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     # Optional attribution headers, sent only when the base URL is OpenRouter.
     llm_http_referer: str = ""
     llm_x_title: str = ""
+    # Optional NVIDIA NIM API key (used when LLM_PROVIDER=nvidia).
+    nvidia_api_key: SecretStr | None = None
+
     # Anthropic four-agent MAS (Phase 6). Never log or expose the API key.
     anthropic_api_key: SecretStr | None = None
     anthropic_base_url: str = "https://api.anthropic.com"

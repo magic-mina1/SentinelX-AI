@@ -31,7 +31,7 @@ from ai.llm_security import (
     resolve_llm_base_url,
     validate_llm_base_url,
 )
-from ai.mas.client import AnthropicClient
+from ai.mas.client import AnthropicClient, NvidiaNimClient
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
 from ai.triage_cache import TriageResponseCache
 from app.core.config import Settings, get_settings
@@ -409,16 +409,29 @@ def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
     # agents to LLM-backed (AnthropicClient). This never replaces them with the
     # MAS pipeline; each agent keeps its own schema and responsibility.
     if llm_configured(resolved):
-        client = AnthropicClient(
-            api_key=resolved.anthropic_api_key.get_secret_value()
-            if hasattr(resolved.anthropic_api_key, "get_secret_value")
-            else str(resolved.anthropic_api_key),
-            base_url=resolved.anthropic_base_url,
-            version=resolved.anthropic_version,
-            timeout_seconds=resolved.anthropic_timeout_seconds,
-            max_retries=resolved.anthropic_max_retries,
-            backoff_seconds=resolved.anthropic_retry_backoff_seconds,
-        )
+        # Select client based on provider configuration
+        provider = (getattr(resolved, "llm_provider", "") or "").strip().lower()
+        if provider == "nvidia" or ("integrate.api.nvidia.com" in (resolved.anthropic_base_url or "").lower()):
+            client = NvidiaNimClient(
+                api_key=resolved.llm_api_key.get_secret_value() 
+                if hasattr(resolved.llm_api_key, "get_secret_value") 
+                else str(resolved.llm_api_key),
+                base_url=resolved.anthropic_base_url or resolved.llm_base_url,
+                timeout_seconds=resolved.anthropic_timeout_seconds,
+                max_retries=resolved.anthropic_max_retries,
+                backoff_seconds=resolved.anthropic_retry_backoff_seconds,
+            )
+        else:
+            client = AnthropicClient(
+                api_key=resolved.anthropic_api_key.get_secret_value() 
+                if hasattr(resolved.anthropic_api_key, "get_secret_value") 
+                else str(resolved.anthropic_api_key),
+                base_url=resolved.anthropic_base_url,
+                version=resolved.anthropic_version,
+                timeout_seconds=resolved.anthropic_timeout_seconds,
+                max_retries=resolved.anthropic_max_retries,
+                backoff_seconds=resolved.anthropic_retry_backoff_seconds,
+            )
         llm_registry = build_llm_investigation_registry(
             client=client,
             model=resolved.anthropic_model,

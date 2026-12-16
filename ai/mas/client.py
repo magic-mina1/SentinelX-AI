@@ -1,4 +1,4 @@
-﻿"""Anthropic Messages API client with URL normalization, retries, and typed errors."""
+"""Anthropic Messages API client with URL normalization, retries, and typed errors."""
 
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ from ai.llm_security import sanitize_error_message
 DEFAULT_ANTHROPIC_BASE_URL = "https://api.anthropic.com"
 DEFAULT_ANTHROPIC_VERSION = "2023-06-01"
 RETRYABLE_STATUS = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
+
+DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 
 
 class AnthropicError(Exception):
@@ -341,4 +343,235 @@ class AnthropicClient:
         items = data.get("data")
         if not isinstance(items, list):
             raise AnthropicResponseError("Anthropic models response missing data list")
+        return [item for item in items if isinstance(item, dict)]
+
+
+# ---------------------------------------------------------------------------
+# OpenAI-compatible Nvidia NIM client
+# ---------------------------------------------------------------------------
+
+
+class NvidiaNimClient:
+    """Async OpenAI-compatible client for NVIDIA NIM (https://integrate.api.nvidia.com/v1).
+
+    Uses ``POST {base_url}/chat/completions`` with ``Authorization: Bearer <api_key>``.
+    Returns the same ``AnthropicMessage`` interface so it is a drop-in replacement
+    for ``AnthropicClient`` in the MAS pipeline and investigation agents.
+    """
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str = DEFAULT_NVIDIA_BASE_URL,
+        timeout_seconds: float = 60.0,
+        max_retries: int = 2,
+        backoff_seconds: float = 0.5,
+        max_backoff_seconds: float = 8.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    ) -> None:
+        self._api_key = (api_key or "").strip()
+        self.base_url = (base_url or DEFAULT_NVIDIA_BASE_URL).strip().rstrip("/")
+        self.timeout_seconds = max(0.1, float(timeout_seconds))
+        self.max_retries = max(0, int(max_retries))
+        self.backoff_seconds = max(0.0, float(backoff_seconds))
+        self.max_backoff_seconds = max(self.backoff_seconds, float(max_backoff_seconds))
+        self.transport = transport
+        self._sleep = sleep
+
+    @property
+    def messages_url(self) -> str:
+        return f"{self.base_url}/chat/completions"
+
+    @property
+    def models_url(self) -> str:
+        return f"{self.base_url}/models"
+
+    @property
+    def configured(self) -> bool:
+        return bool(self._api_key)
+
+    def _headers(self) -> dict[str, str]:
+        if not self._api_key:
+            raise AnthropicConfigError("NVIDIA_API_KEY is not configured")
+        return {
+            "Authorization": f"Bearer {self._api_key}",
+            "content-type": "application/json",
+        }
+
+    def _redact(self, message: object) -> str:
+        return sanitize_error_message(message, max_length=500, secrets=(self._api_key,))
+
+    async def _request(
+        self,
+        method: str,
+        url: str,
+        *,
+        json_body: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        headers = self._headers()
+        last_error: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=self.timeout_seconds, transport=self.transport
+                ) as client:
+                    response = await client.request(
+                        method, url, headers=headers, json=json_body, params=params
+                    )
+            except httpx.HTTPError as exc:
+                last_error = AnthropicTransportError(
+                    self._redact(f"NVIDIA request failed: {type(exc).__name__}")
+                )
+                if attempt < self.max_retries:
+                    await self._backoff(attempt)
+                    continue
+                raise last_error from None
+
+            if response.status_code >= 400:
+                retryable = response.status_code in RETRYABLE_STATUS
+                message = self._extract_error_message(response)
+                last_error = AnthropicHTTPError(
+                    response.status_code, message, retryable=retryable
+                )
+                if retryable and attempt < self.max_retries:
+                    delay = self._retry_after(response, attempt)
+                    await self._sleep(delay)
+                    continue
+                raise last_error
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise AnthropicResponseError("NVIDIA response was not valid JSON") from exc
+            if not isinstance(data, dict):
+                raise AnthropicResponseError("NVIDIA response was not a JSON object")
+            return data
+        raise last_error or AnthropicTransportError("NVIDIA request failed")
+
+    def _extract_error_message(self, response: httpx.Response) -> str:
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        message = ""
+        if isinstance(payload, dict):
+            error = payload.get("error")
+            if isinstance(error, dict):
+                message = str(error.get("message") or error.get("type") or "")
+            elif isinstance(error, str):
+                message = error
+            if not message:
+                message = str(payload.get("message") or "")
+        if not message:
+            message = response.text[:300] if response.text else response.reason_phrase or "request failed"
+        return self._redact(message)
+
+    async def _backoff(self, attempt: int) -> None:
+        delay = min(self.max_backoff_seconds, self.backoff_seconds * (2**attempt))
+        await self._sleep(delay)
+
+    def _retry_after(self, response: httpx.Response, attempt: int) -> float:
+        header = response.headers.get("retry-after")
+        if header:
+            try:
+                return min(self.max_backoff_seconds, max(0.0, float(header)))
+            except ValueError:
+                pass
+        return min(self.max_backoff_seconds, self.backoff_seconds * (2**attempt))
+
+    async def create_message(
+        self,
+        *,
+        model: str,
+        system: str,
+        messages: list[dict[str, str]],
+        max_tokens: int = 2048,
+        temperature: float = 0.0,
+        metadata: dict[str, Any] | None = None,
+    ) -> AnthropicMessage:
+        """Call ``POST {base}/chat/completions`` and return extracted text + usage."""
+        if not model or not model.strip():
+            raise AnthropicConfigError("NVIDIA model must not be empty")
+        # Build OpenAI-compatible messages with system prompt
+        oai_messages: list[dict[str, str]] = []
+        if system:
+            oai_messages.append({"role": "system", "content": system})
+        for msg in messages:
+            oai_messages.append({"role": msg.get("role", "user"), "content": msg.get("content", "")})
+
+        body: dict[str, Any] = {
+            "model": model.strip(),
+            "max_tokens": int(max_tokens),
+            "temperature": float(temperature),
+            "messages": oai_messages,
+        }
+
+        data = await self._request("POST", self.messages_url, json_body=body)
+        text = self._extract_text(data)
+        # Strip markdown code fences before returning
+        text = self._strip_fences(text)
+        raw_usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        usage: dict[str, int] = {}
+        # Map OpenAI token keys to Anthropic-style keys
+        prompt_tokens = raw_usage.get("prompt_tokens", 0)
+        completion_tokens = raw_usage.get("completion_tokens", 0)
+        usage["input_tokens"] = int(prompt_tokens or 0)
+        usage["output_tokens"] = int(completion_tokens or 0)
+
+        choices = data.get("choices", [])
+        stop_reason = None
+        message_id = None
+        if choices and isinstance(choices[0], dict):
+            stop_reason = choices[0].get("finish_reason")
+        if isinstance(data.get("id"), str):
+            message_id = data["id"]
+
+        return AnthropicMessage(
+            text=text,
+            model=str(data.get("model") or model),
+            stop_reason=stop_reason,
+            message_id=message_id,
+            usage=usage,
+            raw=data,
+        )
+
+    def _extract_text(self, data: dict[str, Any]) -> str:
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise AnthropicResponseError("NVIDIA response missing choices list")
+        choice = choices[0]
+        if not isinstance(choice, dict):
+            raise AnthropicResponseError("NVIDIA response choice is not an object")
+        message = choice.get("message")
+        if not isinstance(message, dict):
+            raise AnthropicResponseError("NVIDIA response missing message object")
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            # Some models return content in reasoning_content
+            reasoning = message.get("reasoning_content")
+            if isinstance(reasoning, str) and reasoning.strip():
+                content = reasoning
+            else:
+                raise AnthropicResponseError("NVIDIA response contained no text content")
+        return content
+
+    @staticmethod
+    def _strip_fences(text: str) -> str:
+        """Strip markdown code fences from LLM output."""
+        if not isinstance(text, str):
+            return text
+        # Remove ```json ... ``` or ``` ... ``` fences
+        fenced = re.findall(r"```(?:json)?\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL)
+        if fenced:
+            return fenced[0].strip()
+        return text.strip()
+
+    async def list_models(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        """Call ``GET {base}/models`` and return model metadata entries."""
+        data = await self._request("GET", self.models_url, params={"limit": int(limit)})
+        items = data.get("data")
+        if not isinstance(items, list):
+            raise AnthropicResponseError("NVIDIA models response missing data list")
         return [item for item in items if isinstance(item, dict)]
