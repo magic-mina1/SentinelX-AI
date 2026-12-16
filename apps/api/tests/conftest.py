@@ -19,6 +19,7 @@ def _isolate_anthropic_env(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "anthropic_api_key", None)
     monkeypatch.setattr(settings, "anthropic_base_url", "https://api.anthropic.com")
+    monkeypatch.setattr(settings, "llm_api_key", None)
 
 
 @pytest_asyncio.fixture
