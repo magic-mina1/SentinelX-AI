@@ -4,9 +4,9 @@
 
 <br/><br/>
 
-[![Status](https://img.shields.io/badge/Implementation-Phase%202%20Complete-10b981?style=for-the-badge&logo=checkmarx&logoColor=white)](docs/architecture/system-architecture.md)
+[![Status](https://img.shields.io/badge/Implementation-v10%20Complete-10b981?style=for-the-badge&logo=checkmarx&logoColor=white)](docs/architecture/system-architecture.md)
 [![Contracts](https://img.shields.io/badge/Agent%20Contracts-v1.1.0%20Frozen-0ea5e9?style=for-the-badge&logo=databricks&logoColor=white)](contracts/agent-contracts.lock.json)
-[![Tests](https://img.shields.io/badge/Offline%20Test%20Suite-408%20Passing-22c55e?style=for-the-badge&logo=pytest&logoColor=white)](#verification--testing)
+[![Tests](https://img.shields.io/badge/Offline%20Test%20Suite-503%20Passing-22c55e?style=for-the-badge&logo=pytest&logoColor=white)](#verification--testing)
 [![Security Policy](https://img.shields.io/badge/Security-Policy%20Active-f59e0b?style=for-the-badge&logo=shield&logoColor=white)](SECURITY.md)
 
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](apps/api)
@@ -42,6 +42,15 @@
 - **5-Agent LangGraph Orchestrator (`ai/`):** Executes specialized agents under frozen **Contracts v1.1.0** with strict reference validation (`validate_references`) so no agent can hallucinate non-existent event or evidence IDs.
 - **Human-in-the-Loop (HITL) Governance:** Pauses graph execution at an explicit approval checkpoint (`langgraph.types.interrupt`) before any containment or response action is dispatched to **n8n**.
 - **Grounded SOC Assistant with Local Fallback:** Provides RAG-backed guidance from reviewed SOC frameworks (NIST SP 800-61 Rev. 3, MITRE ATT&CK) with an automatic deterministic local summary fallback when no external LLM key is configured.
+
+### v10 Platform Hardening & UI Integration
+
+- **Security controls F-05–F-10:** logout with server-side session revocation (`jti`), global/login/search rate limiting, resumable SSE (`Last-Event-ID` + `partial` on disconnect), trusted-proxy client IP resolution, OpenAPI/docs disabled in production, and CSP / Permissions-Policy / `no-store` headers.
+- **Real telemetry & operations:** live posture and events-per-second from `/api/v1/telemetry/status`, notification center with per-user preferences, and global search across incidents, events, investigations, and MITRE techniques.
+- **MAS + Phase 6 agents:** four-agent Anthropic MAS (`/api/v1/mas/status`, `/api/v1/mas/analyze`, `/api/v1/mas/runs`) and five LLM-backed investigation agents with `<untrusted_telemetry>` wrapping, citation validation, and explicit `ENABLE_DEV_FALLBACK` gating.
+- **Frontend integration:** single DeepSeek-style sidebar swap toggle with persisted state, live header telemetry, notifications bell/page, fully wired Settings tabs, `/mas` analysis page, and responsive mobile drawer.
+- **Accessibility:** WCAG AA contrast for muted text — dark theme ratios 6.99 / 6.43 / 6.64 and light theme 6.92 / 7.58 / 7.24.
+- **Verification:** 503 offline tests, `ruff` clean, `tsc --noEmit` and `npm run build` green, plus Playwright desktop (19/19) and mobile (4/4) checks.
 
 ---
 
@@ -167,6 +176,10 @@ SentinelX-AI/
 
 ## Quick Start (Local Execution)
 
+Backend runs on **http://127.0.0.1:8000** and the web console runs on **http://127.0.0.1:5173** (Vite proxies `/api` to the backend).
+
+> **MAS note:** live multi-agent analysis requires `ANTHROPIC_API_KEY` in the root `.env`. Without it, `/api/v1/mas/status` reports `configured=false` and live analysis is unavailable; the rest of the platform still runs.
+
 ### 1. Start the FastAPI Backend
 ```bash
 cd apps/api
@@ -185,7 +198,7 @@ npm run dev
 
 ## Verification & Testing
 
-Run repository structure checks, frozen contract verification, and the full 408-test offline suite (zero external API keys or network calls required):
+Run repository structure checks, frozen contract verification, and the full 503-test offline suite (zero external API keys or network calls required):
 
 ```bash
 python scripts/validate_repo.py
