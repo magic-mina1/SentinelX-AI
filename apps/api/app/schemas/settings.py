@@ -1,4 +1,4 @@
-﻿"""Pydantic schemas for account settings, sessions, API tokens, RBAC, export, audit."""
+"""Pydantic schemas for account settings, sessions, API tokens, RBAC, export, audit."""
 
 from datetime import datetime
 from typing import Literal

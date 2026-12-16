@@ -1,10 +1,11 @@
 """Reports API endpoints for the Reports & Analytics page."""
+
 import json
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
-from fastapi.encoders import jsonable_encoder
 from fastapi import APIRouter, Depends, Query, Response
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,15 +27,14 @@ from app.services.report_service import ReportService
 
 router = APIRouter()
 
-_DOCX_MEDIA_TYPE = (
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-)
+_DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
 def _download_filename(report_id, generated_at: datetime, fmt: ReportFormat) -> str:
     stamp = generated_at.strftime("%Y%m%d")
     short_id = str(report_id)[:8].upper()
     return f"SentinelX-SOC-Report-{stamp}-{short_id}.{fmt.value}"
+
 
 @router.get("/incidents", response_model=IncidentTrendResponse)
 async def get_incident_trend(
@@ -45,23 +45,25 @@ async def get_incident_trend(
     """Return incident counts grouped by day for the last N days."""
     cutoff = datetime.now(UTC) - timedelta(days=days)
     stmt = (
-        select(Incident.created_at, func.count(Incident.id).label('count'))
+        select(Incident.created_at, func.count(Incident.id).label("count"))
         .where(Incident.created_at >= cutoff)
         .group_by(Incident.created_at)
         .order_by(Incident.created_at)
     )
     result = await db.execute(stmt)
     rows = result.all()
-    
+
     # تجميع حسب اليوم (في Python عشان نتجنب مشاكل SQLite)
     from collections import defaultdict
+
     daily_counts = defaultdict(int)
     for row in rows:
-        day = row.created_at.strftime('%Y-%m-%d')
+        day = row.created_at.strftime("%Y-%m-%d")
         daily_counts[day] += row.count
-    
+
     trend = [{"date": day, "count": count} for day, count in sorted(daily_counts.items())]
     return IncidentTrendResponse(trend=trend)
+
 
 @router.get("/sources", response_model=ThreatSourceResponse)
 async def get_threat_sources(
@@ -71,7 +73,7 @@ async def get_threat_sources(
 ):
     """Return top source IPs by event count."""
     stmt = (
-        select(SecurityEvent.src_ip, func.count(SecurityEvent.id).label('count'))
+        select(SecurityEvent.src_ip, func.count(SecurityEvent.id).label("count"))
         .where(SecurityEvent.src_ip.isnot(None))
         .group_by(SecurityEvent.src_ip)
         .order_by(func.count(SecurityEvent.id).desc())
@@ -79,9 +81,8 @@ async def get_threat_sources(
     )
     result = await db.execute(stmt)
     rows = result.all()
-    return ThreatSourceResponse(
-        sources=[{"ip": row.src_ip, "count": row.count} for row in rows]
-    )
+    return ThreatSourceResponse(sources=[{"ip": row.src_ip, "count": row.count} for row in rows])
+
 
 @router.get("/export", response_model=ReportExportResponse)
 async def export_report(
@@ -92,15 +93,15 @@ async def export_report(
     # نجيب بيانات الشهر
     now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    
+
     # عدد الحوادث
     incidents_stmt = select(func.count(Incident.id)).where(Incident.created_at >= month_start)
     incidents_count = (await db.execute(incidents_stmt)).scalar() or 0
-    
+
     # عدد الأحداث
     events_stmt = select(func.count(SecurityEvent.id)).where(SecurityEvent.occurred_at >= month_start)
     events_count = (await db.execute(events_stmt)).scalar() or 0
-    
+
     return ReportExportResponse(
         report={
             "period": month_start.isoformat(),
@@ -165,9 +166,7 @@ async def generate_report(
         content = render_docx(dataset)
         media_type = _DOCX_MEDIA_TYPE
     elif payload.format is ReportFormat.json:
-        content = json.dumps(
-            jsonable_encoder(asdict(dataset)), ensure_ascii=False, indent=2
-        ).encode("utf-8")
+        content = json.dumps(jsonable_encoder(asdict(dataset)), ensure_ascii=False, indent=2).encode("utf-8")
         media_type = "application/json"
     else:
         content = render_pdf(dataset)

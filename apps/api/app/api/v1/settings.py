@@ -1,4 +1,4 @@
-﻿"""Account settings endpoints: profile, password, sessions, tokens, RBAC users, export."""
+"""Account settings endpoints: profile, password, sessions, tokens, RBAC users, export."""
 
 from uuid import UUID
 

@@ -52,7 +52,6 @@ def test_resolve_client_ip_malformed_header_falls_back_to_peer():
     assert resolve_client_ip(_request("10.0.0.1", "not-an-ip, ???"), cfg) == "10.0.0.1"
 
 
-
 @pytest.mark.asyncio
 async def test_audit_log_records_resolved_ip_and_ignores_spoofed_header(
     client: AsyncClient, db_session: AsyncSession
@@ -78,12 +77,9 @@ async def test_audit_log_records_resolved_ip_and_ignores_spoofed_header(
     )
     assert response.status_code == 202
     log = (
-        await db_session.execute(
-            select(AuditLog).where(AuditLog.action == "investigation.started")
-        )
+        await db_session.execute(select(AuditLog).where(AuditLog.action == "investigation.started"))
     ).scalar_one()
     assert log.ip_address == "127.0.0.1"
-
 
 
 @pytest.mark.asyncio
@@ -113,7 +109,6 @@ async def test_security_headers_and_no_store(client: AsyncClient):
 
     assert (await client.get("/docs")).status_code == 200
     assert (await client.get("/redoc")).status_code == 200
-
 
 
 @pytest.mark.asyncio

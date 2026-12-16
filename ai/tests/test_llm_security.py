@@ -2,6 +2,7 @@
 
 No network access: URL validation is static and intentionally offline.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -94,13 +95,9 @@ def test_ssrf_private_loopback_link_local_and_metadata_targets_are_rejected(url:
 
 
 def test_provider_alias_selects_preset_only_when_base_url_is_default() -> None:
-    assert resolve_llm_base_url("openrouter", OPENAI_DEFAULT_BASE_URL) == (
-        PROVIDER_PRESETS["openrouter"]
-    )
+    assert resolve_llm_base_url("openrouter", OPENAI_DEFAULT_BASE_URL) == (PROVIDER_PRESETS["openrouter"])
     assert resolve_llm_base_url("GROQ", "") == PROVIDER_PRESETS["groq"]
-    assert resolve_llm_base_url("github-models", OPENAI_DEFAULT_BASE_URL) == (
-        PROVIDER_PRESETS["github"]
-    )
+    assert resolve_llm_base_url("github-models", OPENAI_DEFAULT_BASE_URL) == (PROVIDER_PRESETS["github"])
     explicit = "https://proxy.example.com/v1"
     assert resolve_llm_base_url("openai", explicit) == explicit
     assert resolve_llm_base_url("openrouter", explicit) == explicit

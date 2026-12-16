@@ -190,9 +190,7 @@ def _prepare_pre_triage(
         iocs=extract_iocs_from_events(agent_input.events, agent_input.evidence),
         sigma_hints=run_sigma_pre_triage(agent_input.events, agent_input.evidence),
         injection=detect_telemetry_injection(agent_input.events, agent_input.evidence),
-        compression=compress_alert_bursts(
-            agent_input.events, burst_threshold=burst_threshold
-        ),
+        compression=compress_alert_bursts(agent_input.events, burst_threshold=burst_threshold),
     )
 
 
@@ -298,9 +296,7 @@ def _build_user_message(
             f"evidence_type: {item.evidence_type}"
         )
         sections.append(
-            _wrap_untrusted(
-                {"description": item.description, "artifact_data": item.artifact_data}
-            )
+            _wrap_untrusted({"description": item.description, "artifact_data": item.artifact_data})
         )
     sections.append("</evidence_catalog>")
 
@@ -323,9 +319,7 @@ def _build_user_message(
     return "\n".join(sections)
 
 
-def _apply_injection_severity_floor(
-    output: LogAnalystOutput, injection: Any
-) -> LogAnalystOutput:
+def _apply_injection_severity_floor(output: LogAnalystOutput, injection: Any) -> LogAnalystOutput:
     """Raise an injected-into ``low``/``info`` severity to at least ``medium``.
 
     The frozen v1.1.0 output schema has no severity field, so the floor is
@@ -392,8 +386,7 @@ def validate_log_analyst_references(output: LogAnalystOutput, agent_input: Agent
     problems: list[str] = []
     if unknown_event_ids:
         problems.append(
-            "fabricated/unknown event_id(s) not present in AgentInput: "
-            + ", ".join(unknown_event_ids)
+            "fabricated/unknown event_id(s) not present in AgentInput: " + ", ".join(unknown_event_ids)
         )
     if unknown_evidence_ids:
         problems.append(
@@ -417,9 +410,7 @@ class LogAnalystAgent:
     ) -> None:
         self.llm = llm
         self.max_retries = (
-            _env_int(MAX_RETRIES_ENV_VAR, DEFAULT_MAX_RETRIES, 0)
-            if max_retries is None
-            else max_retries
+            _env_int(MAX_RETRIES_ENV_VAR, DEFAULT_MAX_RETRIES, 0) if max_retries is None else max_retries
         )
         if self.max_retries < 0:
             raise ValueError("max_retries must be >= 0")
@@ -529,9 +520,7 @@ class LogAnalystAgent:
                     except (ValidationError, ValueError):
                         cached_output = None
                     if cached_output is not None:
-                        output = _apply_injection_severity_floor(
-                            cached_output, context.injection
-                        )
+                        output = _apply_injection_severity_floor(cached_output, context.injection)
                         self._record_metrics(
                             agent_input,
                             context,
@@ -543,9 +532,7 @@ class LogAnalystAgent:
 
         last_error: str | None = None
         for attempt in range(1, self.total_attempts + 1):
-            user_message = _build_user_message(
-                agent_input, retry_context=last_error, pre_triage=context
-            )
+            user_message = _build_user_message(agent_input, retry_context=last_error, pre_triage=context)
             try:
                 raw_output = self._invoke_llm(user_message)
                 data = _extract_json_object(raw_output)
@@ -638,9 +625,7 @@ def _existing_entries(state: Mapping[str, Any], key: str) -> list[dict[str, Any]
     return []
 
 
-def run_log_analyst(
-    state: InvestigationState, *, llm: LLMRunnable | None = None
-) -> dict[str, Any]:
+def run_log_analyst(state: InvestigationState, *, llm: LLMRunnable | None = None) -> dict[str, Any]:
     """LangGraph node: ``state -> partial state update``. NEVER raises.
 
     On success returns ``{"log_analysis": <LogAnalystOutput as json-safe dict>}``.

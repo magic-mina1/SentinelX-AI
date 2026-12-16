@@ -14,13 +14,15 @@ from app.models.users import User
 async def create_user(email: str, full_name: str, role: str, password: str) -> None:
     """Insert a new account without changing an existing account."""
     async with AsyncSessionLocal.begin() as session:
-        session.add(User(
-            email=email.strip().lower(),
-            full_name=full_name.strip(),
-            role=role,
-            password_hash=hash_password(password),
-            is_active=True,
-        ))
+        session.add(
+            User(
+                email=email.strip().lower(),
+                full_name=full_name.strip(),
+                role=role,
+                password_hash=hash_password(password),
+                is_active=True,
+            )
+        )
 
 
 def main() -> None:

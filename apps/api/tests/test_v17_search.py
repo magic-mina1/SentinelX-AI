@@ -78,9 +78,7 @@ async def _seed_all(db_session: AsyncSession) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_search_returns_all_types_with_links(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_search_returns_all_types_with_links(client: AsyncClient, db_session: AsyncSession) -> None:
     ids = await _seed_all(db_session)
     res = await client.get("/api/v1/search?q=SSH&limit=10", headers=_h("viewer"))
     assert res.status_code == 200, res.text
@@ -104,10 +102,8 @@ async def test_search_returns_all_types_with_links(
     assert len(body["investigations"]) == 1
 
     tech_res = await client.get("/api/v1/search?q=T1110", headers=_h("viewer"))
-    technique = [i for i in tech_res.json()["results"] if i["type"] == "technique"][0]
-    assert technique["link"] == (
-        f"/attack-timeline?technique=T1110&incident={ids['incident_id']}"
-    )
+    technique = next(i for i in tech_res.json()["results"] if i["type"] == "technique")
+    assert technique["link"] == (f"/attack-timeline?technique=T1110&incident={ids['incident_id']}")
     assert len(tech_res.json()["techniques"]) == 1
 
 
@@ -123,16 +119,12 @@ async def test_search_by_ip_and_technique_and_external_id(
     by_tid = await client.get("/api/v1/search?q=T1110", headers=_h("viewer"))
     assert any(item["type"] == "technique" for item in by_tid.json()["results"])
 
-    by_ext = await client.get(
-        f"/api/v1/search?q={ids['external_id']}", headers=_h("viewer")
-    )
+    by_ext = await client.get(f"/api/v1/search?q={ids['external_id']}", headers=_h("viewer"))
     assert any(item["type"] == "event" for item in by_ext.json()["results"])
 
 
 @pytest.mark.asyncio
-async def test_search_empty_query_returns_empty_result(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_search_empty_query_returns_empty_result(client: AsyncClient, db_session: AsyncSession) -> None:
     await _seed_all(db_session)
     res = await client.get("/api/v1/search?q=%20%20", headers=_h("viewer"))
     assert res.status_code == 200

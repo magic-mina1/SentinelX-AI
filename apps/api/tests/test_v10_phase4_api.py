@@ -1,4 +1,4 @@
-﻿"""v10 Phase 4 tests: notifications, search, telemetry endpoints."""
+"""v10 Phase 4 tests: notifications, search, telemetry endpoints."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -117,9 +117,7 @@ async def test_incident_ingest_fans_out_notifications_respecting_preferences(
 ) -> None:
     opted_in = await _make_user(db_session)
     opted_out = await _make_user(db_session)
-    prefs = await client.get(
-        "/api/v1/notifications/preferences", headers=_headers(opted_out)
-    )
+    prefs = await client.get("/api/v1/notifications/preferences", headers=_headers(opted_out))
     assert prefs.status_code == 200
     await client.patch(
         "/api/v1/notifications/preferences",
@@ -244,9 +242,7 @@ async def test_global_search_finds_entities_and_is_rate_limited(
 
 
 @pytest.mark.asyncio
-async def test_telemetry_status_is_derived_from_data(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_telemetry_status_is_derived_from_data(client: AsyncClient, db_session: AsyncSession) -> None:
     user = await _make_user(db_session, role="viewer")
     now = datetime.now(UTC)
     db_session.add(

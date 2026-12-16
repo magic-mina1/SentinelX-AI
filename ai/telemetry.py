@@ -8,6 +8,7 @@ model name. It never carries raw telemetry, prompts or provider credentials.
 Logging goes through :func:`ai.llm_security.sanitize_error_message` so an
 unexpected exception while formatting cannot leak a key.
 """
+
 from __future__ import annotations
 
 import json

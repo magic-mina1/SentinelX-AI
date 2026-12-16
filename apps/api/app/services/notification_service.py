@@ -44,20 +44,13 @@ class NotificationService:
 
     async def fan_out_incident(self, incident: Incident, *, event: str = "incident.created") -> int:
         """Create one in-app notification per active, opted-in user for an incident."""
-        users = (
-            await self.db.execute(select(User).where(User.is_active.is_(True)))
-        ).scalars().all()
+        users = (await self.db.execute(select(User).where(User.is_active.is_(True)))).scalars().all()
         if not users:
             return 0
-        prefs = (
-            await self.db.execute(select(NotificationPreference))
-        ).scalars().all()
+        prefs = (await self.db.execute(select(NotificationPreference))).scalars().all()
         pref_by_user = {pref.user_id: pref for pref in prefs}
         title = f"[{incident.severity.upper()}] {incident.title}"[:255]
-        message = (
-            incident.summary
-            or f"Incident correlated with risk score {incident.risk_score}."
-        )
+        message = incident.summary or f"Incident correlated with risk score {incident.risk_score}."
         channels = channels_for_severity(incident.severity)
         created = 0
         for user in users:
@@ -120,9 +113,7 @@ class NotificationService:
         base = select(Notification).where(Notification.user_id == user_id)
         if unread_only:
             base = base.where(Notification.is_read.is_(False))
-        total = (
-            await self.db.execute(select(func.count()).select_from(base.subquery()))
-        ).scalar_one()
+        total = (await self.db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
         unread = (
             await self.db.execute(
                 select(func.count())
@@ -134,12 +125,16 @@ class NotificationService:
             )
         ).scalar_one()
         rows = (
-            await self.db.execute(
-                base.order_by(Notification.created_at.desc(), Notification.id.desc())
-                .offset(offset)
-                .limit(limit)
+            (
+                await self.db.execute(
+                    base.order_by(Notification.created_at.desc(), Notification.id.desc())
+                    .offset(offset)
+                    .limit(limit)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return NotificationListResponse(
             items=[NotificationOut.model_validate(row) for row in rows],
             total=int(total),

@@ -1,4 +1,4 @@
-﻿"""ORM model for stored Anthropic four-agent MAS runs."""
+"""ORM model for stored Anthropic four-agent MAS runs."""
 
 from datetime import UTC, datetime
 from uuid import UUID, uuid4

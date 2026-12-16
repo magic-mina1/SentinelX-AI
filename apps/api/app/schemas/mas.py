@@ -1,4 +1,4 @@
-﻿"""Pydantic schemas for /api/v1/mas endpoints."""
+"""Pydantic schemas for /api/v1/mas endpoints."""
 
 from datetime import UTC, datetime
 from typing import Any, Literal

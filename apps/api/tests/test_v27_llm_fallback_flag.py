@@ -65,18 +65,14 @@ class TestLlmFallbackFlag:
     @pytest.mark.asyncio
     async def test_llm_timeout_flag_false_raises_error(self, mock_agent, sample_input):
         """LLM timeout + flag=false -> raises LLMTimeoutError."""
-        mock_agent.client.create_message = AsyncMock(
-            side_effect=AnthropicTransportError("timeout")
-        )
+        mock_agent.client.create_message = AsyncMock(side_effect=AnthropicTransportError("timeout"))
         with pytest.raises(LLMTimeoutError):
             await mock_agent(sample_input)
 
     @pytest.mark.asyncio
     async def test_llm_timeout_flag_true_returns_fallback(self, mock_agent_fallback, sample_input):
         """LLM timeout + flag=true -> returns deterministic fallback marker."""
-        mock_agent_fallback.client.create_message = AsyncMock(
-            side_effect=AnthropicTransportError("timeout")
-        )
+        mock_agent_fallback.client.create_message = AsyncMock(side_effect=AnthropicTransportError("timeout"))
         result = await mock_agent_fallback(sample_input)
         assert _is_fallback(result)
         assert "timeout" in result["reason"].lower()
@@ -84,9 +80,7 @@ class TestLlmFallbackFlag:
     @pytest.mark.asyncio
     async def test_rate_limited_flag_false_raises_error(self, mock_agent, sample_input):
         """LLM rate limited + flag=false -> raises LLMRateLimitedError."""
-        mock_agent.client.create_message = AsyncMock(
-            side_effect=AnthropicHTTPError(429, "rate limited")
-        )
+        mock_agent.client.create_message = AsyncMock(side_effect=AnthropicHTTPError(429, "rate limited"))
         with pytest.raises(LLMRateLimitedError):
             await mock_agent(sample_input)
 
@@ -141,9 +135,7 @@ class TestLlmFallbackFlag:
     @pytest.mark.asyncio
     async def test_schema_validation_flag_true_returns_fallback(self, mock_agent_fallback, sample_input):
         """Schema validation failure + flag=true -> returns deterministic fallback marker."""
-        mock_agent_fallback.client.create_message = AsyncMock(
-            return_value=_message('{"unexpected": true}')
-        )
+        mock_agent_fallback.client.create_message = AsyncMock(return_value=_message('{"unexpected": true}'))
         result = await mock_agent_fallback(sample_input)
         assert _is_fallback(result)
 

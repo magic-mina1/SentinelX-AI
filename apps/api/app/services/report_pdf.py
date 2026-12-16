@@ -67,8 +67,7 @@ def action_label(value: str) -> str:
     if not parts:
         return raw or "—"
     return " ".join(
-        "IP" if part in {"ip", "ips"} else ("DNS" if part == "dns" else part.capitalize())
-        for part in parts
+        "IP" if part in {"ip", "ips"} else ("DNS" if part == "dns" else part.capitalize()) for part in parts
     )
 
 
@@ -93,6 +92,7 @@ def ioc_values(dataset: ReportDataset) -> tuple[list[str], list[str]]:
     )
     users = sorted({event.username for event in dataset.events if event.username})
     return ips, users
+
 
 PAGE_W, PAGE_H = A4
 FRAME_MARGIN_X = 18 * mm
@@ -134,10 +134,7 @@ def _register_fonts() -> None:
     regular = _ASSET_FONT_DIR / "Amiri-Regular.ttf"
     bold = _ASSET_FONT_DIR / "Amiri-Bold.ttf"
     if not regular.exists() or not bold.exists():
-        raise RuntimeError(
-            "Arabic report fonts are missing. Expected bundled fonts in "
-            f"{_ASSET_FONT_DIR}."
-        )
+        raise RuntimeError(f"Arabic report fonts are missing. Expected bundled fonts in {_ASSET_FONT_DIR}.")
     if FONT_AR not in registered:
         pdfmetrics.registerFont(TTFont(FONT_AR, str(regular)))
     if FONT_AR_BOLD not in registered:
@@ -431,76 +428,156 @@ def _styles(lang: str) -> dict[str, ParagraphStyle]:
     align = TA_RIGHT if ar else TA_LEFT
     return {
         "body": ParagraphStyle(
-            "body", fontName=body_font, fontSize=9.2, leading=14, textColor=INK,
-            alignment=align, spaceAfter=5,
+            "body",
+            fontName=body_font,
+            fontSize=9.2,
+            leading=14,
+            textColor=INK,
+            alignment=align,
+            spaceAfter=5,
         ),
         "body_small": ParagraphStyle(
-            "body_small", fontName=body_font, fontSize=8, leading=11.5, textColor=MUTED,
+            "body_small",
+            fontName=body_font,
+            fontSize=8,
+            leading=11.5,
+            textColor=MUTED,
             alignment=align,
         ),
         "h1": ParagraphStyle(
-            "h1", fontName=bold_font, fontSize=17, leading=22, textColor=NAVY,
-            alignment=align, spaceAfter=5,
+            "h1",
+            fontName=bold_font,
+            fontSize=17,
+            leading=22,
+            textColor=NAVY,
+            alignment=align,
+            spaceAfter=5,
         ),
         "h2": ParagraphStyle(
-            "h2", fontName=bold_font, fontSize=12.5, leading=17, textColor=ACCENT,
-            alignment=align, spaceBefore=10, spaceAfter=5,
+            "h2",
+            fontName=bold_font,
+            fontSize=12.5,
+            leading=17,
+            textColor=ACCENT,
+            alignment=align,
+            spaceBefore=10,
+            spaceAfter=5,
         ),
         "h3": ParagraphStyle(
-            "h3", fontName=bold_font, fontSize=10.2, leading=14, textColor=NAVY,
-            alignment=align, spaceBefore=5, spaceAfter=3,
+            "h3",
+            fontName=bold_font,
+            fontSize=10.2,
+            leading=14,
+            textColor=NAVY,
+            alignment=align,
+            spaceBefore=5,
+            spaceAfter=3,
         ),
         "table_header": ParagraphStyle(
-            "table_header", fontName=bold_font, fontSize=7.5, leading=10, textColor=WHITE,
+            "table_header",
+            fontName=bold_font,
+            fontSize=7.5,
+            leading=10,
+            textColor=WHITE,
             alignment=TA_CENTER,
         ),
         "table_cell": ParagraphStyle(
-            "table_cell", fontName=body_font, fontSize=7.5, leading=10.5, textColor=INK,
+            "table_cell",
+            fontName=body_font,
+            fontSize=7.5,
+            leading=10.5,
+            textColor=INK,
             alignment=align,
         ),
         "table_cell_center": ParagraphStyle(
-            "table_cell_center", fontName=body_font, fontSize=7.5, leading=10.5,
-            textColor=INK, alignment=TA_CENTER,
+            "table_cell_center",
+            fontName=body_font,
+            fontSize=7.5,
+            leading=10.5,
+            textColor=INK,
+            alignment=TA_CENTER,
         ),
         "table_cell_small": ParagraphStyle(
-            "table_cell_small", fontName=body_font, fontSize=7, leading=9.5, textColor=MUTED,
+            "table_cell_small",
+            fontName=body_font,
+            fontSize=7,
+            leading=9.5,
+            textColor=MUTED,
             alignment=align,
         ),
         "kpi_value": ParagraphStyle(
-            "kpi_value", fontName=bold_font, fontSize=19, leading=23, textColor=NAVY,
+            "kpi_value",
+            fontName=bold_font,
+            fontSize=19,
+            leading=23,
+            textColor=NAVY,
             alignment=TA_CENTER,
         ),
         "kpi_label": ParagraphStyle(
-            "kpi_label", fontName=body_font, fontSize=7.5, leading=10, textColor=MUTED,
+            "kpi_label",
+            fontName=body_font,
+            fontSize=7.5,
+            leading=10,
+            textColor=MUTED,
             alignment=TA_CENTER,
         ),
         "cover_brand": ParagraphStyle(
-            "cover_brand", fontName=FONT_EN_BOLD, fontSize=12, leading=15, textColor=ACCENT,
+            "cover_brand",
+            fontName=FONT_EN_BOLD,
+            fontSize=12,
+            leading=15,
+            textColor=ACCENT,
             alignment=TA_LEFT,
         ),
         "cover_title": ParagraphStyle(
-            "cover_title", fontName=FONT_EN_BOLD, fontSize=27, leading=33, textColor=WHITE,
-            alignment=TA_LEFT, spaceAfter=8,
+            "cover_title",
+            fontName=FONT_EN_BOLD,
+            fontSize=27,
+            leading=33,
+            textColor=WHITE,
+            alignment=TA_LEFT,
+            spaceAfter=8,
         ),
         "cover_ar_title": ParagraphStyle(
-            "cover_ar_title", fontName=FONT_AR_BOLD, fontSize=23, leading=32, textColor=WHITE,
-            alignment=TA_RIGHT, spaceAfter=8,
+            "cover_ar_title",
+            fontName=FONT_AR_BOLD,
+            fontSize=23,
+            leading=32,
+            textColor=WHITE,
+            alignment=TA_RIGHT,
+            spaceAfter=8,
         ),
         "cover_sub": ParagraphStyle(
-            "cover_sub", fontName=FONT_EN, fontSize=11, leading=16, textColor=colors.HexColor("#CBD5E1"),
+            "cover_sub",
+            fontName=FONT_EN,
+            fontSize=11,
+            leading=16,
+            textColor=colors.HexColor("#CBD5E1"),
             alignment=TA_LEFT,
         ),
         "cover_meta_label": ParagraphStyle(
-            "cover_meta_label", fontName=FONT_EN, fontSize=7.5, leading=10,
-            textColor=colors.HexColor("#94A3B8"), alignment=TA_LEFT,
+            "cover_meta_label",
+            fontName=FONT_EN,
+            fontSize=7.5,
+            leading=10,
+            textColor=colors.HexColor("#94A3B8"),
+            alignment=TA_LEFT,
         ),
         "cover_meta_value": ParagraphStyle(
-            "cover_meta_value", fontName=FONT_EN_BOLD, fontSize=8.5, leading=12, textColor=WHITE,
+            "cover_meta_value",
+            fontName=FONT_EN_BOLD,
+            fontSize=8.5,
+            leading=12,
+            textColor=WHITE,
             alignment=TA_LEFT,
         ),
         "cover_footer": ParagraphStyle(
-            "cover_footer", fontName=FONT_EN, fontSize=7.5, leading=10,
-            textColor=colors.HexColor("#94A3B8"), alignment=TA_LEFT,
+            "cover_footer",
+            fontName=FONT_EN,
+            fontSize=7.5,
+            leading=10,
+            textColor=colors.HexColor("#94A3B8"),
+            alignment=TA_LEFT,
         ),
     }
 
@@ -562,8 +639,7 @@ def _table(
     header_bg: colors.Color = NAVY_2,
 ) -> LongTable:
     header_cells = [
-        _cell(item, styles["table_header"], lang, widths[index])
-        for index, item in enumerate(header)
+        _cell(item, styles["table_header"], lang, widths[index]) for index, item in enumerate(header)
     ]
     data: list[list[object]] = [header_cells]
     for row in rows:
@@ -580,9 +656,7 @@ def _table(
     return table
 
 
-def _section_heading(
-    number: str, label: str, lang: str, styles: dict[str, ParagraphStyle]
-) -> KeepTogether:
+def _section_heading(number: str, label: str, lang: str, styles: dict[str, ParagraphStyle]) -> KeepTogether:
     text = f"{number}. {label}"
     return KeepTogether(
         [
@@ -604,10 +678,7 @@ def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
     compromised = [item for item in dataset.incidents if item.likely_compromise]
     if lang == "ar":
         if s.incidents == 0:
-            base = (
-                f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. "
-                "لم تطابق أي حادثة الفلاتر المحددة."
-            )
+            base = f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. لم تطابق أي حادثة الفلاتر المحددة."
         else:
             base = (
                 f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
@@ -620,9 +691,7 @@ def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
             " الإجراءات المعتمدة فقط مصرّح بتنفيذها؛ الإجراءات المعلّقة تتطلب موافقة محلل."
         )
         if compromised:
-            extra += (
-                f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
-            )
+            extra += f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
         return base + extra
     event_word = pluralize(s.events, "security event", "security events")
     incident_word = pluralize(s.incidents, "incident", "incidents")
@@ -668,10 +737,7 @@ def _kpi_table(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphSty
         (s.response_actions, labels["kpi_actions"]),
     ]
     top = [Paragraph(escape(str(value)), styles["kpi_value"]) for value, _ in values]
-    bottom = [
-        _cell(label, styles["kpi_label"], lang, CONTENT_W / 4)
-        for _, label in values
-    ]
+    bottom = [_cell(label, styles["kpi_label"], lang, CONTENT_W / 4) for _, label in values]
     rows = [top[:4], bottom[:4], top[4:], bottom[4:]]
     table = Table(rows, colWidths=[CONTENT_W / 4] * 4, hAlign="LEFT")
     table.setStyle(
@@ -751,9 +817,7 @@ def _incident_table(
     )
 
 
-def _incident_details(
-    dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle]
-) -> list:
+def _incident_details(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle]) -> list:
     labels = _labels(lang)
     story: list = []
     for incident in dataset.incidents[:12]:
@@ -814,9 +878,7 @@ def _incident_details(
     return story
 
 
-def _landscape(
-    dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle]
-) -> list:
+def _landscape(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyle]) -> list:
     labels = _labels(lang)
     story: list = []
     story.append(_body(", ".join(dataset.summary.log_sources) or "—", styles["body_small"], lang))
@@ -826,7 +888,10 @@ def _landscape(
         story.append(
             _table(
                 [labels["src_ip"], labels["count"]],
-                [[_cell(ip, styles["table_cell"], lang, 55 * mm), str(count)] for ip, count in dataset.summary.top_source_ips],
+                [
+                    [_cell(ip, styles["table_cell"], lang, 55 * mm), str(count)]
+                    for ip, count in dataset.summary.top_source_ips
+                ],
                 [65 * mm, 25 * mm],
                 lang,
                 styles=styles,
@@ -878,7 +943,14 @@ def _timeline(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphStyl
         _body(labels["timeline_order"], styles["body_small"], lang),
         Spacer(1, 3),
         _table(
-            [labels["time"], labels["rule"], labels["description"], labels["source"], labels["src_ip"], labels["username"]],
+            [
+                labels["time"],
+                labels["rule"],
+                labels["description"],
+                labels["source"],
+                labels["src_ip"],
+                labels["username"],
+            ],
             rows,
             [27 * mm, 14 * mm, 71 * mm, 20 * mm, 25 * mm, 17 * mm],
             lang,
@@ -975,12 +1047,40 @@ def _methodology(dataset: ReportDataset, lang: str, styles: dict[str, ParagraphS
     labels = _labels(lang)
     sources = ", ".join(dataset.summary.log_sources) or "—"
     rows = [
-        [_cell(labels["report_id"], styles["table_cell_small"], lang, 44 * mm), _cell(str(dataset.report_id), styles["table_cell"], lang, 130 * mm)],
-        [_cell(labels["generated"], styles["table_cell_small"], lang, 44 * mm), _cell(_fmt_dt(dataset.generated_at), styles["table_cell"], lang, 130 * mm)],
-        [_cell(labels["period"], styles["table_cell_small"], lang, 44 * mm), _cell(f"{_fmt_dt(dataset.period_start)} — {_fmt_dt(dataset.period_end)}", styles["table_cell"], lang, 130 * mm)],
-        [_cell(labels["scope"], styles["table_cell_small"], lang, 44 * mm), _cell(dataset.scope.title(), styles["table_cell"], lang, 130 * mm)],
-        [_cell(labels["data_sources"], styles["table_cell_small"], lang, 44 * mm), _cell(sources, styles["table_cell"], lang, 130 * mm)],
-        [_cell(labels["classification"], styles["table_cell_small"], lang, 44 * mm), _cell(dataset.classification_ar if lang == "ar" else dataset.classification, styles["table_cell"], lang, 130 * mm)],
+        [
+            _cell(labels["report_id"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(str(dataset.report_id), styles["table_cell"], lang, 130 * mm),
+        ],
+        [
+            _cell(labels["generated"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(_fmt_dt(dataset.generated_at), styles["table_cell"], lang, 130 * mm),
+        ],
+        [
+            _cell(labels["period"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(
+                f"{_fmt_dt(dataset.period_start)} — {_fmt_dt(dataset.period_end)}",
+                styles["table_cell"],
+                lang,
+                130 * mm,
+            ),
+        ],
+        [
+            _cell(labels["scope"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(dataset.scope.title(), styles["table_cell"], lang, 130 * mm),
+        ],
+        [
+            _cell(labels["data_sources"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(sources, styles["table_cell"], lang, 130 * mm),
+        ],
+        [
+            _cell(labels["classification"], styles["table_cell_small"], lang, 44 * mm),
+            _cell(
+                dataset.classification_ar if lang == "ar" else dataset.classification,
+                styles["table_cell"],
+                lang,
+                130 * mm,
+            ),
+        ],
     ]
     meta = Table(rows, colWidths=[44 * mm, CONTENT_W - 44 * mm], hAlign="LEFT")
     meta.setStyle(
@@ -1012,14 +1112,10 @@ def _build_language_sections(
     story: list = []
     if lang == "ar":
         story.append(_arabic_paragraph(labels["part"], styles["h1"], CONTENT_W))
-        story.append(
-            HRFlowable(width="100%", thickness=1.2, color=ACCENT, spaceBefore=2, spaceAfter=8)
-        )
+        story.append(HRFlowable(width="100%", thickness=1.2, color=ACCENT, spaceBefore=2, spaceAfter=8))
     else:
         story.append(_heading(labels["part"], styles["h1"], lang))
-        story.append(
-            HRFlowable(width="100%", thickness=1.2, color=ACCENT, spaceBefore=2, spaceAfter=8)
-        )
+        story.append(HRFlowable(width="100%", thickness=1.2, color=ACCENT, spaceBefore=2, spaceAfter=8))
     meta_rows = [
         [
             _cell(labels["generated"], styles["table_cell_small"], lang, 32 * mm),
@@ -1040,7 +1136,9 @@ def _build_language_sections(
         ],
         [
             _cell(labels["data_sources"], styles["table_cell_small"], lang, 32 * mm),
-            _cell(", ".join(dataset.summary.log_sources) or "—", styles["table_cell"], lang, CONTENT_W - 32 * mm),
+            _cell(
+                ", ".join(dataset.summary.log_sources) or "—", styles["table_cell"], lang, CONTENT_W - 32 * mm
+            ),
         ],
     ]
     overview_meta = Table(meta_rows, colWidths=[32 * mm, CONTENT_W - 32 * mm], hAlign="LEFT")
@@ -1077,7 +1175,11 @@ def _build_language_sections(
 
     # B. Incident overview
     _section("B", labels["incidents"])
-    story.append(_incident_table(dataset, lang, styles) if dataset.incidents else _body(NOT_AVAILABLE, styles["body"], lang))
+    story.append(
+        _incident_table(dataset, lang, styles)
+        if dataset.incidents
+        else _body(NOT_AVAILABLE, styles["body"], lang)
+    )
 
     # C. Incident details
     _section("C", labels["incident_details"])
@@ -1088,7 +1190,11 @@ def _build_language_sections(
 
     # D. Severity distribution
     _section("D", labels["sec_severity_dist"])
-    story.append(_severity_table(dataset, lang, styles) if dataset.incidents else _body(NOT_AVAILABLE, styles["body"], lang))
+    story.append(
+        _severity_table(dataset, lang, styles)
+        if dataset.incidents
+        else _body(NOT_AVAILABLE, styles["body"], lang)
+    )
 
     # E. Security event timeline
     _section("E", labels["timeline"])
@@ -1310,9 +1416,7 @@ def _draw_cover_background(canv: canvas.Canvas, doc, dataset: ReportDataset) -> 
     canv.restoreState()
 
 
-def _draw_page_frame(
-    canv: canvas.Canvas, page_number: int, total_pages: int, dataset: ReportDataset
-) -> None:
+def _draw_page_frame(canv: canvas.Canvas, page_number: int, total_pages: int, dataset: ReportDataset) -> None:
     if page_number == 1:
         return
     canv.saveState()
@@ -1328,9 +1432,7 @@ def _draw_page_frame(
     canv.setFont(FONT_EN, 7.5)
     canv.drawString(FRAME_MARGIN_X + 24 * mm, PAGE_H - 13 * mm, "|  SOC SECURITY INCIDENT REPORT")
     classification = (
-        "سري — للاستخدام الداخلي"
-        if dataset.language in {"ar", "bilingual"}
-        else dataset.classification
+        "سري — للاستخدام الداخلي" if dataset.language in {"ar", "bilingual"} else dataset.classification
     )
     canv.setFillColor(CRITICAL)
     if dataset.language in {"ar", "bilingual"}:

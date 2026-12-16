@@ -130,7 +130,9 @@ class Settings(BaseSettings):
             if len(secret.strip()) < 32 or secret.startswith(("dev-", "replace-with-")):
                 raise ValueError(f"{name} must use a dedicated secret of at least 32 characters")
         if self.database_url.strip().casefold().startswith("sqlite"):
-            raise ValueError("DATABASE_URL must be PostgreSQL outside development/local/test (SQLite loses data and checkpoints on restart)")
+            raise ValueError(
+                "DATABASE_URL must be PostgreSQL outside development/local/test (SQLite loses data and checkpoints on restart)"
+            )
         return self
 
     @property

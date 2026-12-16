@@ -75,16 +75,17 @@ def test_nvidia_nim_client_strips_think_blocks_unclosed():
     """Test that _strip_think_blocks removes unclosed think prefixes."""
     from ai.mas.client import _strip_think_blocks
 
-    text = '<think>truncated reasoning without closing tag'
+    text = "<think>truncated reasoning without closing tag"
     stripped = _strip_think_blocks(text)
-    assert stripped == ''
+    assert stripped == ""
 
 
 def test_nvidia_nim_client_schema_repair_retry():
     """Test that pipeline performs repair retry on missing required fields."""
     import asyncio
-    from ai.mas.pipeline import run_four_agent_pipeline
+
     from ai.mas.client import AnthropicMessage
+    from ai.mas.pipeline import run_four_agent_pipeline
 
     # Create a fake client that returns bad output on first call, good on second
     class FakeClient:
@@ -99,7 +100,9 @@ def test_nvidia_nim_client_schema_repair_retry():
             else:
                 # Second call (repair): include summary
                 text = '{"agent": "telemetry_forensics", "summary": "repaired", "key_findings": ["f1"], "timeline": [], "indicators": [], "cited_event_ids": []}'
-            return AnthropicMessage(text=text, model="test", stop_reason="stop", usage={"input_tokens": 10, "output_tokens": 20})
+            return AnthropicMessage(
+                text=text, model="test", stop_reason="stop", usage={"input_tokens": 10, "output_tokens": 20}
+            )
 
         @property
         def configured(self):
@@ -121,7 +124,7 @@ def test_nvidia_nim_client_schema_repair_retry():
         except Exception as e:
             return str(e)
 
-    result = asyncio.run(run())
+    asyncio.run(run())
     # The pipeline should either succeed or raise a schema error; either way,
     # the repair was attempted (call_count > 1 for first agent).
     assert client.call_count > 1
@@ -186,9 +189,8 @@ def test_nvidia_nim_client_create_message_structure():
 
 def test_nvidia_nim_client_maps_token_usage():
     """Test that token usage is mapped to Anthropic-style keys."""
-    from ai.mas.client import AnthropicMessage
 
-    client = NvidiaNimClient(
+    NvidiaNimClient(
         api_key="test-key",
         base_url="https://integrate.api.nvidia.com/v1",
     )

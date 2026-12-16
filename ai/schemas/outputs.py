@@ -12,6 +12,7 @@ Rules:
   * IDs are plain strings here; real existence is checked by validate_references().
   * confidence is 0.0-1.0 (maps to incidents.confidence_score / attack_techniques.confidence).
 """
+
 from __future__ import annotations
 
 from enum import Enum
@@ -23,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # ---------------------------------------------------------------- enums
 class EventCategory(str, Enum):
     """Identical to apps/api/app/schemas/events.py::EventCategory. Do not add values here alone."""
+
     authentication_failure = "authentication_failure"
     authentication_success = "authentication_success"
     privilege_escalation = "privilege_escalation"
@@ -64,6 +66,7 @@ class Relationship(str, Enum):
 
 class Certainty(str, Enum):
     """Never 'confirmed' from the LLM alone. Backend may upgrade only with deterministic proof."""
+
     unknown = "unknown"
     possible = "possible"
     probable = "probable"
@@ -75,7 +78,7 @@ class ActionType(str, Enum):
     create_ticket = "create_ticket"
     notify_soc = "notify_soc"
     recommend_password_reset = "recommend_password_reset"
-    recommend_block_ip = "recommend_block_ip"          # recommendation only, never auto-executed
+    recommend_block_ip = "recommend_block_ip"  # recommendation only, never auto-executed
     recommend_isolate_host = "recommend_isolate_host"  # recommendation only, never auto-executed
 
 
@@ -101,11 +104,12 @@ class EvidenceItem(Strict):
 
 class EventContext(Strict):
     """Built from security_events. Field names = backend names."""
+
     id: Id
-    occurred_at: str                                   # ISO-8601 UTC
+    occurred_at: str  # ISO-8601 UTC
     event_category: EventCategory | None = None
     rule_id: str
-    rule_level: int = Field(ge=0, le=16)               # TODO: tighten to 15 when backend does (Wazuh max = 15)
+    rule_level: int = Field(ge=0, le=16)  # TODO: tighten to 15 when backend does (Wazuh max = 15)
     rule_description: str
     agent_id: str | None = None
     agent_name: str | None = None
@@ -117,7 +121,7 @@ class EventContext(Strict):
 class AgentInput(Strict):
     incident_id: Id
     events: list[EventContext]
-    evidence: list[EvidenceItem]                       # agents may ONLY cite ids found here
+    evidence: list[EvidenceItem]  # agents may ONLY cite ids found here
     prior_outputs: dict[str, Any] = Field(default_factory=dict)  # earlier agent outputs, keyed by agent name
 
 
@@ -159,7 +163,7 @@ class Technique(Strict):
     tactic: Text
     evidence_ids: Annotated[list[Id], Field(min_length=1)]
     confidence: Confidence
-    rationale: Text                                    # required by attack_techniques.rationale
+    rationale: Text  # required by attack_techniques.rationale
 
 
 class Hypothesis(Strict):
@@ -178,15 +182,15 @@ class ThreatHunterOutput(Strict):
 class IncidentAnalystOutput(Strict):
     agent: Literal["incident_analyst"]
     title: Annotated[str, Field(min_length=1, max_length=255)]
-    severity: Severity                                 # advisory; final severity comes from risk_engine score
+    severity: Severity  # advisory; final severity comes from risk_engine score
     confidence: Confidence
     risk_factors: Annotated[list[str], Field(min_length=1)]
     evidence_ids: Annotated[list[Id], Field(min_length=1)]
     timeline_event_ids: Annotated[list[Id], Field(min_length=1)]
-    conclusion: Text                                   # -> investigations.executive_summary
+    conclusion: Text  # -> investigations.executive_summary
     conclusion_certainty: Certainty
-    evidence_sufficient: bool                          # -> investigations.evidence_sufficient
-    limitations: list[str]                             # -> investigations.limitations
+    evidence_sufficient: bool  # -> investigations.evidence_sufficient
+    limitations: list[str]  # -> investigations.limitations
 
 
 # ---------------------------------------------------------------- E. Response Advisor
@@ -194,8 +198,8 @@ class RecommendedAction(Strict):
     action_type: ActionType
     description: Text
     priority: Priority
-    requires_approval: Literal[True]                   # always True in MVP; False = validation failure
-    operational_risk: OperationalRisk                  # -> response_actions.operational_risk
+    requires_approval: Literal[True]  # always True in MVP; False = validation failure
+    operational_risk: OperationalRisk  # -> response_actions.operational_risk
     reason: Text
 
 

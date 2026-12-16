@@ -62,11 +62,7 @@ def resolve_client_ip(request: Request, settings: Settings | None = None) -> str
     peer = _parse_ip(peer_raw) or peer_raw
     if not cfg.trusted_proxy_enabled:
         return peer
-    trusted = {
-        parsed
-        for item in cfg.trusted_proxy_ips.split(",")
-        if (parsed := _parse_ip(item)) is not None
-    }
+    trusted = {parsed for item in cfg.trusted_proxy_ips.split(",") if (parsed := _parse_ip(item)) is not None}
     if peer not in trusted:
         return peer
     header = request.headers.get("x-forwarded-for", "")
@@ -157,9 +153,7 @@ def verify_wazuh_api_key(
     settings: Settings = Depends(get_settings),
 ) -> str:
     """Verify the shared secret sent by the Wazuh integration bridge."""
-    if not x_wazuh_api_key or not hmac.compare_digest(
-        x_wazuh_api_key, settings.wazuh_ingest_api_key
-    ):
+    if not x_wazuh_api_key or not hmac.compare_digest(x_wazuh_api_key, settings.wazuh_ingest_api_key):
         raise AppError(
             status_code=401,
             code="UNAUTHORIZED",
@@ -199,9 +193,7 @@ async def verify_n8n_webhook(
     if x_sentinelx_webhook_key and hmac.compare_digest(x_sentinelx_webhook_key, secret):
         return "webhook_key"
 
-    if credentials and credentials.credentials and hmac.compare_digest(
-        credentials.credentials, secret
-    ):
+    if credentials and credentials.credentials and hmac.compare_digest(credentials.credentials, secret):
         return "bearer"
 
     raise AppError(
@@ -246,9 +238,7 @@ async def get_current_user(
                     code="UNAUTHORIZED",
                     message="API token has expired",
                 )
-        owner = (
-            await db.execute(select(User).where(User.id == token_row.user_id))
-        ).scalar_one_or_none()
+        owner = (await db.execute(select(User).where(User.id == token_row.user_id))).scalar_one_or_none()
         if owner is None or not owner.is_active:
             raise AppError(
                 status_code=401,
@@ -306,9 +296,7 @@ async def get_current_user(
                 code="UNAUTHORIZED",
                 message="Session has expired",
             )
-        owner = (
-            await db.execute(select(User).where(User.id == session_row.user_id))
-        ).scalar_one_or_none()
+        owner = (await db.execute(select(User).where(User.id == session_row.user_id))).scalar_one_or_none()
         if owner is None or not owner.is_active:
             raise AppError(
                 status_code=401,

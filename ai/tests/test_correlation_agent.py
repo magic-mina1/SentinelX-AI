@@ -1,4 +1,3 @@
-﻿
 from datetime import UTC, datetime, timedelta
 
 from ai.agents.correlation_agent import correlation_agent
@@ -84,10 +83,7 @@ def test_same_source_and_username():
 
     result = correlation_agent(make_input(events))
 
-    assert (
-        result.correlations[0].relationship
-        == Relationship.same_source_and_username
-    )
+    assert result.correlations[0].relationship == Relationship.same_source_and_username
 
 
 def test_same_agent():
@@ -170,4 +166,3 @@ def test_output_confidence_range():
 
     for correlation in result.correlations:
         assert 0.0 <= correlation.confidence <= 1.0
-

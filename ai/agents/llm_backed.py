@@ -110,13 +110,10 @@ class LLMAgent:
         self.enable_dev_fallback = enable_dev_fallback
 
     async def __call__(self, agent_input: AgentInput) -> Any:
-        system = _SYSTEM_PREFIX.format(
-            role=self.role, schema=json.dumps(self.schema.model_json_schema())
-        )
+        system = _SYSTEM_PREFIX.format(role=self.role, schema=json.dumps(self.schema.model_json_schema()))
         system += f"\nTask: {_TASKS[self.role]}\n"
-        user = (
-            f"Act as the {self.role}. Produce the required JSON object only.\n"
-            + wrap_untrusted_telemetry(agent_input.model_dump(mode="json"))
+        user = f"Act as the {self.role}. Produce the required JSON object only.\n" + wrap_untrusted_telemetry(
+            agent_input.model_dump(mode="json")
         )
 
         known_event_ids = {e.id for e in agent_input.events}
@@ -134,7 +131,10 @@ class LLMAgent:
                 )
             except AnthropicTransportError as exc:
                 if self.enable_dev_fallback:
-                    return {"_fallback": "deterministic", "reason": "LLM timeout, using deterministic fallback"}
+                    return {
+                        "_fallback": "deterministic",
+                        "reason": "LLM timeout, using deterministic fallback",
+                    }
                 raise LLMTimeoutError(str(exc)) from exc
             except AnthropicHTTPError as exc:
                 mapped = _map_http_error(exc)
@@ -147,19 +147,28 @@ class LLMAgent:
                 raw = extract_json_object(response.text)
             except AnthropicResponseError as exc:
                 if self.enable_dev_fallback:
-                    return {"_fallback": "deterministic", "reason": "LLM invalid output, using deterministic fallback"}
+                    return {
+                        "_fallback": "deterministic",
+                        "reason": "LLM invalid output, using deterministic fallback",
+                    }
                 raise LLMInvalidOutputError(str(exc)) from exc
             try:
                 output = self.schema.model_validate(raw)
             except Exception as exc:  # pydantic ValidationError
                 if self.enable_dev_fallback:
-                    return {"_fallback": "deterministic", "reason": "LLM schema validation failed, using deterministic fallback"}
+                    return {
+                        "_fallback": "deterministic",
+                        "reason": "LLM schema validation failed, using deterministic fallback",
+                    }
                 raise LLMInvalidOutputError(str(exc)) from exc
             try:
                 validate_references(output, known_event_ids, known_evidence_ids)
             except Exception as exc:
                 if self.enable_dev_fallback:
-                    return {"_fallback": "deterministic", "reason": "LLM references validation failed, using deterministic fallback"}
+                    return {
+                        "_fallback": "deterministic",
+                        "reason": "LLM references validation failed, using deterministic fallback",
+                    }
                 raise LLMInvalidOutputError(str(exc)) from exc
             return output
 
@@ -176,7 +185,10 @@ class LLMAgent:
                 return await _attempt(repair)
             except LLMInvalidOutputError as second:
                 if self.enable_dev_fallback:
-                    return {"_fallback": "deterministic", "reason": "LLM output invalid after repair, using deterministic fallback"}
+                    return {
+                        "_fallback": "deterministic",
+                        "reason": "LLM output invalid after repair, using deterministic fallback",
+                    }
                 raise LLMInvalidOutputError(str(second)) from second
 
 

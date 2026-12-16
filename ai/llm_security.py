@@ -15,6 +15,7 @@ Two responsibilities:
 * ``sanitize_error_message`` redacts credentials and truncates error text
   before it can reach logs, ``errors`` or ``agent_errors``.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -79,7 +80,7 @@ _BLOCKED_NETWORKS: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = t
     for cidr in (
         "0.0.0.0/8",
         "10.0.0.0/8",
-        "100.64.0.0/10",   # carrier-grade NAT (includes some cloud metadata)
+        "100.64.0.0/10",  # carrier-grade NAT (includes some cloud metadata)
         "127.0.0.0/8",
         "169.254.0.0/16",  # link-local, includes 169.254.169.254
         "172.16.0.0/12",
@@ -95,9 +96,7 @@ _BLOCKED_NETWORKS: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = t
 
 _HOST_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 _NUMERIC_HOST_RE = re.compile(r"^(?:[0-9]+|0[xX][0-9a-fA-F]+|[0-9.]+)$")
-_MIXED_NUMERIC_HOST_RE = re.compile(
-    r"^(?:0[xX][0-9a-fA-F]+|[0-9]+)(?:\.(?:0[xX][0-9a-fA-F]+|[0-9]+))+$"
-)
+_MIXED_NUMERIC_HOST_RE = re.compile(r"^(?:0[xX][0-9a-fA-F]+|[0-9]+)(?:\.(?:0[xX][0-9a-fA-F]+|[0-9]+))+$")
 _MAX_HOST_LENGTH = 253
 
 
@@ -105,8 +104,7 @@ def _generic_url_error() -> ValueError:
     """Return a safe error that never echoes the configured URL or credentials."""
 
     return ValueError(
-        "LLM_BASE_URL must be an https:// URL with a public hostname "
-        "and without embedded credentials"
+        "LLM_BASE_URL must be an https:// URL with a public hostname and without embedded credentials"
     )
 
 
@@ -194,9 +192,7 @@ def resolve_llm_base_url(provider: str, configured_base_url: str) -> str:
     name = (provider or "openai").strip().casefold().replace("_", "-")
     name = PROVIDER_ALIASES.get(name, name)
     if name not in SUPPORTED_PROVIDERS:
-        raise ValueError(
-            "Unsupported LLM_PROVIDER; use openai, openrouter, groq, gemini, or github"
-        )
+        raise ValueError("Unsupported LLM_PROVIDER; use openai, openrouter, groq, gemini, or github")
 
     base = str(configured_base_url or "").strip()
     default_base = OPENAI_DEFAULT_BASE_URL.rstrip("/").casefold()
@@ -298,9 +294,7 @@ _DELIMITER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("delimiter_breakout", re.compile(r"(?i)\[/?INST\]|<<\s*/?\s*SYS\s*>>")),
 )
 
-_CONTROL_CHAR_RE = re.compile(
-    "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]"
-)
+_CONTROL_CHAR_RE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def _iter_scan_texts(events: Iterable[object], evidence: Iterable[object]) -> Iterable[tuple[str, str]]:
@@ -345,9 +339,7 @@ class InjectionReport:
         return f"InjectionReport(detected={self.detected}, categories={self.categories!r})"
 
 
-def detect_telemetry_injection(
-    events: Iterable[object], evidence: Iterable[object] = ()
-) -> InjectionReport:
+def detect_telemetry_injection(events: Iterable[object], evidence: Iterable[object] = ()) -> InjectionReport:
     """Scan untrusted telemetry for prompt-injection and spoofing signals.
 
     Detection is advisory: the investigation always continues. Callers use the

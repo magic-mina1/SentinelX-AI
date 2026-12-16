@@ -208,10 +208,10 @@ async def test_automation_callback_auth_validation_and_idempotency(
 
     # Confirm audit logs captured both succeeded and failed callbacks
     audit_rows = (
-        await db_session.execute(
-            select(AuditLog).where(AuditLog.resource_type == "automation_run")
-        )
-    ).scalars().all()
+        (await db_session.execute(select(AuditLog).where(AuditLog.resource_type == "automation_run")))
+        .scalars()
+        .all()
+    )
     actions = {row.action for row in audit_rows}
     assert {"automation.succeeded", "automation.failed"}.issubset(actions)
 
@@ -240,7 +240,9 @@ async def test_escalation_and_lifecycle_contain_and_close_flow(
         payload = json.loads(request.content)
         deliveries.append(payload)
         issue_url = "https://github.com/magic-mina1/SentinelX-AI/issues/202"
-        return httpx.Response(200, json={"execution_id": f"exec-{len(deliveries)}", "external_reference": issue_url})
+        return httpx.Response(
+            200, json={"execution_id": f"exec-{len(deliveries)}", "external_reference": issue_url}
+        )
 
     monkeypatch.setattr(settings, "n8n_webhook_base_url", "https://n8n.test/webhook")
     monkeypatch.setattr(
@@ -370,7 +372,9 @@ async def test_workflow_b_approval_payload_includes_decision_and_approver(
     assert inv.status_code == 202
     await client.get(inv.json()["stream_url"], headers=analyst_headers)
 
-    detail = (await client.get(f"/api/v1/investigations/{inv.json()['investigation_id']}", headers=analyst_headers)).json()
+    detail = (
+        await client.get(f"/api/v1/investigations/{inv.json()['investigation_id']}", headers=analyst_headers)
+    ).json()
     action_id = detail["response_actions"][0]["id"]
 
     app_res = await client.post(
@@ -419,7 +423,9 @@ async def test_workflow_b_rejected_decision_does_not_trigger_n8n(
 
     inv = await client.post(f"/api/v1/incidents/{incident_id}/investigate", headers=analyst_headers)
     await client.get(inv.json()["stream_url"], headers=analyst_headers)
-    detail = (await client.get(f"/api/v1/investigations/{inv.json()['investigation_id']}", headers=analyst_headers)).json()
+    detail = (
+        await client.get(f"/api/v1/investigations/{inv.json()['investigation_id']}", headers=analyst_headers)
+    ).json()
     action_id = detail["response_actions"][0]["id"]
 
     # Rejecting decision must NOT trigger workflow_b_approval

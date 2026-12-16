@@ -49,9 +49,15 @@ def classify_event_category(groups: list[str], description: str) -> EventCategor
     lower_groups = {g.lower() for g in groups}
     desc = description.lower()
 
-    if "authentication_failed" in lower_groups or "invalid_login" in lower_groups or ("failed" in desc and "ssh" in desc):
+    if (
+        "authentication_failed" in lower_groups
+        or "invalid_login" in lower_groups
+        or ("failed" in desc and "ssh" in desc)
+    ):
         return EventCategory.AUTHENTICATION_FAILURE
-    if "authentication_success" in lower_groups or ("accepted" in desc and ("ssh" in desc or "login" in desc)):
+    if "authentication_success" in lower_groups or (
+        "accepted" in desc and ("ssh" in desc or "login" in desc)
+    ):
         return EventCategory.AUTHENTICATION_SUCCESS
     if "sudo" in lower_groups or "privilege_escalation" in lower_groups or "sudo" in desc:
         return EventCategory.PRIVILEGE_ESCALATION
@@ -70,7 +76,9 @@ def classify_event_category(groups: list[str], description: str) -> EventCategor
 
 def normalize_wazuh_alert(payload: WazuhAlertIngestRequest) -> NormalizedEventData:
     """Convert an incoming Wazuh alert into the Unified Security Event model."""
-    external_id = _first_non_empty(payload.external_event_id, payload.id) or _compute_fallback_external_id(payload)
+    external_id = _first_non_empty(payload.external_event_id, payload.id) or _compute_fallback_external_id(
+        payload
+    )
     occurred_at = payload.timestamp.astimezone(UTC)
 
     data = payload.data or {}
@@ -82,7 +90,9 @@ def normalize_wazuh_alert(payload: WazuhAlertIngestRequest) -> NormalizedEventDa
         data.get("dst_ip"),
         max_length=64,
     )
-    username = _first_non_empty(data.get("srcuser"), data.get("dstuser"), data.get("user"), data.get("username"))
+    username = _first_non_empty(
+        data.get("srcuser"), data.get("dstuser"), data.get("user"), data.get("username")
+    )
 
     category = classify_event_category(payload.rule.groups, payload.rule.description)
     raw_payload = payload.raw_payload if payload.raw_payload is not None else payload.model_dump(mode="json")

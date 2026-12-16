@@ -1,4 +1,4 @@
-﻿"""Four-agent Anthropic pipeline: Telemetry/Forensics -> Threat Intel/MITRE -> Offensive/Pentest -> Lead SOC Commander."""
+"""Four-agent Anthropic pipeline: Telemetry/Forensics -> Threat Intel/MITRE -> Offensive/Pentest -> Lead SOC Commander."""
 
 from __future__ import annotations
 
@@ -32,7 +32,11 @@ JSON_EXAMPLES: dict[str, dict[str, Any]] = {
         "summary": "Concise factual summary.",
         "key_findings": ["Finding with event reference."],
         "timeline": [
-            {"time": "ISO-8601 or provided timestamp", "event_ids": ["event-id"], "description": "What happened."}
+            {
+                "time": "ISO-8601 or provided timestamp",
+                "event_ids": ["event-id"],
+                "description": "What happened.",
+            }
         ],
         "indicators": ["IP / username / rule indicator"],
         "cited_event_ids": ["event-id"],
@@ -114,9 +118,7 @@ def _system_prompt(role: str, language: str) -> str:
             "Allowed action priority values: low, medium, high, immediate. "
             "requires_approval must be true.\n"
         ),
-        "offensive_pentest": (
-            "Allowed risk_rating values: low, medium, high, critical.\n"
-        ),
+        "offensive_pentest": ("Allowed risk_rating values: low, medium, high, critical.\n"),
     }.get(role, "")
     # Build a list of required top-level JSON keys from the role's schema.
     required_keys = _required_keys_for_role(role)
@@ -154,10 +156,7 @@ def _user_prompt(
         "prior_agent_analysis": prior_outputs,
     }
     untrusted = wrap_untrusted_telemetry(payload)
-    return (
-        f"Act as the {AGENT_TITLES[role]}. Produce the required JSON object only.\n"
-        f"{untrusted}"
-    )
+    return f"Act as the {AGENT_TITLES[role]}. Produce the required JSON object only.\n{untrusted}"
 
 
 def _required_keys_for_role(role: str) -> list[str]:
@@ -184,7 +183,7 @@ def _repair_system_prompt(
         original_system
         + "\n\nREPAIR INSTRUCTION: Your previous response failed validation. "
         + f"Error: {error}\n"
-        + f"You MUST output a valid JSON object containing ALL of these required keys: "
+        + "You MUST output a valid JSON object containing ALL of these required keys: "
         + ", ".join(required_keys)
         + ". Do not omit any required field. Output ONLY the JSON object."
     )
@@ -220,14 +219,16 @@ async def run_four_agent_pipeline(
     No deterministic/canned fallback is returned: provider, schema, or citation
     failures raise typed exceptions so callers can surface an explicit error.
     """
-    detected = language if language in {"en", "ar"} else detect_language(
-        query,
-        " ".join(str(event.get("description", "")) for event in events),
+    detected = (
+        language
+        if language in {"en", "ar"}
+        else detect_language(
+            query,
+            " ".join(str(event.get("description", "")) for event in events),
+        )
     )
     valid_ids = {
-        str(event["id"])
-        for event in events
-        if isinstance(event, dict) and event.get("id") not in (None, "")
+        str(event["id"]) for event in events if isinstance(event, dict) and event.get("id") not in (None, "")
     }
     normalized_events = [dict(event.items()) for event in events if isinstance(event, dict)]
 
@@ -345,16 +346,8 @@ async def run_four_agent_pipeline(
         "prioritized_actions": lead["prioritized_actions"],
         "techniques": techniques,
         "cited_event_ids": sorted(
-            {
-                event_id
-                for role in order
-                for event_id in agents[role].get("cited_event_ids", [])
-            }
-            | {
-                event_id
-                for technique in techniques
-                for event_id in technique.get("evidence_event_ids", [])
-            }
+            {event_id for role in order for event_id in agents[role].get("cited_event_ids", [])}
+            | {event_id for technique in techniques for event_id in technique.get("evidence_event_ids", [])}
         ),
         "usage": {"input_tokens": total_input, "output_tokens": total_output},
         "messages": messages_meta,

@@ -1,10 +1,10 @@
 """Anthropic four-agent MAS endpoints (/mas/status, /mas/runs, /mas/analyze, /mas/models)."""
 
+from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from typing import Any
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,9 +35,7 @@ from app.schemas.mas import (
 from app.services.mas_service import MasService
 
 router = APIRouter()
-NVIDIA_ALLOWED_MODELS = frozenset(
-    {"moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash"}
-)
+NVIDIA_ALLOWED_MODELS = frozenset({"moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash"})
 
 
 def _is_nvidia_provider(settings: Settings) -> bool:
@@ -57,7 +55,9 @@ def _provider_key(settings: Settings, *, nvidia: bool) -> str:
     raw_key = settings.nvidia_api_key if nvidia else settings.anthropic_api_key
     if raw_key is None:
         return ""
-    return raw_key.get_secret_value().strip() if hasattr(raw_key, "get_secret_value") else str(raw_key).strip()
+    return (
+        raw_key.get_secret_value().strip() if hasattr(raw_key, "get_secret_value") else str(raw_key).strip()
+    )
 
 
 def _provider_base_url(settings: Settings, *, nvidia: bool) -> str:
@@ -236,8 +236,10 @@ async def mas_status(
         "nvidia" if nvidia_key else "jarvisai" if nvidia and jarvis_key else _provider_from_base_url(raw_base)
     )
     model = (
-        settings.llm_model if nvidia_key
-        else settings.jarvisai_model if nvidia and jarvis_key
+        settings.llm_model
+        if nvidia_key
+        else settings.jarvisai_model
+        if nvidia and jarvis_key
         else settings.anthropic_model
     )
     fallback_configured = bool(jarvis_key and nvidia_key)
@@ -245,9 +247,7 @@ async def mas_status(
     secondary_fallback_model = str(getattr(settings, "jarvisai_fallback_model", "") or "").strip()
     configured_fallback_models = list(
         dict.fromkeys(
-            model_id
-            for model_id in (settings.jarvisai_model, secondary_fallback_model)
-            if model_id
+            model_id for model_id in (settings.jarvisai_model, secondary_fallback_model) if model_id
         )
     )
     fallback_live = False

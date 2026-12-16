@@ -1,4 +1,4 @@
-﻿"""Pydantic schemas for global search and telemetry status."""
+"""Pydantic schemas for global search and telemetry status."""
 
 from datetime import datetime
 from uuid import UUID

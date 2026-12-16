@@ -161,8 +161,8 @@ unrecoverable failures append a structured record to `errors` (the frozen
 from ai.agents.log_analyst import LogAnalystAgent
 from ai.interfaces import AgentInput
 
-agent = LogAnalystAgent(llm=configured_runnable)   # any object with .invoke(prompt)
-output = agent.analyze(agent_input)                # LogAnalystOutput, validated + reference-checked
+agent = LogAnalystAgent(llm=configured_runnable)  # any object with .invoke(prompt)
+output = agent.analyze(agent_input)  # LogAnalystOutput, validated + reference-checked
 ```
 
 The agent is also directly registry-compatible (`agent(...)` delegates to
@@ -210,12 +210,17 @@ import json
 from ai.agents.log_analyst import LogAnalystAgent
 from ai.interfaces import AgentInput
 
-class FakeLLM:                       # deterministic stand-in for the real provider
-    def __init__(self, payload): self._payload = payload
-    def invoke(self, prompt): return json.dumps(self._payload)
 
-agent = LogAnalystAgent(llm=FakeLLM({...}))   # payload per section 3
-output = agent.analyze(agent_input)           # Pydantic-validated LogAnalystOutput
+class FakeLLM:  # deterministic stand-in for the real provider
+    def __init__(self, payload):
+        self._payload = payload
+
+    def invoke(self, prompt):
+        return json.dumps(self._payload)
+
+
+agent = LogAnalystAgent(llm=FakeLLM({...}))  # payload per section 3
+output = agent.analyze(agent_input)  # Pydantic-validated LogAnalystOutput
 ```
 
 Invalid replies (bad enum, extra fields, fabricated IDs) are retried up to
@@ -261,7 +266,7 @@ from ai.triage_cache import TriageResponseCache
 agent = LogAnalystAgent(
     llm=configured_runnable,
     cache=TriageResponseCache(ttl_seconds=600, max_entries=256),  # optional
-    burst_threshold=3,                                             # optional
+    burst_threshold=3,  # optional
 )
 ```
 

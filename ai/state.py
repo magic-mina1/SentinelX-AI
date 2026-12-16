@@ -51,6 +51,7 @@ Field Ownership Matrix (Read / Write):
       Written by: publish_result_node, record_rejection_node, needs_review_node, finalize_failure_node
       Read by: orchestrator caller / Backend API
 """
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -174,7 +175,9 @@ class FinalInvestigationResult(BaseModel):
     incident_analysis: dict[str, Any] | None = None
     response_recommendations: dict[str, Any] | None = None
     human_approval: dict[str, Any] | None = None
-    actions_executed: list[str] = Field(default_factory=list)  # Always empty; orchestrator never auto-executes
+    actions_executed: list[str] = Field(
+        default_factory=list
+    )  # Always empty; orchestrator never auto-executes
     errors: list[dict[str, Any]] = Field(default_factory=list)
     warnings: list[dict[str, Any]] = Field(default_factory=list)
     completed_at: str = Field(default_factory=utcnow_iso)

@@ -44,9 +44,7 @@ async def _seed_incident(db_session: AsyncSession, *, event_count: int = 3) -> I
         )
         db_session.add(ev)
         await db_session.flush()
-        db_session.add(
-            IncidentEvent(incident_id=incident.id, event_id=ev.id, correlation_rule="test")
-        )
+        db_session.add(IncidentEvent(incident_id=incident.id, event_id=ev.id, correlation_rule="test"))
     await db_session.commit()
     return incident
 
@@ -99,9 +97,7 @@ async def test_response_actions_list_and_approve(
 
 
 @pytest.mark.asyncio
-async def test_automation_status_not_configured(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_automation_status_not_configured(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "n8n_webhook_base_url", "")
     res = await client.get("/api/v1/automation/status", headers=_h("viewer"))
     assert res.status_code == 200, res.text
@@ -113,17 +109,13 @@ async def test_automation_status_not_configured(
 @pytest.mark.asyncio
 async def test_automation_runs_real_rows(client: AsyncClient, db_session: AsyncSession) -> None:
     incident = await _seed_incident(db_session, event_count=1)
-    res = await client.get(
-        f"/api/v1/automation/runs?incident_id={incident.id}", headers=_h("viewer")
-    )
+    res = await client.get(f"/api/v1/automation/runs?incident_id={incident.id}", headers=_h("viewer"))
     assert res.status_code == 200, res.text
     assert res.json()["total"] == 0
 
 
 @pytest.mark.asyncio
-async def test_agents_status_five_rows_real_db(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_agents_status_five_rows_real_db(client: AsyncClient, db_session: AsyncSession) -> None:
     incident = await _seed_incident(db_session, event_count=1)
     inv = Investigation(incident_id=incident.id, status="completed")
     db_session.add(inv)

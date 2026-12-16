@@ -42,12 +42,15 @@ async def test_investigation_start_is_audited_with_actor(
     assert res.status_code == 202, res.text
 
     logs = (
-        await db_session.execute(select(AuditLog).where(AuditLog.action == "investigation.started"))
-    ).scalars().all()
+        (await db_session.execute(select(AuditLog).where(AuditLog.action == "investigation.started")))
+        .scalars()
+        .all()
+    )
     assert len(logs) == 1
     assert str(logs[0].actor_id) == ANALYST_ID
     assert str(logs[0].resource_id) == res.json()["investigation_id"]
     assert logs[0].details["incident_id"] == incident_id
+
 
 # ---------------------------------------------------------------- failure audit
 SECRET_MARKER = "SECRET-TOKEN-must-not-be-logged"
@@ -66,8 +69,10 @@ def build_failing_registry():
 
 async def _failed_logs(db_session: AsyncSession) -> list[AuditLog]:
     return (
-        await db_session.execute(select(AuditLog).where(AuditLog.action == "investigation.failed"))
-    ).scalars().all()
+        (await db_session.execute(select(AuditLog).where(AuditLog.action == "investigation.failed")))
+        .scalars()
+        .all()
+    )
 
 
 @pytest.mark.asyncio

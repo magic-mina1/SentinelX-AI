@@ -4,6 +4,7 @@ Each owner adds ONE registration line for their agent (callable taking AgentInpu
 output model or dict). Until all five are registered, the full-pipeline scenario tests in
 ai/tests/test_scenarios.py are skipped; they become mandatory once REQUIRE_REAL_AGENTS=1 is set in CI.
 """
+
 from __future__ import annotations
 
 from ai.interfaces import AgentRegistry

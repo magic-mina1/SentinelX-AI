@@ -1,4 +1,4 @@
-﻿"""v10 Phase 5 tests: profile, password, sessions, API tokens, RBAC, export, audit."""
+"""v10 Phase 5 tests: profile, password, sessions, API tokens, RBAC, export, audit."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -14,9 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 PASSWORD = "CorrectHorseBatteryStaple1!"
 
 
-async def _create_user(
-    db: AsyncSession, email: str, role: str = "analyst", password: str = PASSWORD
-) -> User:
+async def _create_user(db: AsyncSession, email: str, role: str = "analyst", password: str = PASSWORD) -> User:
     user = User(
         id=uuid4(),
         email=email,
@@ -31,9 +29,7 @@ async def _create_user(
 
 
 async def _login(client: AsyncClient, email: str, password: str = PASSWORD) -> str:
-    res = await client.post(
-        "/api/v1/auth/login", json={"email": email, "password": password}
-    )
+    res = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert res.status_code == 200, res.text
     return res.json()["access_token"]
 
@@ -77,9 +73,7 @@ async def test_profile_password_sessions_export_and_audit(
     assert len(items) == 2
     assert sum(1 for item in items if item["current"]) == 1
     non_current = next(item for item in items if not item["current"])
-    revoked = await client.delete(
-        f"/api/v1/settings/sessions/{non_current['id']}", headers=_bearer(token1)
-    )
+    revoked = await client.delete(f"/api/v1/settings/sessions/{non_current['id']}", headers=_bearer(token1))
     assert revoked.status_code == 200
     assert (await client.get("/api/v1/auth/me", headers=_bearer(token2))).status_code == 401
 
@@ -101,16 +95,12 @@ async def test_profile_password_sessions_export_and_audit(
     assert (await client.get("/api/v1/auth/me", headers=_bearer(token2))).status_code == 401
     assert (await client.get("/api/v1/auth/me", headers=_bearer(token1))).status_code == 200
     new_password = "NewCorrectHorseBattery1!"
-    old_login = await client.post(
-        "/api/v1/auth/login", json={"email": rename_email, "password": PASSWORD}
-    )
+    old_login = await client.post("/api/v1/auth/login", json={"email": rename_email, "password": PASSWORD})
     assert old_login.status_code == 401
 
     # Revoke-others: second new session invalid, current survives.
     token3 = await _login(client, rename_email, new_password)
-    revoke_others = await client.post(
-        "/api/v1/settings/sessions/revoke-others", headers=_bearer(token1)
-    )
+    revoke_others = await client.post("/api/v1/settings/sessions/revoke-others", headers=_bearer(token1))
     assert revoke_others.status_code == 200
     assert revoke_others.json()["revoked"] >= 1
     assert (await client.get("/api/v1/auth/me", headers=_bearer(token3))).status_code == 401
@@ -166,9 +156,7 @@ async def test_api_tokens_sx_prefix_hash_storage_auth_and_revocation(
     assert body["prefix"] == raw[:12]
     assert "token_hash" not in body
 
-    row = (
-        await db_session.execute(select(ApiToken).where(ApiToken.id == UUID(body["id"])))
-    ).scalar_one()
+    row = (await db_session.execute(select(ApiToken).where(ApiToken.id == UUID(body["id"])))).scalar_one()
     assert row.token_hash == hash_api_token(raw)
     assert row.token_hash != raw
     assert raw not in row.token_hash
@@ -192,9 +180,7 @@ async def test_api_tokens_sx_prefix_hash_storage_auth_and_revocation(
     export = await client.get("/api/v1/settings/export", headers=_bearer(token))
     assert raw not in export.text
 
-    revoked = await client.delete(
-        f"/api/v1/settings/tokens/{body['id']}", headers=_bearer(token)
-    )
+    revoked = await client.delete(f"/api/v1/settings/tokens/{body['id']}", headers=_bearer(token))
     assert revoked.status_code == 200
     assert (await client.get("/api/v1/auth/me", headers=_bearer(raw))).status_code == 401
 
@@ -206,9 +192,7 @@ async def test_api_tokens_sx_prefix_hash_storage_auth_and_revocation(
     )
     raw2 = created2.json()["token"]
     row2 = (
-        await db_session.execute(
-            select(ApiToken).where(ApiToken.id == UUID(created2.json()["id"]))
-        )
+        await db_session.execute(select(ApiToken).where(ApiToken.id == UUID(created2.json()["id"])))
     ).scalar_one()
     row2.expires_at = datetime.now(UTC) - timedelta(minutes=1)
     await db_session.commit()
@@ -225,9 +209,7 @@ async def test_api_tokens_sx_prefix_hash_storage_auth_and_revocation(
 
 
 @pytest.mark.asyncio
-async def test_admin_users_rbac_guards(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_admin_users_rbac_guards(client: AsyncClient, db_session: AsyncSession) -> None:
     admin_email = f"rbac-admin-{uuid4().hex[:6]}@sentinelx.local"
     admin = await _create_user(db_session, admin_email, role="admin")
     analyst = await _create_user(
@@ -236,9 +218,7 @@ async def test_admin_users_rbac_guards(
     admin_token = await _login(client, admin_email)
     analyst_token = await _login(client, analyst.email)
 
-    assert (
-        await client.get("/api/v1/settings/users", headers=_bearer(analyst_token))
-    ).status_code == 403
+    assert (await client.get("/api/v1/settings/users", headers=_bearer(analyst_token))).status_code == 403
     assert (
         await client.post(
             "/api/v1/settings/users",
@@ -340,6 +320,4 @@ async def test_admin_users_rbac_guards(
     assert last_admin.status_code == 400
     # A direct last-admin guard check via a second actor cannot happen when actor is
     # the same; service guard is also covered by SQL count logic above.
-    assert (
-        await client.get("/api/v1/settings/users", headers=_bearer(admin_token))
-    ).status_code == 200
+    assert (await client.get("/api/v1/settings/users", headers=_bearer(admin_token))).status_code == 200

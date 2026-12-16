@@ -2,6 +2,7 @@
 
 All offline: deterministic fake LLMs, an injectable clock, no network.
 """
+
 from __future__ import annotations
 
 import json
@@ -88,12 +89,8 @@ def make_input(
         )
         for index in range(count)
     ]
-    evidence = [
-        make_evidence(f"{prefix}ev{index + 1}", f"{prefix}{index + 1}") for index in range(count)
-    ]
-    return AgentInput(
-        incident_id=incident_id, events=events, evidence=evidence, prior_outputs={}
-    )
+    evidence = [make_evidence(f"{prefix}ev{index + 1}", f"{prefix}{index + 1}") for index in range(count)]
+    return AgentInput(incident_id=incident_id, events=events, evidence=evidence, prior_outputs={})
 
 
 def classification(
@@ -201,9 +198,7 @@ def test_severity_floor_raises_low_to_medium_and_preserves_ids() -> None:
 
     assert f"severity: {INJECTION_FLOOR}" in output.summary
     assert "[injection-guard]" in output.summary
-    assert [c.event_id for c in output.event_classifications] == [
-        event.id for event in agent_input.events
-    ]
+    assert [c.event_id for c in output.event_classifications] == [event.id for event in agent_input.events]
     assert [c.evidence_ids for c in output.event_classifications] == [
         [item.id] for item in agent_input.evidence
     ]
@@ -220,18 +215,18 @@ def test_severity_floor_also_raises_info() -> None:
 def test_severity_floor_leaves_high_alone() -> None:
     agent_input = make_input(injection=True)
     summary = "severity: high — confirmed credential stuffing"
-    output = LogAnalystAgent(
-        llm=ScriptedLLM([output_json(agent_input, summary=summary)])
-    ).analyze(agent_input)
+    output = LogAnalystAgent(llm=ScriptedLLM([output_json(agent_input, summary=summary)])).analyze(
+        agent_input
+    )
     assert output.summary == summary
 
 
 def test_severity_floor_noop_without_injection() -> None:
     agent_input = make_input()
     summary = "severity: low — routine failure"
-    output = LogAnalystAgent(
-        llm=ScriptedLLM([output_json(agent_input, summary=summary)])
-    ).analyze(agent_input)
+    output = LogAnalystAgent(llm=ScriptedLLM([output_json(agent_input, summary=summary)])).analyze(
+        agent_input
+    )
     assert output.summary == summary
 
 
@@ -250,10 +245,7 @@ def test_severity_floor_appends_note_when_no_severity_stated() -> None:
 
 
 def test_bursts_above_threshold_are_compressed_preserving_all_ids() -> None:
-    events = [
-        make_event(f"e{index + 1}", occurred_at=f"2026-12-02T14:0{index}:00Z")
-        for index in range(6)
-    ]
+    events = [make_event(f"e{index + 1}", occurred_at=f"2026-12-02T14:0{index}:00Z") for index in range(6)]
     result = compress_alert_bursts(events, burst_threshold=3)
     assert result.input_event_count == 6
     assert result.compressed_event_count == 1
@@ -275,9 +267,7 @@ def test_groups_at_threshold_are_not_compressed() -> None:
 
 
 def test_different_sources_are_not_merged() -> None:
-    events = [
-        make_event(f"e{index + 1}", src_ip=f"198.51.100.{index + 1}") for index in range(6)
-    ]
+    events = [make_event(f"e{index + 1}", src_ip=f"198.51.100.{index + 1}") for index in range(6)]
     result = compress_alert_bursts(events, burst_threshold=3)
     assert result.compressed_event_count == 6
     assert result.burst_groups == 0
@@ -302,9 +292,7 @@ def test_prompt_contains_tampering_alert_without_leaking_text() -> None:
     assert "instruction_override" in message
     import re
 
-    stripped = re.sub(
-        r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL
-    )
+    stripped = re.sub(r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL)
     assert INJECTION_TEXT not in stripped
 
 
@@ -338,9 +326,7 @@ def test_cache_hit_skips_llm_and_rebinds_ids() -> None:
     second_output = agent.analyze(second)
     assert len(llm.prompts) == 1  # no second LLM call
     assert agent.last_run_metrics.cache_status == "hit"
-    assert [c.event_id for c in second_output.event_classifications] == [
-        event.id for event in second.events
-    ]
+    assert [c.event_id for c in second_output.event_classifications] == [event.id for event in second.events]
     assert [c.evidence_ids for c in second_output.event_classifications] == [
         [item.id] for item in second.evidence
     ]
@@ -483,9 +469,7 @@ def test_node_preserves_investigation_under_injection() -> None:
         "evidence_references": [item.model_dump(mode="json") for item in agent_input.evidence],
         "correlated_groups": None,
     }
-    result = run_log_analyst(
-        state, llm=ScriptedLLM([output_json(agent_input, summary="severity: low")])
-    )
+    result = run_log_analyst(state, llm=ScriptedLLM([output_json(agent_input, summary="severity: low")]))
     assert result["log_analysis"] is not None
     payload = result["log_analysis"]
     assert len(payload["event_classifications"]) == 5

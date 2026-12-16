@@ -84,16 +84,27 @@ class AutomationService:
         if req.workflow_name == "workflow_b_approval":
             action = (
                 await self.inv_repo.get_response_action(req.response_action_id, req.incident_id)
-                if req.response_action_id else None
+                if req.response_action_id
+                else None
             )
             if action is None or action.approval_status != "approved":
-                raise AppError(status_code=409, code="APPROVAL_REQUIRED", message="An approved response action is required")
+                raise AppError(
+                    status_code=409,
+                    code="APPROVAL_REQUIRED",
+                    message="An approved response action is required",
+                )
             key = f"approval-{action.id}"
         elif req.response_action_id is not None:
-            raise AppError(status_code=422, code="INVALID_ACTION", message="Only the approval workflow accepts a response action")
+            raise AppError(
+                status_code=422,
+                code="INVALID_ACTION",
+                message="Only the approval workflow accepts a response action",
+            )
         elif req.workflow_name == "workflow_c_lifecycle":
             if incident.status not in {"contained", "closed"}:
-                raise AppError(status_code=409, code="INCIDENT_OPEN", message="The incident must be contained or closed")
+                raise AppError(
+                    status_code=409, code="INCIDENT_OPEN", message="The incident must be contained or closed"
+                )
             key = f"close-{incident.id}" if incident.status == "closed" else f"contain-{incident.id}"
 
         existing = await self.inv_repo.get_automation_by_idempotency_key(key)
@@ -338,10 +349,7 @@ class InvestigationService:
             status=inv.status,
             stream_url=f"/api/v1/investigations/{inv.id}/stream",
             deterministic_fallback=deterministic_fallback,
-            message=(
-                "Local deterministic summary (no LLM configured)"
-                if deterministic_fallback else None
-            ),
+            message=("Local deterministic summary (no LLM configured)" if deterministic_fallback else None),
         )
 
     def _next_event_id(self) -> int:
@@ -372,9 +380,7 @@ class InvestigationService:
                 event_id=started_seq,
             )
         for run in await self.inv_repo.list_agent_runs(inv.id):
-            event = {"running": "agent_started", "failed": "agent_failed"}.get(
-                run.status, "agent_completed"
-            )
+            event = {"running": "agent_started", "failed": "agent_failed"}.get(run.status, "agent_completed")
             seq = _reserve()
             if seq is None:
                 continue
@@ -578,7 +584,9 @@ class InvestigationService:
                         run.completed_at = _utcnow()
                         run.duration_ms = int((monotonic() - start_times[name]) * 1000)
                         await self.session.commit()
-                        yield self._sse(f"agent_{run.status}", {"agent_name": name, "step_order": run.step_order})
+                        yield self._sse(
+                            f"agent_{run.status}", {"agent_name": name, "step_order": run.step_order}
+                        )
 
             pending = await self._save_graph_results(inv, state, interrupted)
             await self.session.commit()
@@ -619,13 +627,19 @@ class InvestigationService:
         recs = (state.get("response_recommendations") or {}).get("recommended_actions", [])
         inv.executive_summary = analysis.get("conclusion")
         inv.evidence_sufficient = bool(analysis.get("evidence_sufficient"))
-        inv.limitations = list(dict.fromkeys([
-            *analysis.get("limitations", []),
-            *state.get("review_reasons", []),
-            *(f"{item['stage']}: {item['error_type']}" for item in state.get("errors", [])),
-        ]))
+        inv.limitations = list(
+            dict.fromkeys(
+                [
+                    *analysis.get("limitations", []),
+                    *state.get("review_reasons", []),
+                    *(f"{item['stage']}: {item['error_type']}" for item in state.get("errors", [])),
+                ]
+            )
+        )
         failed = state.get("execution_status") == "failed"
-        inv.status = "failed" if failed else "partial" if interrupted or state.get("needs_review") else "completed"
+        inv.status = (
+            "failed" if failed else "partial" if interrupted or state.get("needs_review") else "completed"
+        )
         inv.completed_at = None if interrupted and recs else _utcnow()
         if failed:
             self.inv_repo.add_audit_log(
@@ -643,30 +657,34 @@ class InvestigationService:
         hypotheses = (state.get("attack_hypotheses") or {}).get("hypotheses", [])
         for hypothesis in hypotheses:
             for technique in hypothesis["techniques"]:
-                self.session.add(AttackTechnique(
-                    investigation_id=inv.id,
-                    tactic=technique["tactic"][:128],
-                    technique_id=technique["technique_id"],
-                    technique_name=technique["technique_name"][:255],
-                    confidence=technique["confidence"],
-                    evidence_ids=technique["evidence_ids"],
-                    rationale=technique["rationale"],
-                ))
+                self.session.add(
+                    AttackTechnique(
+                        investigation_id=inv.id,
+                        tactic=technique["tactic"][:128],
+                        technique_id=technique["technique_id"],
+                        technique_name=technique["technique_name"][:255],
+                        confidence=technique["confidence"],
+                        evidence_ids=technique["evidence_ids"],
+                        rationale=technique["rationale"],
+                    )
+                )
 
         # Agent output is advisory. Only the existing authenticated approval API
         # can make a response decision and trigger the follow-up workflow.
         pending = bool(interrupted and recs and not failed)
         if pending:
             for action in recs:
-                self.session.add(ResponseAction(
-                    incident_id=inv.incident_id,
-                    investigation_id=inv.id,
-                    action_type=action["action_type"],
-                    priority=action["priority"],
-                    description=action["description"],
-                    operational_risk=action["operational_risk"],
-                    approval_status="pending",
-                ))
+                self.session.add(
+                    ResponseAction(
+                        incident_id=inv.incident_id,
+                        investigation_id=inv.id,
+                        action_type=action["action_type"],
+                        priority=action["priority"],
+                        description=action["description"],
+                        operational_risk=action["operational_risk"],
+                        approval_status="pending",
+                    )
+                )
         incident = await self.event_repo.get_incident_by_id(inv.incident_id)
         if incident and incident.status == "investigating":
             incident.status = "pending_approval" if pending else "open"
@@ -676,9 +694,7 @@ class InvestigationService:
         seq = event_id if event_id is not None else self._next_event_id()
         return f"id: {seq}\nretry: 3000\nevent: {event_name}\ndata: {json.dumps(data)}\n\n"
 
-    async def get_investigation_detail(
-        self, investigation_id: UUID
-    ) -> InvestigationDetailResponse:
+    async def get_investigation_detail(self, investigation_id: UUID) -> InvestigationDetailResponse:
         inv = await self.inv_repo.get_investigation(investigation_id)
         if inv is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Investigation not found")
@@ -704,6 +720,7 @@ class InvestigationService:
             attack_techniques=techs,
             response_actions=actions,
         )
+
     async def _resume_graph_after_decision(self, inv: Investigation, comment: str) -> None:
         if inv.status != "partial" or inv.completed_at is not None:
             return
@@ -730,7 +747,9 @@ class InvestigationService:
             result = await resume_graph(load_registry(factory), inv.id, payload)
         except Exception:
             logger.error("LangGraph resume failed for investigation %s", inv.id)
-            raise AppError(status_code=503, code="GRAPH_UNAVAILABLE", message="Investigation could not resume")
+            raise AppError(
+                status_code=503, code="GRAPH_UNAVAILABLE", message="Investigation could not resume"
+            )
         if result is None:
             raise AppError(
                 status_code=409,
@@ -739,7 +758,9 @@ class InvestigationService:
             )
         status = result.get("execution_status")
         if status not in {"completed", "partial", "rejected"}:
-            raise AppError(status_code=503, code="GRAPH_RESUME_FAILED", message="Investigation could not finalize")
+            raise AppError(
+                status_code=503, code="GRAPH_RESUME_FAILED", message="Investigation could not finalize"
+            )
         inv.status = "completed" if status == "rejected" else status
         inv.completed_at = _utcnow()
         incident = await self.event_repo.get_incident_by_id(inv.incident_id)
@@ -759,7 +780,9 @@ class InvestigationService:
             raise AppError(status_code=404, code="NOT_FOUND", message="Response action not found")
 
         if action.approval_status != "pending":
-            raise AppError(status_code=409, code="ALREADY_DECIDED", message="The response action already has a decision")
+            raise AppError(
+                status_code=409, code="ALREADY_DECIDED", message="The response action already has a decision"
+            )
 
         investigation = await self.inv_repo.get_investigation(action.investigation_id, for_update=True)
         if investigation is None:

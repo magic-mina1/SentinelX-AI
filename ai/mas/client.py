@@ -270,9 +270,7 @@ class AnthropicClient:
             if response.status_code >= 400:
                 retryable = response.status_code in RETRYABLE_STATUS
                 message = self._extract_error_message(response)
-                last_error = AnthropicHTTPError(
-                    response.status_code, message, retryable=retryable
-                )
+                last_error = AnthropicHTTPError(response.status_code, message, retryable=retryable)
                 if retryable and attempt < self.max_retries:
                     delay = self._retry_after(response, attempt)
                     await self._sleep(delay)
@@ -456,9 +454,7 @@ class NvidiaNimClient:
             if response.status_code >= 400:
                 retryable = response.status_code in RETRYABLE_STATUS
                 message = self._extract_error_message(response)
-                last_error = AnthropicHTTPError(
-                    response.status_code, message, retryable=retryable
-                )
+                last_error = AnthropicHTTPError(response.status_code, message, retryable=retryable)
                 if retryable and attempt < self.max_retries:
                     delay = self._retry_after(response, attempt)
                     await self._sleep(delay)
@@ -630,9 +626,7 @@ class JarvisAIClient(NvidiaNimClient):
     ) -> None:
         super().__init__(api_key=api_key, base_url=base_url, **kwargs)
         self.fallback_models = [
-            candidate.strip()
-            for candidate in (fallback_models or [])
-            if candidate.strip()
+            candidate.strip() for candidate in (fallback_models or []) if candidate.strip()
         ]
 
     def _headers(self) -> dict[str, str]:
@@ -661,16 +655,12 @@ class JarvisAIClient(NvidiaNimClient):
             raise AnthropicConfigError("JarvisAI model must not be empty")
         input_items: list[dict[str, Any]] = []
         if system:
-            input_items.append(
-                {"role": "system", "content": [{"type": "input_text", "text": system}]}
-            )
+            input_items.append({"role": "system", "content": [{"type": "input_text", "text": system}]})
         for message in messages:
             input_items.append(
                 {
                     "role": message.get("role", "user"),
-                    "content": [
-                        {"type": "input_text", "text": message.get("content", "")}
-                    ],
+                    "content": [{"type": "input_text", "text": message.get("content", "")}],
                 }
             )
         body: dict[str, Any] = {
@@ -735,9 +725,7 @@ class JarvisAIClient(NvidiaNimClient):
             )
         raise last_error or AnthropicTransportError("All configured JarvisAI models failed")
 
-    async def _stream_response(
-        self, body: dict[str, Any]
-    ) -> tuple[dict[str, Any], str]:
+    async def _stream_response(self, body: dict[str, Any]) -> tuple[dict[str, Any], str]:
         """Read the Responses API SSE stream, retrying transient transport/status failures."""
         last_error: Exception | None = None
         for attempt in range(self.max_retries + 1):
@@ -808,7 +796,10 @@ class JarvisAIClient(NvidiaNimClient):
                                 event = None
                             if isinstance(event, dict):
                                 candidate = event.get("response")
-                                if event.get("type") in {"response.completed", "response.done"} and isinstance(candidate, dict):
+                                if event.get("type") in {
+                                    "response.completed",
+                                    "response.done",
+                                } and isinstance(candidate, dict):
                                     final_data = candidate
                         if not final_data:
                             final_data = {}
@@ -852,10 +843,8 @@ class FailoverClient:
     async def create_message(self, *, model: str, **kwargs: Any) -> AnthropicMessage:
         if self._prefer_backup and self.backup is not None:
             try:
-                result = await self.backup.create_message(
-                    model=self.backup_model or model, **kwargs
-                )
-            except AnthropicError as backup_error:
+                result = await self.backup.create_message(model=self.backup_model or model, **kwargs)
+            except AnthropicError:
                 self._prefer_backup = False
                 # A failed preferred backup should not prevent retrying the primary.
             else:
@@ -872,9 +861,7 @@ class FailoverClient:
                 raise
             self._prefer_backup = True
             try:
-                result = await self.backup.create_message(
-                    model=self.backup_model or model, **kwargs
-                )
+                result = await self.backup.create_message(model=self.backup_model or model, **kwargs)
             except AnthropicError as backup_error:
                 raise AnthropicTransportError(
                     "Primary and backup AI providers both failed: "

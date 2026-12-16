@@ -2,6 +2,7 @@
 
 Offline only: deterministic fake LLMs, no provider network calls, no secrets.
 """
+
 from __future__ import annotations
 
 import json
@@ -86,9 +87,7 @@ def make_evidence(evidence_id: str, event_id: str) -> EvidenceItem:
 
 def make_input(prefix: str, count: int = 3, incident_id: str | None = None) -> AgentInput:
     events = [make_event(f"{prefix}-evt-{index + 1}") for index in range(count)]
-    evidence = [
-        make_evidence(f"{prefix}-ref-{index + 1}", event.id) for index, event in enumerate(events)
-    ]
+    evidence = [make_evidence(f"{prefix}-ref-{index + 1}", event.id) for index, event in enumerate(events)]
     return AgentInput(
         incident_id=incident_id or f"inc-{prefix}",
         events=events,
@@ -309,9 +308,7 @@ def test_cache_hit_rebinds_ids_across_distinct_incidents() -> None:
 def test_production_agent_compresses_alert_flood() -> None:
     agent_input = make_input("burst", count=12)
     llm = CountingLLM(output_json(agent_input))
-    agent = GroundedLogAnalyst(
-        llm=llm, max_retries=0, cache=None, burst_threshold=3
-    )
+    agent = GroundedLogAnalyst(llm=llm, max_retries=0, cache=None, burst_threshold=3)
 
     output = agent.analyze(agent_input)
 

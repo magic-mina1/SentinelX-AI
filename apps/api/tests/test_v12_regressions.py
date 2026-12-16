@@ -37,9 +37,7 @@ async def test_notifications_list_requires_token(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_post_read_alias_marks_notification_read(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_post_read_alias_marks_notification_read(client: AsyncClient, db_session: AsyncSession) -> None:
     user = await _make_user(db_session)
     headers = _headers(user)
     alert = await client.post(
@@ -50,18 +48,14 @@ async def test_post_read_alias_marks_notification_read(
     assert alert.status_code == 200, alert.text
     notification_id = alert.json()["notification"]["id"]
 
-    read = await client.post(
-        f"/api/v1/notifications/{notification_id}/read", headers=headers
-    )
+    read = await client.post(f"/api/v1/notifications/{notification_id}/read", headers=headers)
     assert read.status_code == 200, read.text
     assert read.json()["is_read"] is True
     assert read.json()["read_at"] is not None
 
 
 @pytest.mark.asyncio
-async def test_telemetry_status_empty_database(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_telemetry_status_empty_database(client: AsyncClient, db_session: AsyncSession) -> None:
     user = await _make_user(db_session, role="viewer")
     res = await client.get("/api/v1/telemetry/status", headers=_headers(user))
     assert res.status_code == 200, res.text
@@ -73,9 +67,7 @@ async def test_telemetry_status_empty_database(
 
 
 @pytest.mark.asyncio
-async def test_telemetry_status_critical_open_incident(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_telemetry_status_critical_open_incident(client: AsyncClient, db_session: AsyncSession) -> None:
     user = await _make_user(db_session, role="viewer")
     now = datetime.now(UTC)
     db_session.add(

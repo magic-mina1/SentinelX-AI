@@ -423,10 +423,7 @@ def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
     compromised = [item for item in dataset.incidents if item.likely_compromise]
     if lang == "ar":
         if s.incidents == 0:
-            base = (
-                f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. "
-                "لم تطابق أي حادثة الفلاتر المحددة."
-            )
+            base = f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً. لم تطابق أي حادثة الفلاتر المحددة."
         else:
             base = (
                 f"خلال فترة التقرير، حللت المنصة {s.events} حدثاً أمنياً وربطت {s.incidents} حادثة. "
@@ -439,9 +436,7 @@ def _summary_narrative(dataset: ReportDataset, lang: str) -> str:
             " الإجراءات المعتمدة فقط مصرّح بتنفيذها؛ الإجراءات المعلّقة تتطلب موافقة محلل."
         )
         if compromised:
-            extra += (
-                f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
-            )
+            extra += f" تم رصد اختراق محتمل في {len(compromised)} حادثة مع زيادة تصعيدية +30 في درجة الخطورة."
         return base + extra
     event_word = pluralize(s.events, "security event", "security events")
     incident_word = pluralize(s.incidents, "incident", "incidents")
@@ -492,7 +487,9 @@ def _add_header_footer(doc, dataset: ReportDataset) -> None:
         ar_para.paragraph_format.space_before = Pt(1)
         ar_para.paragraph_format.space_after = Pt(0)
         _set_bidi_paragraph(ar_para)
-        _write_run(ar_para, "سري — للاستخدام الداخلي", lang="ar", size=7.5, bold=True, color=CRITICAL, rtl=True)
+        _write_run(
+            ar_para, "سري — للاستخدام الداخلي", lang="ar", size=7.5, bold=True, color=CRITICAL, rtl=True
+        )
 
     footer = section.footer
     footer_para = footer.paragraphs[0]
@@ -568,7 +565,9 @@ def _cover(doc, dataset: ReportDataset, lang: str) -> None:
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         p.paragraph_format.space_after = Pt(2)
         _set_bidi_paragraph(p)
-        _write_run(p, "تقرير الحوادث الأمنية — النسخة العربية مرفقة", lang="ar", size=11, color="CBD5E1", rtl=True)
+        _write_run(
+            p, "تقرير الحوادث الأمنية — النسخة العربية مرفقة", lang="ar", size=11, color="CBD5E1", rtl=True
+        )
     p = cell.add_paragraph()
     p.paragraph_format.space_before = Pt(14)
     p.paragraph_format.space_after = Pt(0)
@@ -633,7 +632,14 @@ def _incident_table(doc, dataset: ReportDataset, lang: str) -> None:
     ]
     _make_table(
         doc,
-        [labels["id"], labels["title"], labels["severity"], labels["risk"], labels["status"], labels["events"]],
+        [
+            labels["id"],
+            labels["title"],
+            labels["severity"],
+            labels["risk"],
+            labels["status"],
+            labels["events"],
+        ],
         rows,
         [2.0, 8.0, 2.3, 1.7, 2.5, 1.6],
         lang,
@@ -693,7 +699,9 @@ def _incident_details(doc, dataset: ReportDataset, lang: str) -> None:
 def _landscape(doc, dataset: ReportDataset, lang: str) -> None:
     labels = LABELS[lang if lang == "ar" else "en"]
     _paragraph(doc, ", ".join(dataset.summary.log_sources) or "—", lang=lang, size=8.5, color=MUTED)
-    paragraph = _paragraph(doc, labels["top_ips"], lang=lang, size=9.5, bold=True, color=NAVY, space_before=4, space_after=3)
+    paragraph = _paragraph(
+        doc, labels["top_ips"], lang=lang, size=9.5, bold=True, color=NAVY, space_before=4, space_after=3
+    )
     _set_keep_with_next(paragraph)
     if dataset.summary.top_source_ips:
         _make_table(
@@ -703,7 +711,9 @@ def _landscape(doc, dataset: ReportDataset, lang: str) -> None:
             [6.0, 3.0],
             lang,
         )
-    paragraph = _paragraph(doc, labels["top_rules"], lang=lang, size=9.5, bold=True, color=NAVY, space_before=8, space_after=3)
+    paragraph = _paragraph(
+        doc, labels["top_rules"], lang=lang, size=9.5, bold=True, color=NAVY, space_before=8, space_after=3
+    )
     _set_keep_with_next(paragraph)
     if dataset.summary.top_rules:
         _make_table(
@@ -735,7 +745,14 @@ def _timeline(doc, dataset: ReportDataset, lang: str) -> None:
     _paragraph(doc, labels["timeline_order"], lang=lang, size=8.2, color=MUTED, space_after=3)
     _make_table(
         doc,
-        [labels["time"], labels["rule"], labels["description"], labels["source"], labels["src_ip"], labels["username"]],
+        [
+            labels["time"],
+            labels["rule"],
+            labels["description"],
+            labels["source"],
+            labels["src_ip"],
+            labels["username"],
+        ],
         rows,
         [3.0, 1.6, 7.5, 2.0, 2.7, 2.0],
         lang,
@@ -772,7 +789,11 @@ def _techniques(doc, dataset: ReportDataset, lang: str) -> None:
         rows,
         [2.2, 3.8, 7.4, 2.6, 2.0],
         lang,
-        align_columns={0: WD_ALIGN_PARAGRAPH.CENTER, 3: WD_ALIGN_PARAGRAPH.CENTER, 4: WD_ALIGN_PARAGRAPH.CENTER},
+        align_columns={
+            0: WD_ALIGN_PARAGRAPH.CENTER,
+            3: WD_ALIGN_PARAGRAPH.CENTER,
+            4: WD_ALIGN_PARAGRAPH.CENTER,
+        },
     )
 
 
@@ -861,7 +882,9 @@ def _build_language(doc, dataset: ReportDataset, lang: str) -> None:
     _heading(doc, "A", labels["executive"], lang)
     _paragraph(doc, _summary_narrative(dataset, lang), lang=lang, size=9.5, color=INK, space_after=6)
     if any(item.likely_compromise for item in dataset.incidents):
-        _paragraph(doc, labels["compromise_finding"], lang=lang, size=9, bold=True, color=CRITICAL, space_after=5)
+        _paragraph(
+            doc, labels["compromise_finding"], lang=lang, size=9, bold=True, color=CRITICAL, space_after=5
+        )
     _kpi_table(doc, dataset, lang)
 
     # B. Incident overview
@@ -938,16 +961,22 @@ def _build_language(doc, dataset: ReportDataset, lang: str) -> None:
     _heading(doc, "J", labels["sec_iocs"], lang)
     iocs, users = ioc_values(dataset)
     if iocs:
-        _paragraph(doc, f"{labels['ioc_ips']}: {', '.join(iocs)}", lang=lang, size=8.6, color=INK, space_after=2)
+        _paragraph(
+            doc, f"{labels['ioc_ips']}: {', '.join(iocs)}", lang=lang, size=8.6, color=INK, space_after=2
+        )
     if users:
-        _paragraph(doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2)
+        _paragraph(
+            doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2
+        )
     if not iocs and not users:
         _missing()
 
     # K. Affected assets and identities
     _heading(doc, "K", labels["sec_assets"], lang)
     if users:
-        _paragraph(doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2)
+        _paragraph(
+            doc, f"{labels['ioc_users']}: {', '.join(users)}", lang=lang, size=8.6, color=INK, space_after=2
+        )
     else:
         _missing()
 
@@ -1005,8 +1034,7 @@ def render_docx(dataset: ReportDataset) -> bytes:
     doc.core_properties.author = "SentinelX AI"
     doc.core_properties.category = "Security Operations"
     doc.core_properties.comments = (
-        "Automatically generated from SentinelX AI security telemetry. "
-        f"Report ID {dataset.report_id}."
+        f"Automatically generated from SentinelX AI security telemetry. Report ID {dataset.report_id}."
     )
     doc.core_properties.language = "ar" if dataset.language == "ar" else "en"
 

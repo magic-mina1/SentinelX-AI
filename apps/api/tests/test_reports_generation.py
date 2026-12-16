@@ -122,9 +122,7 @@ async def _post(client: AsyncClient, path: str, body: dict, headers: dict[str, s
     return await client.post(f"/api/v1/reports/{path}", json=body, headers=headers)
 
 
-async def test_report_preview_uses_correlated_events(
-    client: AsyncClient, seeded_report_data, auth_headers
-):
+async def test_report_preview_uses_correlated_events(client: AsyncClient, seeded_report_data, auth_headers):
     incident_id = seeded_report_data["incident_id"]
     response = await _post(
         client,
@@ -166,9 +164,7 @@ async def test_report_preview_without_filters_returns_period(
     assert payload["language"] == "ar"
 
 
-async def test_generate_pdf_is_valid_and_named(
-    client: AsyncClient, seeded_report_data, auth_headers
-):
+async def test_generate_pdf_is_valid_and_named(client: AsyncClient, seeded_report_data, auth_headers):
     response = await _post(
         client,
         "generate",
@@ -187,9 +183,7 @@ async def test_generate_pdf_is_valid_and_named(
     assert len(data) > 5_000
 
 
-async def test_generate_pdf_arabic_embeds_arabic_font(
-    client: AsyncClient, seeded_report_data, auth_headers
-):
+async def test_generate_pdf_arabic_embeds_arabic_font(client: AsyncClient, seeded_report_data, auth_headers):
     response = await _post(
         client,
         "generate",
@@ -236,9 +230,7 @@ async def test_generate_docx_is_editable_with_rtl_and_page_fields(
     document = Document(BytesIO(response.content))
     assert document.tables
     all_text = "\n".join(paragraph.text for paragraph in document.paragraphs)
-    table_text = "\n".join(
-        cell.text for table in document.tables for row in table.rows for cell in row.cells
-    )
+    table_text = "\n".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
     assert "تقرير الحوادث الأمنية" in all_text
     assert any("\u0600" <= char <= "\u06ff" for char in table_text)
     import zipfile
@@ -279,9 +271,7 @@ async def test_report_generation_requires_auth(client: AsyncClient, path):
         {"severities": ["high", "high", "high", "high", "high"]},
     ],
 )
-async def test_report_generation_rejects_invalid_input(
-    client: AsyncClient, auth_headers, body
-):
+async def test_report_generation_rejects_invalid_input(client: AsyncClient, auth_headers, body):
     response = await _post(client, "preview", body, auth_headers)
     assert response.status_code == 422
 

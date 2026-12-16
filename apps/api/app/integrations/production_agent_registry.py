@@ -7,6 +7,7 @@ rate limited: ``OpenAILogAnalystModel`` adds bounded jittered retries for HTTP
 429/502/503/504, honours ``Retry-After`` within the request deadline, and can
 fail over to ``LLM_FALLBACK_MODEL`` when configured.
 """
+
 from __future__ import annotations
 
 import random
@@ -44,6 +45,7 @@ OPENAI_HOST = "api.openai.com"
 RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
 MAX_RETRIES_LIMIT = 5
 MAX_HEADER_VALUE_LENGTH = 512
+
 
 # Indirection keeps retry timing fully mockable in tests (no real sleeps).
 def _sleep(seconds: float) -> None:
@@ -184,7 +186,7 @@ class OpenAILogAnalystModel:
 
         if self._backoff_seconds <= 0 or self._max_backoff_seconds <= 0:
             return 0.0
-        exponential = self._backoff_seconds * (2 ** attempt)
+        exponential = self._backoff_seconds * (2**attempt)
         capped = min(exponential, self._max_backoff_seconds)
         jitter = _uniform(0.0, capped * 0.25) if capped > 0 else 0.0
         return min(capped + jitter, self._max_backoff_seconds)
@@ -300,11 +302,7 @@ class GroundedLogAnalyst(LogAnalystAgent):
         from app.integrations.event_grouping import merge_outputs, split_batches
 
         # Small inputs keep the original single-call path (cache + burst compression).
-        batches = (
-            split_batches(agent_input, size=4)
-            if len(agent_input.events) > 20
-            else [agent_input]
-        )
+        batches = split_batches(agent_input, size=4) if len(agent_input.events) > 20 else [agent_input]
         outputs: list[LogAnalystOutput] = []
         for batch in batches:
             # References are selected per batch: each request stays small but grounded.
@@ -430,9 +428,7 @@ def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
                 JarvisAIClient(
                     api_key=jarvis_value,
                     base_url=resolved.jarvisai_base_url,
-                    fallback_models=[
-                        str(getattr(resolved, "jarvisai_fallback_model", "") or "").strip()
-                    ],
+                    fallback_models=[str(getattr(resolved, "jarvisai_fallback_model", "") or "").strip()],
                     timeout_seconds=resolved.llm_timeout_seconds,
                     max_retries=resolved.llm_max_retries,
                     backoff_seconds=resolved.llm_retry_backoff_seconds,
@@ -461,9 +457,7 @@ def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
                 )
                 model = resolved.llm_model
             elif jarvis_client:
-                client = FailoverClient(
-                    jarvis_client, backup_model=resolved.jarvisai_model
-                )
+                client = FailoverClient(jarvis_client, backup_model=resolved.jarvisai_model)
                 model = resolved.jarvisai_model
             else:
                 raise RuntimeError("Neither NVIDIA nor JarvisAI is configured")
@@ -490,7 +484,13 @@ def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
             model=model,
             max_tokens=resolved.anthropic_max_tokens,
         )
-        for name in ("log_analyst", "correlation_agent", "threat_hunter", "incident_analyst", "response_advisor"):
+        for name in (
+            "log_analyst",
+            "correlation_agent",
+            "threat_hunter",
+            "incident_analyst",
+            "response_advisor",
+        ):
             registry.register(name, llm_registry.get(name))
         return registry
 

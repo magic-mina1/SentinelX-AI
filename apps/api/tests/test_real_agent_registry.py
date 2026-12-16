@@ -1,4 +1,4 @@
-﻿"""API-level proof that the production agent registry runs the real agents end to end."""
+"""API-level proof that the production agent registry runs the real agents end to end."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -11,13 +11,19 @@ from tests.test_wazuh_ingestion import _ssh_failed_alert
 
 PRODUCTION_REGISTRY = "app.integrations.production_agent_registry:build_registry"
 EXPECTED_AGENTS = {
-    "log_analyst", "correlation_agent", "threat_hunter", "incident_analyst", "response_advisor",
+    "log_analyst",
+    "correlation_agent",
+    "threat_hunter",
+    "incident_analyst",
+    "response_advisor",
 }
 
 
 @pytest.mark.asyncio
 async def test_production_registry_investigates_brute_force_via_api(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path,
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
 ) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "investigation_agent_registry", PRODUCTION_REGISTRY)

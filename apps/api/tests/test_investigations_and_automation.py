@@ -21,7 +21,11 @@ from tests.conftest import make_jwt
     ids=["baseline", "langgraph-approve", "langgraph-reject"],
 )
 async def test_full_investigation_approval_and_close_flow(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path, langgraph: bool, decision: str,
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+    langgraph: bool,
+    decision: str,
 ) -> None:
     factory = "ai.mocks:build_mock_registry" if langgraph else ""
     settings = get_settings()
@@ -30,6 +34,7 @@ async def test_full_investigation_approval_and_close_flow(
     deliveries = []
 
     if langgraph:
+
         def receive_webhook(request: httpx.Request) -> httpx.Response:
             assert request.headers["X-SentinelX-Webhook-Key"] == settings.n8n_webhook_secret
             signature = hmac.new(
@@ -40,7 +45,9 @@ async def test_full_investigation_approval_and_close_flow(
             return httpx.Response(200, json={"execution_id": str(len(deliveries))})
 
         monkeypatch.setattr(settings, "n8n_webhook_base_url", "https://n8n.test/webhook")
-        monkeypatch.setattr(httpx, "AsyncClient", partial(AsyncClient, transport=httpx.MockTransport(receive_webhook)))
+        monkeypatch.setattr(
+            httpx, "AsyncClient", partial(AsyncClient, transport=httpx.MockTransport(receive_webhook))
+        )
 
     wazuh_headers = {"X-Wazuh-API-Key": get_settings().wazuh_ingest_api_key}
     analyst_headers = {"Authorization": f"Bearer {make_jwt('analyst')}"}
@@ -78,15 +85,11 @@ async def test_full_investigation_approval_and_close_flow(
         assert extra.json()["incident_id"] == incident_id
 
     # 2. Viewer cannot trigger investigation
-    res_forbidden = await client.post(
-        f"/api/v1/incidents/{incident_id}/investigate", headers=viewer_headers
-    )
+    res_forbidden = await client.post(f"/api/v1/incidents/{incident_id}/investigate", headers=viewer_headers)
     assert res_forbidden.status_code == 403
 
     # 3. Analyst triggers investigation -> 202 Accepted
-    inv_res = await client.post(
-        f"/api/v1/incidents/{incident_id}/investigate", headers=analyst_headers
-    )
+    inv_res = await client.post(f"/api/v1/incidents/{incident_id}/investigate", headers=analyst_headers)
     assert inv_res.status_code == 202
     investigation_id = inv_res.json()["investigation_id"]
     stream_url = inv_res.json()["stream_url"]
@@ -108,9 +111,7 @@ async def test_full_investigation_approval_and_close_flow(
         assert "event: investigation_completed" in sse_res.text
 
     # 5. Fetch investigation detail
-    detail_res = await client.get(
-        f"/api/v1/investigations/{investigation_id}", headers=viewer_headers
-    )
+    detail_res = await client.get(f"/api/v1/investigations/{investigation_id}", headers=viewer_headers)
     assert detail_res.status_code == 200
     detail = detail_res.json()
     assert detail["status"] == ("partial" if langgraph else "completed")
@@ -119,7 +120,9 @@ async def test_full_investigation_approval_and_close_flow(
     assert len(detail["evidence"]) == (2 if langgraph else 1)
     if langgraph:
         assert all(run["status"] == "completed" for run in detail["agent_runs"])
-        assert detail["attack_techniques"][0]["evidence_ids"][0] in {item["id"] for item in detail["evidence"]}
+        assert detail["attack_techniques"][0]["evidence_ids"][0] in {
+            item["id"] for item in detail["evidence"]
+        }
     else:
         assert detail["limitations"]
         assert detail["attack_techniques"] == []
@@ -153,10 +156,13 @@ async def test_full_investigation_approval_and_close_flow(
         import sqlite3
 
         with sqlite3.connect(settings.investigation_checkpoint_path) as checkpoint:
-            assert checkpoint.execute(
-                "SELECT count(*) FROM checkpoints WHERE thread_id = ?",
-                (f"inv-{investigation_id}",),
-            ).fetchone()[0] > 0
+            assert (
+                checkpoint.execute(
+                    "SELECT count(*) FROM checkpoints WHERE thread_id = ?",
+                    (f"inv-{investigation_id}",),
+                ).fetchone()[0]
+                > 0
+            )
 
     # 7. Save the decision and resume the persisted graph.
     app_res = await client.post(

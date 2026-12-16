@@ -3,6 +3,7 @@
 Pure functions only: same events in, same score out. No LLM involved.
 Every point in the score is traceable to a RiskFactor.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -129,7 +130,9 @@ def compute_risk(correlated_events: list[Any], all_events: list[Any]) -> RiskRes
         )
 
     if any(_category(e) == EventCategory.privilege_escalation.value for e in correlated_events):
-        factors.append(RiskFactor("privilege_escalation", PRIV_ESC_POINTS, "Privilege escalation event present"))
+        factors.append(
+            RiskFactor("privilege_escalation", PRIV_ESC_POINTS, "Privilege escalation event present")
+        )
 
     score = min(sum(f.points for f in factors), MAX_SCORE)
     return RiskResult(score=score, severity=severity_from_score(score), factors=tuple(factors))

@@ -1,4 +1,4 @@
-﻿"""Global search across incidents, events, investigations, and MITRE techniques."""
+"""Global search across incidents, events, investigations, and MITRE techniques."""
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession

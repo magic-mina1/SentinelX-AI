@@ -5,6 +5,7 @@ so it must be fast, offline, and side-effect free. It never echoes arbitrary
 attacker-controlled text into the trusted prompt: only structured indicators
 and fixed artifact labels are returned.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -42,8 +43,20 @@ _CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.IGNORECASE)
 
 _WINDOWS_EVENT_IDS = frozenset(
     {
-        "1102", "4104", "4624", "4625", "4648", "4688", "4697", "4698",
-        "4720", "4732", "4768", "4769", "4776", "7045",
+        "1102",
+        "4104",
+        "4624",
+        "4625",
+        "4648",
+        "4688",
+        "4697",
+        "4698",
+        "4720",
+        "4732",
+        "4768",
+        "4769",
+        "4776",
+        "7045",
     }
 )
 _WINDOWS_EVENT_ID_RE = re.compile(
@@ -51,22 +64,58 @@ _WINDOWS_EVENT_ID_RE = re.compile(
     r"\s*[:=]\s*[\"']?(1102|4104|4624|4625|4648|4688|4697|4698|4720|4732|4768|4769|4776|7045)\b"
 )
 
-_VERSION_PREFIX_RE = re.compile(
-    r"(?i)(?:\bversion|\bver|\bbuild|\brelease|\bv)\s*[:=#-]?\s*$"
-)
+_VERSION_PREFIX_RE = re.compile(r"(?i)(?:\bversion|\bver|\bbuild|\brelease|\bv)\s*[:=#-]?\s*$")
 
 _BLOCKED_EXTENSIONS = frozenset(
     {
-        ".exe", ".ps1", ".dll", ".json", ".py", ".bat", ".cmd", ".sh", ".js",
-        ".vbs", ".jar", ".msi", ".txt", ".log", ".csv", ".xml", ".yml", ".yaml",
-        ".zip", ".rar", ".7z", ".tar", ".gz", ".pdf", ".doc", ".docx", ".xls",
-        ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".ico",
-        ".bin", ".dat", ".db", ".sql", ".html", ".htm", ".css", ".map", ".lock",
+        ".exe",
+        ".ps1",
+        ".dll",
+        ".json",
+        ".py",
+        ".bat",
+        ".cmd",
+        ".sh",
+        ".js",
+        ".vbs",
+        ".jar",
+        ".msi",
+        ".txt",
+        ".log",
+        ".csv",
+        ".xml",
+        ".yml",
+        ".yaml",
+        ".zip",
+        ".rar",
+        ".7z",
+        ".tar",
+        ".gz",
+        ".pdf",
+        ".doc",
+        ".docx",
+        ".xls",
+        ".xlsx",
+        ".ppt",
+        ".pptx",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".svg",
+        ".ico",
+        ".bin",
+        ".dat",
+        ".db",
+        ".sql",
+        ".html",
+        ".htm",
+        ".css",
+        ".map",
+        ".lock",
     }
 )
-_BLOCKED_TLDS = frozenset(
-    {".local", ".internal", ".lan", ".localhost", ".home.arpa", ".corp", ".intranet"}
-)
+_BLOCKED_TLDS = frozenset({".local", ".internal", ".lan", ".localhost", ".home.arpa", ".corp", ".intranet"})
 
 # Fixed labels keep attacker-controlled command text out of the prompt.
 _ARTIFACT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -115,8 +164,15 @@ _ARTIFACT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _IP_FIELDS = (
-    "rule_description", "username", "src_ip", "dst_ip", "agent_name",
-    "raw_payload", "full_log", "artifact_data", "rule_id",
+    "rule_description",
+    "username",
+    "src_ip",
+    "dst_ip",
+    "agent_name",
+    "raw_payload",
+    "full_log",
+    "artifact_data",
+    "rule_id",
 )
 _EVIDENCE_FIELDS = ("description", "artifact_data")
 
@@ -198,9 +254,7 @@ def _flatten(prefix: str, value: Any, out: list[tuple[str, str]]) -> None:
         out.append((prefix, str(value)))
 
 
-def iter_telemetry_texts(
-    events: Iterable[Any], evidence: Iterable[Any] = ()
-) -> Iterable[tuple[str, str]]:
+def iter_telemetry_texts(events: Iterable[Any], evidence: Iterable[Any] = ()) -> Iterable[tuple[str, str]]:
     """Yield ``(field_path, text)`` for deterministic scanning.
 
     Timestamps and identifiers are deliberately excluded so version numbers and
@@ -372,9 +426,7 @@ def _collect_ip(
 # ---------------------------------------------------------------------------
 
 
-def extract_iocs_from_events(
-    events: Iterable[Any], evidence: Iterable[Any] = ()
-) -> IOCBundle:
+def extract_iocs_from_events(events: Iterable[Any], evidence: Iterable[Any] = ()) -> IOCBundle:
     """Extract deterministic indicators from normalized events and evidence."""
 
     public_ips: list[str] = []

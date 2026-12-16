@@ -1,4 +1,4 @@
-﻿"""Audit log read endpoints (admin only)."""
+"""Audit log read endpoints (admin only)."""
 
 from uuid import UUID
 

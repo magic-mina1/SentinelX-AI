@@ -86,11 +86,7 @@ class EventRepository:
             count_stmt = count_stmt.where(condition)
 
         total = int((await self.session.execute(count_stmt)).scalar_one())
-        stmt = (
-            base_stmt.order_by(SecurityEvent.occurred_at.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
-        )
+        stmt = base_stmt.order_by(SecurityEvent.occurred_at.desc()).offset((page - 1) * limit).limit(limit)
         items = list((await self.session.execute(stmt)).scalars().all())
         return items, total
 
@@ -160,11 +156,7 @@ class EventRepository:
             count_stmt = count_stmt.where(condition)
 
         total = int((await self.session.execute(count_stmt)).scalar_one())
-        stmt = (
-            base_stmt.order_by(Incident.created_at.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
-        )
+        stmt = base_stmt.order_by(Incident.created_at.desc()).offset((page - 1) * limit).limit(limit)
         items = list((await self.session.execute(stmt)).scalars().all())
         return items, total
 

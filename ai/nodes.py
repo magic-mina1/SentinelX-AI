@@ -5,6 +5,7 @@ Nodes coordinate injected agent callables, enforce Pydantic + referential
 integrity contracts, handle timeouts/retries/errors safely, and pause at the
 Human-in-the-Loop approval checkpoint without ever auto-executing actions.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -96,6 +97,7 @@ def _call_with_timeout(fn: Any, agent_input: AgentInput, timeout_seconds: float,
     because Python cannot hard-cancel arbitrary blocking synchronous code.
     """
     if inspect.iscoroutinefunction(fn):
+
         async def _run_coro() -> Any:
             return await asyncio.wait_for(fn(agent_input), timeout=timeout_seconds)
 
@@ -120,6 +122,7 @@ def _call_with_timeout(fn: Any, agent_input: AgentInput, timeout_seconds: float,
     )
 
     if inspect.isawaitable(result):
+
         async def _await_res() -> Any:
             return await asyncio.wait_for(result, timeout=timeout_seconds)
 
@@ -178,7 +181,11 @@ def _execute_agent_stage(
     try:
         agent_fn = registry.get(agent_name)
     except AgentNotImplementedError as exc:
-        logger.warning("Missing agent implementation for stage=%s investigation_id=%s", agent_name, state["investigation_id"])
+        logger.warning(
+            "Missing agent implementation for stage=%s investigation_id=%s",
+            agent_name,
+            state["investigation_id"],
+        )
         errors = append_error(
             state,
             stage=agent_name,
@@ -543,9 +550,8 @@ def create_nodes(registry: AgentRegistry, config: NodeExecutionConfig | None = N
         review_reasons = list(state.get("review_reasons", []))
         if not sufficient:
             limitations = analysis.get("limitations") or []
-            reason = (
-                "Insufficient evidence reported by Incident Analyst"
-                + (f": {'; '.join(limitations)}" if limitations else ".")
+            reason = "Insufficient evidence reported by Incident Analyst" + (
+                f": {'; '.join(limitations)}" if limitations else "."
             )
             review_reasons.append(reason)
 
@@ -641,7 +647,10 @@ def create_nodes(registry: AgentRegistry, config: NodeExecutionConfig | None = N
             }
         )
 
-        if not isinstance(decision_payload, dict) or decision_payload.get("decision") not in {"approved", "rejected"}:
+        if not isinstance(decision_payload, dict) or decision_payload.get("decision") not in {
+            "approved",
+            "rejected",
+        }:
             errors = append_error(
                 state,
                 stage="human_approval",

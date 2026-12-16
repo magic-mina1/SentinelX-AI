@@ -10,6 +10,7 @@ view. The ``AgentInput`` handed to
 :func:`ai.agents.log_analyst.validate_log_analyst_references` is unchanged, so
 any ID the model cites is still checked against the real input.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping

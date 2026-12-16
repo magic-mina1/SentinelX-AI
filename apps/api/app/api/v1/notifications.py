@@ -1,4 +1,4 @@
-﻿"""In-app notification endpoints (list, read state, preferences, test alert)."""
+"""In-app notification endpoints (list, read state, preferences, test alert)."""
 
 from uuid import UUID
 
@@ -119,9 +119,7 @@ async def mark_notification_read(
     db: AsyncSession = Depends(get_db),
 ) -> NotificationOut:
     """Update read state (defaults to read) for one owned notification."""
-    return await NotificationService(db).mark_read(
-        notification_id, UUID(user.id), is_read=payload.is_read
-    )
+    return await NotificationService(db).mark_read(notification_id, UUID(user.id), is_read=payload.is_read)
 
 
 @router.post("/{notification_id}/read", response_model=NotificationOut)
@@ -131,6 +129,4 @@ async def mark_notification_read_alias(
     db: AsyncSession = Depends(get_db),
 ) -> NotificationOut:
     """Convenience alias marking one owned notification as read."""
-    return await NotificationService(db).mark_read(
-        notification_id, UUID(user.id), is_read=True
-    )
+    return await NotificationService(db).mark_read(notification_id, UUID(user.id), is_read=True)

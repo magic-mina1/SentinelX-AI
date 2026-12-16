@@ -45,9 +45,7 @@ def _run(incident: Incident, *, status: str, payload: dict) -> AutomationRun:
 
 
 @pytest.mark.asyncio
-async def test_runs_include_derived_error_fields(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_runs_include_derived_error_fields(client: AsyncClient, db_session: AsyncSession) -> None:
     incident = await _seed_incident(db_session)
     http_fail = _run(incident, status="failed", payload={"status_code": 404})
     msg_fail = _run(incident, status="failed", payload={"error": "Webhook request failed"})
@@ -55,9 +53,7 @@ async def test_runs_include_derived_error_fields(
     db_session.add_all([http_fail, msg_fail, ok])
     await db_session.commit()
 
-    res = await client.get(
-        f"/api/v1/automation/runs?incident_id={incident.id}", headers=_h("viewer")
-    )
+    res = await client.get(f"/api/v1/automation/runs?incident_id={incident.id}", headers=_h("viewer"))
     assert res.status_code == 200, res.text
     items = {str(i["id"]): i for i in res.json()["items"]}
     http_item = items[str(http_fail.id)]
@@ -112,9 +108,7 @@ async def test_automation_status_states(
 
 
 @pytest.mark.asyncio
-async def test_telemetry_has_last_event_at(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_telemetry_has_last_event_at(client: AsyncClient, db_session: AsyncSession) -> None:
     now = datetime.now(UTC)
     db_session.add(
         SecurityEvent(

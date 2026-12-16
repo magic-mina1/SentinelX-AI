@@ -1,4 +1,4 @@
-﻿"""Pydantic schemas for in-app notifications and preferences."""
+"""Pydantic schemas for in-app notifications and preferences."""
 
 from datetime import datetime
 from uuid import UUID

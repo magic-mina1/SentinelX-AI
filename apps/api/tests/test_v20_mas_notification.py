@@ -151,13 +151,17 @@ async def test_likely_compromise_creates_notification_and_increments_unread(
     assert resp.json()["verdict"] == "likely_compromise"
 
     rows = (
-        await db_session.execute(
-            select(Notification).where(
-                Notification.user_id == analyst.id,
-                Notification.type == "mas_likely_compromise",
+        (
+            await db_session.execute(
+                select(Notification).where(
+                    Notification.user_id == analyst.id,
+                    Notification.type == "mas_likely_compromise",
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(rows) == 1
     note = rows[0]
     assert note.severity == "high"
@@ -197,10 +201,10 @@ async def test_low_and_medium_non_compromise_create_no_notification(
         assert resp.status_code == 200, resp.text
 
     rows = (
-        await db_session.execute(
-            select(Notification).where(Notification.user_id == analyst.id)
-        )
-    ).scalars().all()
+        (await db_session.execute(select(Notification).where(Notification.user_id == analyst.id)))
+        .scalars()
+        .all()
+    )
     assert rows == []
     unread = await client.get("/api/v1/notifications/unread-count", headers=headers)
     assert unread.json()["unread_count"] == 0

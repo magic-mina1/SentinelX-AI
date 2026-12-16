@@ -4,6 +4,7 @@ Classifies only from the event_category the backend already assigned.
 It never invents a classification or an evidence id, and it labels itself
 as non-AI in every reason and in the summary.
 """
+
 from __future__ import annotations
 
 from ai.schemas.outputs import (

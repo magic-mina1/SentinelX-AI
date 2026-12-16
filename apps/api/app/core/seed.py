@@ -52,9 +52,7 @@ async def _ensure_bootstrap_admin(settings) -> None:
         return
     try:
         async with AsyncSessionLocal() as session:
-            existing = (
-                await session.execute(select(User).where(User.email == email))
-            ).scalar_one_or_none()
+            existing = (await session.execute(select(User).where(User.email == email))).scalar_one_or_none()
             if existing is not None:
                 return
             session.add(
