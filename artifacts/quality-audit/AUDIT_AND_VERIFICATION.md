@@ -212,3 +212,13 @@ Resolved since the first closeout: F-11 pytest upgrade (9.2.0 / 1.5.0), v27 fall
 ### Remaining BLOCKED (unchanged, external only)
 1. **Live MAS provider call** ? the mwapi.dev account needs credit or a funded `ANTHROPIC_API_KEY` in `.env`; then restart 8000 and re-run `POST /api/v1/mas/analyze`. No code change required.
 2. **DOCX visual render** ? needs Word/LibreOffice.
+
+## v29 Automation Center + MAS/Agents status (2026-12-16)
+
+- **OPTION A applied** (no real n8n URL supplied): `.env` placeholder `N8N_WEBHOOK_BASE_URL=https://your-instance.app.n8n.cloud/webhook` was commented out; backend on 8000 restarted detached.
+- `GET /api/v1/automation/status` -> 200 `configured=false, state=not_configured, reason="n8n not configured ? set N8N_WEBHOOK_BASE_URL."` (with 20 historical failed runs still recorded in DB, but no failure banner).
+- Browser verification on `http://127.0.0.1:5173/automation-center`: `data-testid=automation-banner` shows "n8n not configured ? set N8N_WEBHOOK_BASE_URL."; the `configured_and_failing` banner is absent.
+- Evidence: `automation_status_v29.json`.
+- **MAS (Part 2) still BLOCKED**: fresh probe of `https://api.mwapi.dev/v1/models` with the current key returns 429 `API_KEY_QUOTA_EXHAUSTED`. No new funded key supplied; no `.env` key update. No live analyze run was possible.
+- **5 agents (Part 3) still BLOCKED on the same quota**: incident `615b1f3b5a7a480b99fd665ee48f20c7` exists; stored `agent_runs` are 35 completed / 2 failed. No new investigation could be executed without a funded provider key.
+- No push was performed for this phase.

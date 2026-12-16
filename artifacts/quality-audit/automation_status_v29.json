@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-16T13:42:32Z",
+  "option": "A - placeholder n8n URL disabled in .env",
+  "automation_status": {
+    "http": 200,
+    "body": {
+      "configured": false,
+      "recent_runs_total": 20,
+      "recent_runs_failed": 20,
+      "recent_runs_succeeded": 0,
+      "state": "not_configured",
+      "reason": "n8n not configured — set N8N_WEBHOOK_BASE_URL."
+    }
+  },
+  "mas_status": {
+    "http": 200,
+    "configured": true,
+    "live": true,
+    "error": null
+  },
+  "frontend_banner_verified_from_source": "AutomationCenter.jsx: state==='not_configured' renders data-testid=automation-banner with status.reason",
+  "remaining_blocked": "MAS: mwapi.dev quota exhausted; no new funded key supplied",
+  "browser_verification": {
+    "url": "http://127.0.0.1:5173/automation-center",
+    "banner_testid": "automation-banner",
+    "banner_text": "n8n not configured | n8n not configured ? set N8N_WEBHOOK_BASE_URL. | 23 recorded runs in the database",
+    "failure_banner_present": false,
+    "source": "AutomationCenter.jsx branches on state === not_configured and renders status.reason"
+  },
+  "part2_mas": "BLOCKED: provider still returns 429 API_KEY_QUOTA_EXHAUSTED (fresh probe after user's message); keys unchanged (67 chars), no new funded key supplied",
+  "part3_agents": "BLOCKED on same quota: incident 615b1f3b5a7a480b99fd665ee48f20c7 exists; agent_runs history 35 completed / 2 failed; no new investigation run possible without funded key"
+}
