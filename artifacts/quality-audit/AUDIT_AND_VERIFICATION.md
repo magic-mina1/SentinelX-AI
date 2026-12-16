@@ -127,3 +127,54 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - MAS enum normalization + prompt constraints added; unknown enum values still fail validation.
 - Tests isolated from developer .env provider settings; API 184 passed, AI 298 passed, ruff 0. No push.
 - 2026-12-16 / commit 9a49b45 / 193 tests / Phase 6 complete / 31 ahead / BLOCKED items listed
+
+---
+
+# v10 Complete Execution ? Final Verification Matrix (2026-12-16)
+
+- **Branch / HEAD:** `develop` / local commits, no push. Base at v10 start `23a1174` (423 tests passed).
+- **Phase commits (local, on disk):** `fdcc596` (Phase 0), `3efd69c` (Phase 1 F-08/F-09/F-10), `0e226dc` (Phase 2 F-05/F-06/F-07), `9fc5d73` (Phase 3 report defects b?g), `e08daf9` (Phase 4 notifications/search/telemetry), `c06224e` (Phase 5 settings), `8c57436` (Phase 6 Anthropic 4-agent MAS), `6ae8e2c` (Phase 7 frontend wiring), Phase 8 commit (E2E + artifacts).
+- **Final tests:** 491 tracked tests passed, 0 failed, 0 skipped in 128.29s (`pytest apps/api/tests ai/tests -q --ignore=apps/api/tests/test_v27_llm_fallback_flag.py`). `ruff check apps/api/app ai`: All checks passed. `npx tsc --noEmit`: 0. `npm run build`: 0.
+- **Untracked WIP test:** `apps/api/tests/test_v27_llm_fallback_flag.py` ? 10 passed, 2 failed due to test-code defects; not edited, not committed.
+- **Verification instances:** API `http://127.0.0.1:8123` (PID 3500, synthetic temp DB), Web `http://127.0.0.1:5273` (PID 2600, Vite proxy to 8123); visible Chrome PID 18860 at `/login`. Pre-existing port 8000 listener (PID 17024) and port 5173 untouched; `apps/api/sentinelx_dev.db` untouched.
+- **Dev credentials (seed fixture, development only):** `admin@sentinelx.local` / `SentinelX123!` (documented in `apps/api/app/core/seed.py`).
+
+| Item | Status | Evidence |
+|---|---|---|
+| F-05 logout + sessions + jti | PASS | Phase 2 tests (`test_v10_phase2.py`); `/api/v1/auth/logout`; `user_sessions`; Settings security tab shows login sessions (E2E) |
+| F-06 rate limits (global + login + search) | PASS | Phase 2/4 tests; `RATE_LIMIT_ENABLED=false` disables |
+| F-07 SSE resume/partial | PASS | Phase 2 tests (`Last-Event-ID`, `retry: 3000`, disconnect -> `partial`) |
+| F-08 trusted proxy IP | PASS | Phase 1 `test_v10_security.py` (7) |
+| F-09 prod docs/OpenAPI off | PASS | Phase 1 `test_v10_security.py` |
+| F-10 security headers (CSP/Permissions-Policy/no-store) | PASS | Phase 1 `test_v10_security.py` |
+| F-11 pytest upgrade (9.2.0 / 1.5.0) | BLOCKED | Not installed; requires approval to install and update requirements pins; current pytest 8.4.2 / pytest-asyncio 0.26.0 |
+| Report defects (b)?(g) | PASS | Phase 3 `test_v10_phase3_reports.py` (4): dedupe response actions, 15 sections A?O, MITRE headers, compromise escalation, sanitization |
+| Reports sanitization (XSS/HTML/DOCX) | PASS (structural) | Phase 3 tests; DOCX visual rendering BLOCKED (no soffice/libreoffice) |
+| Notifications / Search / Telemetry API | PASS | Phase 4 `test_v10_phase4_api.py` (5); live 8123 checks 200; E2E header telemetry, search dropdown, notifications popover/page |
+| Settings API + RBAC + audit/export | PASS | Phase 5 `test_v10_phase5_settings.py` (3); E2E profile/security/notifications tabs |
+| Anthropic 4-agent MAS (mocked) | PASS | Phase 6 `test_v10_phase6_mas.py` (7) |
+| MAS live analyze | BLOCKED | `.env` still contains old key (`sk-fa76` marker count 1, value never printed); user must update `ANTHROPIC_API_KEY`, `LLM_API_KEY`, base URL/model and restart 8000. `/api/v1/mas/status` shows configured=true live=true provider=mwapi model=claude-sonnet-4-6 |
+| Frontend B1?B4 (Header/Sidebar/Brand) | PASS | E2E: emblem on login/sidebar, single toggle, collapse persisted in localStorage |
+| Global search B5 | PASS | E2E dropdown opens; backend tests; synthetic DB empty state honest |
+| Notifications B6 | PASS | E2E bell popover + `/notifications` page; live API 200 |
+| Settings B7 | PASS | E2E profile/security/notifications tabs; sessions and preferences loaded |
+| Telemetry B8 | PASS | Header live posture/EPS from `/api/v1/telemetry/status` (0.0 events/sec on idle synthetic DB; no hardcoded 142) |
+| MAS UI B9 | PASS | `/mas` renders provider status + four agents + history empty state |
+| Build B10 | PASS | `npx tsc --noEmit` 0; `npm run build` 0 |
+| Dark/Light + WCAG B11 | PASS | `--dim` ratios: dark 6.99/6.43/6.64, light 6.92/7.58/7.24 (all >= 4.5:1); theme toggle E2E |
+| Mobile responsive | PASS | 390x844: 4/4 checks (no overflow, toggle visible, drawer open/Escape); screenshots 11?12 |
+| Playwright E2E | PASS | Desktop 19/19 + mobile 4/4 via global Python Playwright + installed system Chrome (no browser download); `e2e_results.json` |
+| Browser launch | PASS | Visible Chrome PID 18860 launched at `http://127.0.0.1:5273/login` |
+| `/health` 404 | External, not SentinelX | App health endpoint is `GET /api/v1/health` (200); 404 on `/health` comes from an external check/tool |
+| `GET /api/v1/investigations` 404 | By design | No list endpoint; detail `GET /api/v1/investigations/{id}` exists |
+| No existing test edited | PASS | `git diff` touches no tracked test file; untracked WIP test left untouched |
+| No secret exposed | PASS | No key values in logs/artifacts/commits; old `.env` key value never printed |
+| PID 14908 / port 8000 untouched | PASS | Verification ran only on 8123/5273 with temp synthetic DB; port 8000 listener (PID 17024) left running |
+| Committed on disk, no push | PASS | All phase edits/artifacts committed locally on `develop`; no push/force-push executed |
+
+## v10 BLOCKED items & RESUME INSTRUCTION
+
+1. **F-11 pytest upgrade** ? needs approval to install `pytest==9.2.0` and `pytest-asyncio==1.5.0` and bump `apps/api/requirements.txt` pins. RESUME: obtain approval, install, update pins, rerun full suite.
+2. **Live MAS** ? replace old `sk-fa76...` key in root `.env` (`ANTHROPIC_API_KEY`, `LLM_API_KEY`, base URL/model), restart the 8000 backend, then call `POST /api/v1/mas/analyze`.
+3. **DOCX visual render** ? install LibreOffice or open in Word to visually confirm; XML structural checks already pass.
+4. **Push** ? local commits pending; push when GitHub auth/SSH is available.

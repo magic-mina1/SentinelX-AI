@@ -1,0 +1,148 @@
+{
+  "base_url": "http://127.0.0.1:5273",
+  "steps": [
+    {
+      "step": "login page renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "brand emblem on login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "login redirects to SOC overview",
+      "ok": true,
+      "detail": "http://127.0.0.1:5273/soc-overview"
+    },
+    {
+      "step": "no hardcoded 142 events/sec",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "posture label rendered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "live telemetry badge present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "sidebar collapses",
+      "ok": true,
+      "detail": "{'x': 1344, 'y': 0, 'width': 256, 'height': 900} -> {'x': 1600, 'y': 0, 'width': 256, 'height': 900} class=app-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-line bg-surface-alt is-collapsed "
+    },
+    {
+      "step": "collapse persists",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "step": "search dropdown opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "notifications popover opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "notifications page renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "settings profile form",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "settings security tab",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "sessions loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "notification preferences loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "MAS status rendered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "MAS four agents listed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "step": "theme toggles",
+      "ok": true,
+      "detail": "dark"
+    },
+    {
+      "step": "dim token adjusted",
+      "ok": true,
+      "detail": "140 155 175"
+    }
+  ],
+  "screenshots": [
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\01-login.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\02-soc-overview.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\03-global-search.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\04-notifications-popover.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\05-notifications-page.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\06-settings-profile.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\07-settings-security.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\08-settings-notifications.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\09-mas.png",
+    "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\10-light-mode.png"
+  ],
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "page_errors": [],
+  "final_url": "http://127.0.0.1:5273/mas",
+  "final_theme": "light",
+  "passed": true,
+  "failed_steps": [],
+  "mobile": {
+    "steps": [
+      {
+        "step": "mobile no horizontal overflow",
+        "ok": true,
+        "detail": "390/390"
+      },
+      {
+        "step": "mobile toggle visible",
+        "ok": true
+      },
+      {
+        "step": "mobile sidebar drawer opens",
+        "ok": true,
+        "detail": "app-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-line bg-surface-alt  is-mobile-open"
+      },
+      {
+        "step": "Escape closes mobile drawer",
+        "ok": true,
+        "detail": "app-sidebar fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-line bg-surface-alt  "
+      }
+    ],
+    "screenshots": [
+      "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\11-mobile-soc-overview.png",
+      "C:\\Users\\Anton\\SentinelX-AI\\artifacts\\quality-audit\\screenshots\\12-mobile-sidebar.png"
+    ],
+    "passed": true
+  }
+}
