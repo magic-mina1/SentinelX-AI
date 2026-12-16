@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-16T13:23:33Z",
+  "base_url": "http://127.0.0.1:8000/api/v1",
+  "steps": [
+    {
+      "step": "health",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "db": "connected",
+        "version": "0.1.0"
+      }
+    },
+    {
+      "step": "login",
+      "status": 200,
+      "token_received": true
+    },
+    {
+      "step": "mas/status",
+      "status": 200,
+      "configured": true,
+      "live": true,
+      "provider": "mwapi",
+      "model": "claude-sonnet-4-6",
+      "base_url": "https://api.mwapi.dev",
+      "error": null,
+      "agents": [
+        "telemetry_forensics",
+        "threat_intel_mitre",
+        "offensive_pentest",
+        "lead_soc_commander"
+      ]
+    },
+    {
+      "step": "mas/analyze",
+      "status": 502,
+      "error": "{\"code\": \"MAS_PROVIDER_ERROR\", \"message\": \"Anthropic provider error (429): API key 额度已用完\", \"details\": [], \"request_id\": \"req_95f7ec43570f\"}",
+      "detail": null
+    }
+  ]
+}

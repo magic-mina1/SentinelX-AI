@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-12-16T13:23:22Z",
+  "database": "C:/Users/Anton/AppData/Local/Temp/opencode/mas_e2e_1797427400.db",
+  "steps": [
+    {
+      "step": "login",
+      "status": 200
+    },
+    {
+      "step": "mas/status",
+      "status": 200,
+      "body": {
+        "configured": true,
+        "provider": "anthropic",
+        "model": "claude-sonnet-4-6",
+        "base_url": "https://api.anthropic.com",
+        "version": "2023-06-01",
+        "max_tokens": 2048,
+        "live": true,
+        "agents": [
+          {
+            "role": "telemetry_forensics",
+            "title": "Telemetry / Forensics Analyst",
+            "description": "Reconstructs facts and timeline from telemetry with event-ID citations.",
+            "output_schema": "TelemetryForensicsOutput"
+          },
+          {
+            "role": "threat_intel_mitre",
+            "title": "Threat Intel / MITRE ATT&CK Analyst",
+            "description": "Maps observed behavior to MITRE ATT&CK techniques with evidence.",
+            "output_schema": "ThreatIntelMitreOutput"
+          },
+          {
+            "role": "offensive_pentest",
+            "title": "Offensive / Pentest Analyst",
+            "description": "Models adversary attack paths and safe validation tests.",
+            "output_schema": "OffensivePentestOutput"
+          },
+          {
+            "role": "lead_soc_commander",
+            "title": "Lead SOC Commander",
+            "description": "Synthesizes findings, verdict, severity, and prioritized actions.",
+            "output_schema": "LeadSocCommanderOutput"
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "step": "mas/analyze",
+      "status": 200,
+      "verdict": "likely_compromise",
+      "severity": "high",
+      "agents": [
+        "telemetry_forensics",
+        "threat_intel_mitre",
+        "offensive_pentest",
+        "lead_soc_commander"
+      ],
+      "cited_event_ids": [
+        "evt-mas-001",
+        "evt-mas-002",
+        "evt-mas-003"
+      ],
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-6",
+      "usage": {
+        "input_tokens": 2048,
+        "output_tokens": 1024
+      },
+      "prioritized_actions": 1,
+      "language": "en"
+    },
+    {
+      "step": "mas/runs",
+      "status": 200,
+      "count": 1
+    },
+    {
+      "step": "notifications",
+      "status": 200,
+      "body_keys": [
+        "items",
+        "total",
+        "unread_count"
+      ]
+    }
+  ],
+  "ok": true,
+  "outbound_calls": [
+    {
+      "path": "/v1/messages",
+      "role": "telemetry_forensics",
+      "model": "claude-sonnet-4-6",
+      "has_api_key_header": true,
+      "anthropic_version": "2023-06-01",
+      "wrapped_untrusted": true
+    },
+    {
+      "path": "/v1/messages",
+      "role": "threat_intel_mitre",
+      "model": "claude-sonnet-4-6",
+      "has_api_key_header": true,
+      "anthropic_version": "2023-06-01",
+      "wrapped_untrusted": true
+    },
+    {
+      "path": "/v1/messages",
+      "role": "offensive_pentest",
+      "model": "claude-sonnet-4-6",
+      "has_api_key_header": true,
+      "anthropic_version": "2023-06-01",
+      "wrapped_untrusted": true
+    },
+    {
+      "path": "/v1/messages",
+      "role": "lead_soc_commander",
+      "model": "claude-sonnet-4-6",
+      "has_api_key_header": true,
+      "anthropic_version": "2023-06-01",
+      "wrapped_untrusted": true
+    }
+  ],
+  "assertions": {
+    "analyze_200": true,
+    "verdict_likely_compromise": true,
+    "severity_high": true,
+    "four_agents": true,
+    "citations_subset_of_input": true,
+    "provider_anthropic": true,
+    "four_provider_calls": true,
+    "auth_header_sent": true,
+    "untrusted_wrapping": true
+  },
+  "db_rows": {
+    "mas_runs": 1,
+    "notifications": 1
+  }
+}

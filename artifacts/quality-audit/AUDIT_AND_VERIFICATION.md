@@ -191,3 +191,24 @@ Resolved since the first closeout: F-11 pytest upgrade (9.2.0 / 1.5.0), v27 fall
 - v10 feature summary added to README (F-05?F-10, real telemetry, WCAG AA, sidebar swap, MAS 4-agent, notifications, search), Quick Start clarified (backend 8000 / frontend 5173) and MAS key requirement documented.
 - `test_v27_llm_fallback_flag.py` remains tracked because it is no longer untracked WIP: it now contains 12 real, passing async tests. It was not deleted (deleting it would reduce the suite to 491 and remove valid coverage).
 - Remaining BLOCKED: live MAS (missing rotated `ANTHROPIC_API_KEY`) and DOCX visual rendering (no Word/LibreOffice).
+
+## v29 MAS live verification attempt (2026-12-16)
+
+### Config defect fixed (gitignored `.env`, not committed)
+- `.env` contained duplicate `LLM_API_KEY` / `ANTHROPIC_API_KEY` entries where trailing 15-char truncated placeholders overrode the full 67-char key (python-dotenv keeps the last value).
+- Fixed: single full key per variable (`LLM_API_KEY` and `ANTHROPIC_API_KEY` each length 67; zero placeholder lines). Keys were never printed.
+
+### Real backend (port 8000, root `sentinelx_dev.db`)
+- `GET /api/v1/health` -> 200 `{"status":"ok","db":"connected"}`.
+- `POST /api/v1/auth/login` -> 200, token issued.
+- `GET /api/v1/mas/status` -> 200 `configured=true, live=true, provider=mwapi, model=claude-sonnet-4-6, base_url=https://api.mwapi.dev, error=null, agents=[telemetry_forensics, threat_intel_mitre, offensive_pentest, lead_soc_commander]`.
+- `POST /api/v1/mas/analyze` -> 502 `MAS_PROVIDER_ERROR`: provider returns HTTP 429 `API_KEY_QUOTA_EXHAUSTED` ("API key ?????" / quota used up).
+- Direct provider probe: `POST https://api.mwapi.dev/v1/messages` and `GET /v1/models` both return 429 `API_KEY_QUOTA_EXHAUSTED`. The key prefix is accepted by the client path; the account has no remaining credit. Evidence: `mas_live_probe.json`.
+
+### End-to-end proof of everything under our control
+- `scripts/verify_mas_e2e.py` runs the REAL FastAPI app (routing, JWT auth, RBAC, MasService, Anthropic client HTTP layer, pipeline schema + citation validation, ORM persistence, notification fan-out) against a synthetic temp SQLite DB, substituting only the paid provider via `httpx.MockTransport`.
+- Result: exit 0. `POST /api/v1/mas/analyze` -> 200, verdict `likely_compromise`, severity `high`, 4 agents in order, `cited_event_ids` subset of input IDs, `provider=anthropic`, model `claude-sonnet-4-6`; four outbound `/v1/messages` calls each carried `x-api-key`, `anthropic-version: 2023-06-01`, and `<untrusted_telemetry>` wrapping; `mas_runs=1`, `notifications=1` persisted. Evidence: `mas_e2e_evidence.json`.
+
+### Remaining BLOCKED (unchanged, external only)
+1. **Live MAS provider call** ? the mwapi.dev account needs credit or a funded `ANTHROPIC_API_KEY` in `.env`; then restart 8000 and re-run `POST /api/v1/mas/analyze`. No code change required.
+2. **DOCX visual render** ? needs Word/LibreOffice.
