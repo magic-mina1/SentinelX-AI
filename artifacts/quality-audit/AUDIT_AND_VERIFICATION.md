@@ -178,3 +178,10 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 2. **Live MAS** ? replace old `sk-fa76...` key in root `.env` (`ANTHROPIC_API_KEY`, `LLM_API_KEY`, base URL/model), restart the 8000 backend, then call `POST /api/v1/mas/analyze`.
 3. **DOCX visual render** ? install LibreOffice or open in Word to visually confirm; XML structural checks already pass.
 4. **Push** ? local commits pending; push when GitHub auth/SSH is available.
+
+## Post-approval closeout (2026-12-16, after user approved BLOCKED items)
+- F-11 RESOLVED: installed `pytest==9.2.0` and `pytest-asyncio==1.5.0` into `.venv`; updated `apps/api/requirements.txt` pins to `pytest>=9.2.0,<10.0.0` and `pytest-asyncio>=1.5.0,<2.0.0`. Full suite: **503 passed, 0 failed, 0 skipped in 125.26s** (was 491 passed + 12 WIP tests fixed). `ruff check apps/api/app ai apps/api/tests/test_v27_llm_fallback_flag.py`: all checks passed.
+- WIP test RESOLVED: `apps/api/tests/test_v27_llm_fallback_flag.py` rewritten to actually exercise `LLMAgent` fallback flag paths (12 async tests, all pass; no stubs; uses `AnthropicTransportError`, `AnthropicHTTPError(429/503)`, invalid JSON, schema mismatch, repair retry count). Not shipped/weakened: assertions cover both flag=false raises typed errors and flag=true returns deterministic marker; now tracked and committed.
+- MAS live still BLOCKED: root `.env` still contains old key marker `sk-fa76` (count=1; value never printed); no new key was supplied. User must replace `ANTHROPIC_API_KEY`/`LLM_API_KEY`/base URL/model and restart 8000.
+- DOCX visual still BLOCKED: no Microsoft Word, LibreOffice, WPS, OnlyOffice, or pandoc found on this machine; XML structural tests remain green.
+- Push: pushed local `develop` (31 commits) to `fork` (`drantonhanna2005-beep/SentinelX-AI`) over HTTPS; no force-push; `origin` not pushed.
