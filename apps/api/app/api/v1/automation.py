@@ -46,7 +46,10 @@ async def automation_status(db: AsyncSession = Depends(get_db)) -> AutomationSta
         reason = "n8n configured; no runs recorded yet."
     elif failed == total:
         state = "configured_and_failing"
-        reason = "n8n configured but all recent runs failed — likely placeholder URL or wrong webhook path."
+        reason = (
+            "n8n configured but all recent runs failed — likely placeholder URL "
+            "or wrong webhook path."
+        )
     elif succeeded > 0:
         state = "configured_and_succeeding"
         reason = "n8n connected"
@@ -92,7 +95,9 @@ async def automation_callback(
 ) -> AutomationCallbackResponse:
     """Receive signed execution status callbacks from n8n workflows."""
     service = AutomationService(InvestigationRepository(db))
-    return await service.record_callback(payload, ip_address=resolve_client_ip(request, get_settings()))
+    return await service.record_callback(
+        payload, ip_address=resolve_client_ip(request, get_settings())
+    )
 
 
 @router.get(

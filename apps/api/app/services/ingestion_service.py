@@ -24,7 +24,9 @@ class IngestionService:
         self.correlator = CorrelationService(repo)
         self.automation = AutomationService(InvestigationRepository(repo.session))
 
-    async def ingest_wazuh_alert(self, payload: WazuhAlertIngestRequest) -> WazuhAlertIngestResponse:
+    async def ingest_wazuh_alert(
+        self, payload: WazuhAlertIngestRequest
+    ) -> WazuhAlertIngestResponse:
         normalized = normalize_wazuh_alert(payload)
 
         existing = await self.repo.get_by_external_id(normalized.external_event_id)
@@ -61,8 +63,14 @@ class IngestionService:
             )
         elif incident.severity in {"high", "critical"}:
             inv_repo = InvestigationRepository(self.repo.session)
-            prior_run = await inv_repo.get_automation_by_idempotency_key(f"incident-created-{incident.id}")
-            prior_sev = (prior_run.request_payload or {}).get("severity") if prior_run is not None else None
+            prior_run = await inv_repo.get_automation_by_idempotency_key(
+                f"incident-created-{incident.id}"
+            )
+            prior_sev = (
+                (prior_run.request_payload or {}).get("severity")
+                if prior_run is not None
+                else None
+            )
             if prior_sev not in {"high", "critical"}:
                 notifications = NotificationService(self.repo.session)
                 await notifications.fan_out_incident(incident, event="incident.escalated")
@@ -81,7 +89,9 @@ class IngestionService:
             incident_id=incident.id,
         )
 
-    async def ingest_bulk(self, payloads: list[WazuhAlertIngestRequest]) -> BulkEventsResponse:
+    async def ingest_bulk(
+        self, payloads: list[WazuhAlertIngestRequest]
+    ) -> BulkEventsResponse:
         ingested_count = 0
         deduplicated_count = 0
         incident_ids = []

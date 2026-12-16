@@ -55,17 +55,10 @@ def test_groq_url_is_composed_once_and_store_is_not_sent(monkeypatch, base):
     assert calls["json"]["model"] == "any-model"
 
 
-@pytest.mark.parametrize(
-    "bad",
-    [
-        "http://localhost:11434/v1",
-        "ftp://example.com/v1",
-        "https://",
-        "api.groq.com/openai/v1",
-        "",
-        "https://user:topsecret@api.groq.com/openai/v1",
-    ],
-)
+@pytest.mark.parametrize("bad", [
+    "http://localhost:11434/v1", "ftp://example.com/v1", "https://", "api.groq.com/openai/v1", "",
+    "https://user:topsecret@api.groq.com/openai/v1",
+])
 def test_non_https_or_credentialed_urls_are_rejected_without_echoing_them(bad):
     with pytest.raises(ValueError) as exc:
         OpenAILogAnalystModel(SECRET, "m", 5, bad)
@@ -82,17 +75,14 @@ def test_http_error_reports_status_only_never_key_or_body(monkeypatch):
     assert exc.value.__cause__ is None
 
 
-@pytest.mark.parametrize(
-    "failure",
-    [
-        httpx.ReadTimeout("slow"),
-        httpx.ConnectError(f"cannot connect with {SECRET}"),
-        _resp(200, body={"unexpected": "shape"}),
-        _resp(200, text="not json"),
-        _resp(200, body={"choices": [{"message": {"content": "   "}}]}),
-        _resp(200, body={"choices": [{"message": {"content": None}}]}),
-    ],
-)
+@pytest.mark.parametrize("failure", [
+    httpx.ReadTimeout("slow"),
+    httpx.ConnectError(f"cannot connect with {SECRET}"),
+    _resp(200, body={"unexpected": "shape"}),
+    _resp(200, text="not json"),
+    _resp(200, body={"choices": [{"message": {"content": "   "}}]}),
+    _resp(200, body={"choices": [{"message": {"content": None}}]}),
+])
 def test_unusable_responses_become_generic_errors(monkeypatch, failure):
     _capture(monkeypatch, failure)
     with pytest.raises(RuntimeError) as exc:
@@ -118,14 +108,8 @@ def test_registry_ignores_placeholder_key(monkeypatch):
 
 
 def test_registry_with_key_and_groq_base_url_enables_the_real_log_analyst(monkeypatch):
-    _configure(
-        monkeypatch,
-        llm_api_key=SecretStr(SECRET),
-        llm_provider="openai",
-        llm_base_url=GROQ,
-        llm_model="some-groq-model",
-        llm_max_retries=1,
-    )
+    _configure(monkeypatch, llm_api_key=SecretStr(SECRET), llm_provider="openai",
+               llm_base_url=GROQ, llm_model="some-groq-model", llm_max_retries=1)
     registry = build_registry()
     assert registry.missing_agents() == []
     agent = registry.get("log_analyst")
@@ -136,12 +120,8 @@ def test_registry_with_key_and_groq_base_url_enables_the_real_log_analyst(monkey
 
 
 def test_registry_rejects_insecure_base_url_at_build_time(monkeypatch):
-    _configure(
-        monkeypatch,
-        llm_api_key=SecretStr(SECRET),
-        llm_provider="openai",
-        llm_base_url="http://insecure.example/v1",
-    )
+    _configure(monkeypatch, llm_api_key=SecretStr(SECRET), llm_provider="openai",
+               llm_base_url="http://insecure.example/v1")
     with pytest.raises(ValueError, match="https"):
         build_registry()
 

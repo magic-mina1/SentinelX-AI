@@ -5,7 +5,6 @@ Teammates implement their own agent modules against these protocols and register
 them with an ``AgentRegistry``. The orchestrator never embeds agent business logic
 and never fabricates results when an agent implementation is missing.
 """
-
 from __future__ import annotations
 
 from collections.abc import Awaitable
@@ -43,7 +42,9 @@ class AgentNotImplementedError(NotImplementedError):
 
     def __init__(self, agent_name: str) -> None:
         self.agent_name = agent_name
-        super().__init__(f"Agent '{agent_name}' is not implemented or not registered in AgentRegistry.")
+        super().__init__(
+            f"Agent '{agent_name}' is not implemented or not registered in AgentRegistry."
+        )
 
 
 class AgentContractError(ValueError):
@@ -61,7 +62,9 @@ class AgentTimeoutError(TimeoutError):
     def __init__(self, agent_name: str, timeout_seconds: float) -> None:
         self.agent_name = agent_name
         self.timeout_seconds = timeout_seconds
-        super().__init__(f"Agent '{agent_name}' timed out after {timeout_seconds:.1f}s.")
+        super().__init__(
+            f"Agent '{agent_name}' timed out after {timeout_seconds:.1f}s."
+        )
 
 
 @runtime_checkable

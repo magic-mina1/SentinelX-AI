@@ -159,7 +159,9 @@ class ReportService:
                 events_by_incident.setdefault(event.incident_id, []).append(event)
         techniques_by_incident: dict[UUID, list[str]] = {}
         for technique in techniques:
-            techniques_by_incident.setdefault(technique.incident_id, []).append(technique.technique_id)
+            techniques_by_incident.setdefault(technique.incident_id, []).append(
+                technique.technique_id
+            )
 
         tactics_by_incident: dict[UUID, list[str]] = {}
         for technique in techniques:
@@ -169,10 +171,14 @@ class ReportService:
         for item in incidents:
             linked_events = events_by_incident.get(item.id, [])
             source_ips = sorted({event.src_ip for event in linked_events if event.src_ip})
-            indicators = _compromise_indicators(item, linked_events, tactics_by_incident.get(item.id, []))
+            indicators = _compromise_indicators(
+                item, linked_events, tactics_by_incident.get(item.id, [])
+            )
             likely_compromise = bool(indicators)
             base_risk = int(item.risk_score)
-            risk_score = min(100, base_risk + ESCALATION_BONUS) if likely_compromise else base_risk
+            risk_score = (
+                min(100, base_risk + ESCALATION_BONUS) if likely_compromise else base_risk
+            )
             report_incidents.append(
                 ReportIncident(
                     id=item.id,
@@ -192,7 +198,8 @@ class ReportService:
                 )
             )
             if likely_compromise and not any(
-                action.incident_id == item.id and "contain_host" in action.action_type.casefold()
+                action.incident_id == item.id
+                and "contain_host" in action.action_type.casefold()
                 for action in actions
             ):
                 actions.append(
@@ -211,7 +218,9 @@ class ReportService:
             key=lambda item: (_severity_rank(item.severity), -item.risk_score, item.first_seen_at)
         )
 
-        summary = self._build_summary(report_incidents, events, techniques, actions, sources)
+        summary = self._build_summary(
+            report_incidents, events, techniques, actions, sources
+        )
         title = sanitize_text(request.title or TITLE_DEFAULTS[request.language.value])
         return ReportDataset(
             report_id=uuid4(),
@@ -294,7 +303,9 @@ class ReportService:
             )
         if sources:
             event_stmt = event_stmt.where(SecurityEvent.source.in_(sources))
-        event_stmt = event_stmt.order_by(SecurityEvent.occurred_at.desc()).limit(MAX_REPORT_EVENTS)
+        event_stmt = event_stmt.order_by(SecurityEvent.occurred_at.desc()).limit(
+            MAX_REPORT_EVENTS
+        )
         event_result = await self.db.execute(event_stmt)
         events = [
             ReportEvent(
@@ -387,9 +398,17 @@ class ReportService:
     ) -> ReportSummary:
         severity_counts = Counter(item.severity for item in incidents)
         source_ips = Counter(event.src_ip for event in events if event.src_ip)
-        rules = Counter((event.rule_id, event.description) for event in events if event.rule_id)
-        log_sources = sorted({event.source for event in events if event.source} | set(requested_sources))
-        avg_risk = round(sum(item.risk_score for item in incidents) / len(incidents), 1) if incidents else 0.0
+        rules = Counter(
+            (event.rule_id, event.description) for event in events if event.rule_id
+        )
+        log_sources = sorted(
+            {event.source for event in events if event.source} | set(requested_sources)
+        )
+        avg_risk = (
+            round(sum(item.risk_score for item in incidents) / len(incidents), 1)
+            if incidents
+            else 0.0
+        )
         return ReportSummary(
             incidents=len(incidents),
             events=len(events),
@@ -428,7 +447,8 @@ class ReportService:
                 avg_risk_score=dataset.summary.avg_risk_score,
                 log_sources=dataset.summary.log_sources,
                 top_source_ips=[
-                    ThreatSourceItem(ip=ip, count=count) for ip, count in dataset.summary.top_source_ips
+                    ThreatSourceItem(ip=ip, count=count)
+                    for ip, count in dataset.summary.top_source_ips
                 ],
                 top_rules=[
                     RuleCountItem(rule_id=rule_id, description=description, count=count)

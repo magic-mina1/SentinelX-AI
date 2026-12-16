@@ -4,7 +4,6 @@ High-level orchestrator entrypoint for SentinelX AI investigations.
 Manages graph lifecycle, thread IDs for LangGraph checkpoints, duplicate-run
 prevention, and Human-in-the-Loop pause/resume operations.
 """
-
 from __future__ import annotations
 
 import logging
@@ -154,14 +153,14 @@ class InvestigationOrchestrator:
 
         inv_id = snapshot.values.get("investigation_id", "")
         if not snapshot.next:
-            raise RuntimeError(f"Investigation thread '{thread_id}' is not paused awaiting approval.")
+            raise RuntimeError(
+                f"Investigation thread '{thread_id}' is not paused awaiting approval."
+            )
 
         if decision == "approved" and (not isinstance(approved_by, str) or not approved_by.strip()):
             raise ValueError("approved_by must be a non-empty identity when decision is 'approved'.")
 
-        normalized_approver = (
-            approved_by.strip() if isinstance(approved_by, str) and approved_by.strip() else None
-        )
+        normalized_approver = approved_by.strip() if isinstance(approved_by, str) and approved_by.strip() else None
 
         resume_payload = {
             "decision": decision,
@@ -190,9 +189,7 @@ class InvestigationOrchestrator:
     ) -> OrchestratorRunResult:
         interrupts = raw_state.get("__interrupt__")
         interrupted = bool(interrupts)
-        interrupt_payload = (
-            interrupts[0].value if interrupted and hasattr(interrupts[0], "value") else interrupts
-        )
+        interrupt_payload = interrupts[0].value if interrupted and hasattr(interrupts[0], "value") else interrupts
 
         clean_state = {k: v for k, v in raw_state.items() if k != "__interrupt__"}
         status = "waiting_approval" if interrupted else clean_state.get("execution_status", "unknown")

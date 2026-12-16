@@ -46,8 +46,12 @@ class SecurityEvent(Base):
     event_category: Mapped[str | None] = mapped_column(String(128), nullable=True)
     raw_payload: Mapped[dict] = mapped_column(JSONVariant, nullable=False)
     normalized_payload: Mapped[dict] = mapped_column(JSONVariant, nullable=False)
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
-    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    ingested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
     incident_links: Mapped[list["IncidentEvent"]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
@@ -65,12 +69,16 @@ class Incident(Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="open")
     severity: Mapped[str] = mapped_column(String(32), nullable=False)
     risk_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    confidence_score: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False, default=Decimal("0.000"))
+    confidence_score: Mapped[Decimal] = mapped_column(
+        Numeric(4, 3), nullable=False, default=Decimal("0.000")
+    )
     assigned_to: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
@@ -94,7 +102,9 @@ class IncidentEvent(Base):
         Uuid, ForeignKey("security_events.id", ondelete="CASCADE"), nullable=False, index=True
     )
     correlation_rule: Mapped[str] = mapped_column(String(128), nullable=False)
-    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    linked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
     incident: Mapped[Incident] = relationship(back_populates="event_links")
     event: Mapped[SecurityEvent] = relationship(back_populates="incident_links")

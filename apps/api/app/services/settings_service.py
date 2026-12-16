@@ -1,4 +1,4 @@
-"""Account settings: profile, password, sessions, API tokens, RBAC users, export, audit."""
+﻿"""Account settings: profile, password, sessions, API tokens, RBAC users, export, audit."""
 
 import hashlib
 import secrets
@@ -56,7 +56,9 @@ class SettingsService:
         self.db = db
 
     async def _user(self, user_id: UUID) -> User:
-        user = (await self.db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        user = (
+            await self.db.execute(select(User).where(User.id == user_id))
+        ).scalar_one_or_none()
         if user is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="User not found")
         return user
@@ -88,7 +90,9 @@ class SettingsService:
         if payload.email is not None and payload.email != user.email:
             existing = (
                 await self.db.execute(
-                    select(User).where(func.lower(User.email) == payload.email.lower(), User.id != user_id)
+                    select(User).where(
+                        func.lower(User.email) == payload.email.lower(), User.id != user_id
+                    )
                 )
             ).scalar_one_or_none()
             if existing is not None:
@@ -139,17 +143,13 @@ class SettingsService:
         user.updated_at = utcnow()
         now = utcnow()
         sessions = (
-            (
-                await self.db.execute(
-                    select(UserSession).where(
-                        UserSession.user_id == user_id,
-                        UserSession.revoked_at.is_(None),
-                    )
+            await self.db.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         revoked = 0
         for session_row in sessions:
             if current_jti is not None and session_row.jti == current_jti:
@@ -167,18 +167,16 @@ class SettingsService:
         await self.db.commit()
         return StatusResponse(status="password_changed")
 
-    async def list_sessions(self, user_id: UUID, *, current_jti: str | None = None) -> SessionListResponse:
+    async def list_sessions(
+        self, user_id: UUID, *, current_jti: str | None = None
+    ) -> SessionListResponse:
         rows = (
-            (
-                await self.db.execute(
-                    select(UserSession)
-                    .where(UserSession.user_id == user_id)
-                    .order_by(UserSession.issued_at.desc())
-                )
+            await self.db.execute(
+                select(UserSession)
+                .where(UserSession.user_id == user_id)
+                .order_by(UserSession.issued_at.desc())
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         items = [
             SessionOut.model_validate(row).model_copy(
                 update={"current": bool(current_jti and row.jti == current_jti)}
@@ -196,7 +194,9 @@ class SettingsService:
     ) -> StatusResponse:
         row = (
             await self.db.execute(
-                select(UserSession).where(UserSession.id == session_id, UserSession.user_id == user_id)
+                select(UserSession).where(
+                    UserSession.id == session_id, UserSession.user_id == user_id
+                )
             )
         ).scalar_one_or_none()
         if row is None:
@@ -222,17 +222,13 @@ class SettingsService:
         ip_address: str | None = None,
     ) -> RevokeOthersResponse:
         rows = (
-            (
-                await self.db.execute(
-                    select(UserSession).where(
-                        UserSession.user_id == user_id,
-                        UserSession.revoked_at.is_(None),
-                    )
+            await self.db.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         now = utcnow()
         revoked = 0
         for row in rows:
@@ -253,14 +249,12 @@ class SettingsService:
 
     async def list_tokens(self, user_id: UUID) -> ApiTokenListResponse:
         rows = (
-            (
-                await self.db.execute(
-                    select(ApiToken).where(ApiToken.user_id == user_id).order_by(ApiToken.created_at.desc())
-                )
+            await self.db.execute(
+                select(ApiToken)
+                .where(ApiToken.user_id == user_id)
+                .order_by(ApiToken.created_at.desc())
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         return ApiTokenListResponse(
             items=[ApiTokenOut.model_validate(row) for row in rows],
             total=len(rows),
@@ -325,7 +319,9 @@ class SettingsService:
         return StatusResponse(status="token_revoked")
 
     async def list_users(self) -> UserAdminListResponse:
-        rows = (await self.db.execute(select(User).order_by(User.created_at.asc()))).scalars().all()
+        rows = (
+            await self.db.execute(select(User).order_by(User.created_at.asc()))
+        ).scalars().all()
         return UserAdminListResponse(
             items=[UserAdminOut.model_validate(row) for row in rows],
             total=len(rows),
@@ -335,10 +331,14 @@ class SettingsService:
         self, payload: UserCreateRequest, *, actor_id: UUID, ip_address: str | None = None
     ) -> UserAdminOut:
         existing = (
-            await self.db.execute(select(User).where(func.lower(User.email) == payload.email.lower()))
+            await self.db.execute(
+                select(User).where(func.lower(User.email) == payload.email.lower())
+            )
         ).scalar_one_or_none()
         if existing is not None:
-            raise AppError(status_code=409, code="CONFLICT", message="Email address is already in use")
+            raise AppError(
+                status_code=409, code="CONFLICT", message="Email address is already in use"
+            )
         user = User(
             email=payload.email,
             full_name=payload.full_name,
@@ -383,7 +383,8 @@ class SettingsService:
                     message="You cannot change your own role",
                 )
         removing_admin = target.role == "admin" and (
-            (payload.role is not None and payload.role != "admin") or payload.is_active is False
+            (payload.role is not None and payload.role != "admin")
+            or payload.is_active is False
         )
         if removing_admin:
             active_admins = int(
@@ -444,29 +445,21 @@ class SettingsService:
             }
         )
         notifications = (
-            (
-                await self.db.execute(
-                    select(Notification)
-                    .where(Notification.user_id == user_id)
-                    .order_by(Notification.created_at.desc())
-                    .limit(200)
-                )
+            await self.db.execute(
+                select(Notification)
+                .where(Notification.user_id == user_id)
+                .order_by(Notification.created_at.desc())
+                .limit(200)
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         audits = (
-            (
-                await self.db.execute(
-                    select(AuditLog)
-                    .where(AuditLog.actor_id == user_id)
-                    .order_by(AuditLog.created_at.desc())
-                    .limit(200)
-                )
+            await self.db.execute(
+                select(AuditLog)
+                .where(AuditLog.actor_id == user_id)
+                .order_by(AuditLog.created_at.desc())
+                .limit(200)
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
         return AccountExportResponse(
             exported_at=utcnow(),
             user=UserAdminOut.model_validate(user),
@@ -515,16 +508,18 @@ class SettingsService:
             base = base.where(AuditLog.resource_type == resource_type)
         if actor_id:
             base = base.where(AuditLog.actor_id == actor_id)
-        total = int((await self.db.execute(select(func.count()).select_from(base.subquery()))).scalar_one())
-        rows = (
+        total = int(
             (
-                await self.db.execute(
-                    base.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).offset(offset).limit(limit)
-                )
-            )
-            .scalars()
-            .all()
+                await self.db.execute(select(func.count()).select_from(base.subquery()))
+            ).scalar_one()
         )
+        rows = (
+            await self.db.execute(
+                base.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+                .offset(offset)
+                .limit(limit)
+            )
+        ).scalars().all()
         return AuditLogListResponse(
             items=[AuditLogOut.model_validate(row) for row in rows],
             total=total,

@@ -9,7 +9,6 @@ prompt as *supporting* evidence, never as a verdict.
 Every technique id must match ``^T\\d{4}(\\.\\d{3})?$``. The curated table is
 validated at import time so a typo fails fast instead of leaking into prompts.
 """
-
 from __future__ import annotations
 
 import re
@@ -174,7 +173,9 @@ SIGMA_RULES: tuple[SigmaRule, ...] = (
         technique_id="T1053.005",
         category="persistence",
         severity="medium",
-        pattern=re.compile(r"(?i)\b4698\b|\bschtasks(?:\.exe)?\s+/create\b|register-scheduledtask\b"),
+        pattern=re.compile(
+            r"(?i)\b4698\b|\bschtasks(?:\.exe)?\s+/create\b|register-scheduledtask\b"
+        ),
     ),
     SigmaRule(
         rule_id="sx-sudo-abuse",
@@ -201,7 +202,9 @@ SIGMA_RULES: tuple[SigmaRule, ...] = (
         technique_id="T1070.001",
         category="defense_evasion",
         severity="high",
-        pattern=re.compile(r"(?i)\b1102\b|wevtutil(?:\.exe)?\s+cl\b|clear-eventlog\b"),
+        pattern=re.compile(
+            r"(?i)\b1102\b|wevtutil(?:\.exe)?\s+cl\b|clear-eventlog\b"
+        ),
     ),
     SigmaRule(
         rule_id="sx-linux-log-tampering",
@@ -209,7 +212,9 @@ SIGMA_RULES: tuple[SigmaRule, ...] = (
         technique_id="T1070.002",
         category="defense_evasion",
         severity="high",
-        pattern=re.compile(r"(?i)rm\s+-rf\s+/var/log|truncate\s+-s\s*0\s+/var/log|>\s*/var/log/"),
+        pattern=re.compile(
+            r"(?i)rm\s+-rf\s+/var/log|truncate\s+-s\s*0\s+/var/log|>\s*/var/log/"
+        ),
     ),
     SigmaRule(
         rule_id="sx-reverse-shell",
@@ -245,7 +250,9 @@ def _as_texts(events: Iterable[Any], evidence: Iterable[Any]) -> list[tuple[str,
     return list(iter_telemetry_texts(events, evidence))
 
 
-def run_sigma_pre_triage(events: Iterable[Any], evidence: Iterable[Any] = ()) -> tuple[SigmaHint, ...]:
+def run_sigma_pre_triage(
+    events: Iterable[Any], evidence: Iterable[Any] = ()
+) -> tuple[SigmaHint, ...]:
     """Match the curated rule set against normalized telemetry.
 
     Returns hints in a stable order (rule table order), deduplicated per rule,

@@ -1,4 +1,4 @@
-"""Strict Pydantic schemas for the Anthropic four-agent SOC pipeline."""
+﻿"""Strict Pydantic schemas for the Anthropic four-agent SOC pipeline."""
 
 from __future__ import annotations
 
@@ -110,7 +110,9 @@ class LeadSocCommanderOutput(_StrictModel):
     summary: str = Field(min_length=1, max_length=5000)
     verdict: Literal["likely_compromise", "suspicious", "benign", "inconclusive"]
     severity: Literal["low", "medium", "high", "critical"]
-    prioritized_actions: list[RecommendedAction] = Field(default_factory=list, max_length=15)
+    prioritized_actions: list[RecommendedAction] = Field(
+        default_factory=list, max_length=15
+    )
     cited_event_ids: list[str] = Field(default_factory=list, max_length=50)
     confidence: float = Field(ge=0.0, le=1.0)
 
@@ -230,7 +232,10 @@ def _nested_citations(role: str, output: _StrictModel) -> list[tuple[str, str]]:
             citations.extend(("timeline.event_ids", value) for value in item.event_ids)
     elif isinstance(output, ThreatIntelMitreOutput):
         for item in output.techniques:
-            citations.extend(("techniques.evidence_event_ids", value) for value in item.evidence_event_ids)
+            citations.extend(
+                ("techniques.evidence_event_ids", value)
+                for value in item.evidence_event_ids
+            )
     elif isinstance(output, OffensivePentestOutput):
         for item in output.validation_tests:
             citations.extend(("validation_tests.event_ids", value) for value in item.event_ids)
@@ -240,7 +245,9 @@ def _nested_citations(role: str, output: _StrictModel) -> list[tuple[str, str]]:
     return citations
 
 
-def validate_citations(role: str, output: _StrictModel, valid_event_ids: set[str]) -> None:
+def validate_citations(
+    role: str, output: _StrictModel, valid_event_ids: set[str]
+) -> None:
     """Ensure every cited event ID exists in the input telemetry.
 
     If telemetry contains no event IDs (e.g. free-text only), citations must be
@@ -250,10 +257,14 @@ def validate_citations(role: str, output: _StrictModel, valid_event_ids: set[str
     citations = _nested_citations(role, output)
     unknown = sorted({value for _field, value in citations if value not in valid_event_ids})
     if unknown:
-        raise CitationValidationError(role, f"unknown event IDs cited: {', '.join(unknown[:5])}")
+        raise CitationValidationError(
+            role, f"unknown event IDs cited: {', '.join(unknown[:5])}"
+        )
     top_level = list(getattr(output, "cited_event_ids", []))
     invalid_top = sorted({value for value in top_level if value not in valid_event_ids})
     if invalid_top:
-        raise CitationValidationError(role, f"unknown cited_event_ids: {', '.join(invalid_top[:5])}")
+        raise CitationValidationError(
+            role, f"unknown cited_event_ids: {', '.join(invalid_top[:5])}"
+        )
     if valid_event_ids and not top_level:
         raise CitationValidationError(role, "must cite at least one input event_id")

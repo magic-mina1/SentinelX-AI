@@ -47,7 +47,9 @@ class Notification(Base):
 class NotificationPreference(Base):
     __tablename__ = "notification_preferences"
 
-    user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
     in_app_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     incident_alerts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     approval_alerts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

@@ -1,4 +1,4 @@
-"""Live telemetry status endpoint used by the dashboard header."""
+﻿"""Live telemetry status endpoint used by the dashboard header."""
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession

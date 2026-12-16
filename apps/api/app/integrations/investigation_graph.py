@@ -26,7 +26,6 @@ AGENT_OUTPUTS = {
     "response_advisor": "response_recommendations",
 }
 
-
 @asynccontextmanager
 async def open_graph(registry: AgentRegistry):
     settings = get_settings()
@@ -50,7 +49,9 @@ async def open_graph(registry: AgentRegistry):
             await saver.setup()
         finally:
             await saver.conn.execute("SELECT pg_advisory_unlock(718311045)")
-        yield build_investigation_graph(registry, checkpointer=saver, config=NodeExecutionConfig.from_env())
+        yield build_investigation_graph(
+            registry, checkpointer=saver, config=NodeExecutionConfig.from_env()
+        )
 
 
 def load_registry(factory_path: str) -> AgentRegistry:
@@ -74,21 +75,19 @@ async def stream_graph(
         timestamp = event.occurred_at
         if timestamp.tzinfo is None:
             timestamp = timestamp.replace(tzinfo=UTC)
-        context.append(
-            EventContext(
-                id=str(event.id),
-                occurred_at=timestamp.astimezone(UTC).isoformat(),
-                event_category=event.event_category,
-                rule_id=event.rule_id,
-                rule_level=event.rule_level,
-                rule_description=event.rule_description,
-                agent_id=event.agent_id,
-                agent_name=event.agent_name,
-                src_ip=event.src_ip,
-                dst_ip=event.dst_ip,
-                username=event.username,
-            ).model_dump(mode="json")
-        )
+        context.append(EventContext(
+            id=str(event.id),
+            occurred_at=timestamp.astimezone(UTC).isoformat(),
+            event_category=event.event_category,
+            rule_id=event.rule_id,
+            rule_level=event.rule_level,
+            rule_description=event.rule_description,
+            agent_id=event.agent_id,
+            agent_name=event.agent_name,
+            src_ip=event.src_ip,
+            dst_ip=event.dst_ip,
+            username=event.username,
+        ).model_dump(mode="json"))
     references = [
         EvidenceItem(
             id=str(item.id),

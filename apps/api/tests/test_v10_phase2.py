@@ -39,7 +39,9 @@ async def _add_user(db_session: AsyncSession, email: str = "ops@sentinelx.local"
 
 
 @pytest.mark.asyncio
-async def test_login_rate_limit_after_failed_attempts(client: AsyncClient, db_session: AsyncSession) -> None:
+async def test_login_rate_limit_after_failed_attempts(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
     await _add_user(db_session)
     for _ in range(5):
         res = await client.post(
@@ -56,7 +58,9 @@ async def test_login_rate_limit_after_failed_attempts(client: AsyncClient, db_se
 
 
 @pytest.mark.asyncio
-async def test_logout_revokes_session_jti(client: AsyncClient, db_session: AsyncSession) -> None:
+async def test_logout_revokes_session_jti(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
     await _add_user(db_session)
     login = await client.post(
         "/api/v1/auth/login",
@@ -144,7 +148,9 @@ async def test_sse_event_ids_and_last_event_id_resume(
     db_session.add(incident)
     await db_session.commit()
     headers = {"Authorization": f"Bearer {make_jwt(role='analyst')}"}
-    trigger = await client.post(f"/api/v1/incidents/{incident.id}/investigate", headers=headers)
+    trigger = await client.post(
+        f"/api/v1/incidents/{incident.id}/investigate", headers=headers
+    )
     assert trigger.status_code == 202
     stream_url = trigger.json()["stream_url"]
 
@@ -153,7 +159,9 @@ async def test_sse_event_ids_and_last_event_id_resume(
     assert "id: 1\nretry: 3000\nevent: investigation_started" in first.text
     assert "id: 2\nretry: 3000\nevent: investigation_completed" in first.text
 
-    resumed = await client.get(stream_url, headers={**headers, "Last-Event-ID": "1"})
+    resumed = await client.get(
+        stream_url, headers={**headers, "Last-Event-ID": "1"}
+    )
     assert "event: investigation_started" not in resumed.text
     assert "id: 2\n" in resumed.text
     assert "event: investigation_completed" in resumed.text

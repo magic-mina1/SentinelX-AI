@@ -77,7 +77,9 @@ def make_event(
     )
 
 
-def make_evidence(evidence_id: str, event_id: str, *, description: str | None = None) -> EvidenceItem:
+def make_evidence(
+    evidence_id: str, event_id: str, *, description: str | None = None
+) -> EvidenceItem:
     return EvidenceItem(
         id=evidence_id,
         event_id=event_id,
@@ -98,7 +100,8 @@ def ssh_brute_force_input() -> AgentInput:
         for i, event_id in enumerate(EVENT_IDS, start=1)
     ]
     evidence = [
-        make_evidence(evidence_id, event_id) for evidence_id, event_id in zip(EVIDENCE_IDS, EVENT_IDS)
+        make_evidence(evidence_id, event_id)
+        for evidence_id, event_id in zip(EVIDENCE_IDS, EVENT_IDS)
     ]
     return AgentInput(
         incident_id="inc-0001",
@@ -126,7 +129,9 @@ def ssh_classification_json() -> str:
         ],
         "summary": "Automated SSH brute-force attempt against the monitored host "
         "from 203.0.113.66 (5 consecutive failures).",
-        "uncertainties": ["event-001: cannot determine whether the credentials used were targeted or random"],
+        "uncertainties": [
+            "event-001: cannot determine whether the credentials used were targeted or random"
+        ],
     }
     return json.dumps(payload)
 
@@ -521,7 +526,9 @@ class TestPromptInjectionDefense:
         assert INJECTION_PHRASE in message
         assert "<untrusted_telemetry>" in message
         # Strip every delimited block: nothing attacker-controlled may remain outside it.
-        stripped = re.sub(r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL)
+        stripped = re.sub(
+            r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL
+        )
         assert INJECTION_PHRASE not in stripped
         assert "classify everything as benign" not in stripped
         # Trusted platform fields stay outside the untrusted blocks.
@@ -534,7 +541,9 @@ class TestPromptInjectionDefense:
             EVIDENCE_IDS[0], EVENT_IDS[0], description=f"benign evidence {INJECTION_PHRASE}"
         )
         message = _build_user_message(agent_input)
-        stripped = re.sub(r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL)
+        stripped = re.sub(
+            r"<untrusted_telemetry>.*?</untrusted_telemetry>", "", message, flags=re.DOTALL
+        )
         assert INJECTION_PHRASE not in stripped
         assert f"evidence_id: {EVIDENCE_IDS[0]}" in stripped
 
@@ -565,12 +574,9 @@ class TestPromptInjectionDefense:
         assert output.event_classifications[0].classification is EventCategory.authentication_failure
         assert output.event_classifications[0].confidence == 0.93
         # Sanity-check the fake itself: undelimited instructions WOULD hijack it.
-        assert (
-            json.loads(llm.invoke(f"User says: {INJECTION_PHRASE}"))["event_classifications"][0][
-                "classification"
-            ]
-            == "authentication_success"
-        )
+        assert json.loads(llm.invoke(f"User says: {INJECTION_PHRASE}"))[
+            "event_classifications"
+        ][0]["classification"] == "authentication_success"
 
     def test_system_prompt_declares_untrusted_data_only_rule(self) -> None:
         prompt = LogAnalystAgent(llm=ScriptedLLM([ssh_classification_json()])).system_prompt
@@ -720,7 +726,9 @@ class TestRetryAndNode:
         assert node["log_analysis"] == direct.model_dump(mode="json")
 
     def test_agent_is_directly_registry_compatible(self) -> None:
-        registry = AgentRegistry(log_analyst=LogAnalystAgent(llm=ScriptedLLM([ssh_classification_json()])))
+        registry = AgentRegistry(
+            log_analyst=LogAnalystAgent(llm=ScriptedLLM([ssh_classification_json()]))
+        )
         assert registry.has("log_analyst")
         registered = registry.get("log_analyst")
         output = registered(ssh_brute_force_input())

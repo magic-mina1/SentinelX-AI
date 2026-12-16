@@ -39,7 +39,9 @@ async def login(
     failure_key = f"login:{ip}:{email}:{settings.login_rate_limit_window_seconds}"
     limiter = get_limiter(request)
     if settings.rate_limit_enabled:
-        failures = limiter.count(failure_key, window_seconds=settings.login_rate_limit_window_seconds)
+        failures = limiter.count(
+            failure_key, window_seconds=settings.login_rate_limit_window_seconds
+        )
         if failures >= settings.login_rate_limit_attempts:
             raise AppError(
                 status_code=429,

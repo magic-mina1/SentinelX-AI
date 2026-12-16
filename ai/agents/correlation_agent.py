@@ -21,7 +21,6 @@ from ai.schemas.outputs import (
 
 MAX_WINDOW_MINUTES = 1440
 
-
 def _parse_timestamp(value: str) -> datetime:
     """Parse an ISO-8601 timestamp and normalize it to UTC."""
     timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -31,11 +30,9 @@ def _parse_timestamp(value: str) -> datetime:
 
     return timestamp.astimezone(UTC)
 
-
 def _agent_identity(event) -> str | None:
     """Return a usable agent identity."""
     return event.agent_id or event.agent_name
-
 
 def _find_relationship(first, second):
     """Determine the strongest deterministic relationship."""
@@ -54,14 +51,22 @@ def _find_relationship(first, second):
             "Events share the same source IP and username.",
         )
 
-    if first.src_ip and second.src_ip and first.src_ip == second.src_ip:
+    if (
+        first.src_ip
+        and second.src_ip
+        and first.src_ip == second.src_ip
+    ):
         return (
             Relationship.same_source_ip,
             0.90,
             "Events share the same source IP.",
         )
 
-    if first.username and second.username and first.username == second.username:
+    if (
+        first.username
+        and second.username
+        and first.username == second.username
+    ):
         return (
             Relationship.same_username,
             0.88,
@@ -79,15 +84,19 @@ def _find_relationship(first, second):
         )
 
     # Detect a chronological network connection chain.
-    if first.dst_ip and second.src_ip and first.dst_ip == second.src_ip:
+    if (
+        first.dst_ip
+        and second.src_ip
+        and first.dst_ip == second.src_ip
+    ):
         return (
             Relationship.ordered_sequence,
             0.80,
-            "The destination of the earlier event matches the source of the later event.",
+            "The destination of the earlier event matches "
+            "the source of the later event.",
         )
 
     return None
-
 
 def correlate_events(agent_input: AgentInput) -> CorrelationOutput:
     """
@@ -108,10 +117,13 @@ def correlate_events(agent_input: AgentInput) -> CorrelationOutput:
     correlations = []
 
     for first, second in combinations(events, 2):
+
         first_time = _parse_timestamp(first.occurred_at)
         second_time = _parse_timestamp(second.occurred_at)
 
-        difference_seconds = abs((second_time - first_time).total_seconds())
+        difference_seconds = abs(
+            (second_time - first_time).total_seconds()
+        )
 
         if difference_seconds > MAX_WINDOW_MINUTES * 60:
             continue
@@ -143,7 +155,6 @@ def correlate_events(agent_input: AgentInput) -> CorrelationOutput:
         correlations=correlations,
         candidate_incident=bool(correlations),
     )
-
 
 def correlation_agent(agent_input: AgentInput) -> CorrelationOutput:
     """Callable entry point used by AgentRegistry."""

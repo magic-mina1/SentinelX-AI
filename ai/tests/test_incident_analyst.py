@@ -1,5 +1,4 @@
 """Tests for the Incident Analyst agent and the risk engine."""
-
 import pytest
 
 from ai.agents.incident_analyst import incident_analyst
@@ -32,11 +31,8 @@ def _event(i, category=EventCategory.authentication_failure, minute=None, user="
 
 def _evidence(i):
     return EvidenceItem(
-        id=f"ev{i}",
-        event_id=f"e{i}",
-        evidence_type="failed_login_burst",
-        description="Failed SSH login",
-        artifact_data={},
+        id=f"ev{i}", event_id=f"e{i}", evidence_type="failed_login_burst",
+        description="Failed SSH login", artifact_data={},
     )
 
 
@@ -44,15 +40,10 @@ def _pipeline(events, evidence=None, correlated=None):
     ids = correlated if correlated is not None else [e.id for e in events]
     corr = {
         "agent": "correlation_agent",
-        "correlations": [
-            {
-                "event_ids": ids,
-                "relationship": "same_source_and_username",
-                "time_window_minutes": 60,
-                "reason": "same ip and account",
-                "confidence": 0.95,
-            }
-        ],
+        "correlations": [{
+            "event_ids": ids, "relationship": "same_source_and_username",
+            "time_window_minutes": 60, "reason": "same ip and account", "confidence": 0.95,
+        }],
         "candidate_incident": True,
     }
     ev = evidence if evidence is not None else [_evidence(i) for i in range(len(events))]
@@ -61,9 +52,7 @@ def _pipeline(events, evidence=None, correlated=None):
     )
     return incident_analyst(
         AgentInput(
-            incident_id="i1",
-            events=events,
-            evidence=ev,
+            incident_id="i1", events=events, evidence=ev,
             prior_outputs={"correlation_agent": corr, "threat_hunter": hunter.model_dump(mode="json")},
         )
     )
@@ -121,9 +110,8 @@ def test_failures_only_is_possible_and_never_claims_compromise():
 def test_failures_then_success_is_high_but_unconfirmed():
     events = [_event(i) for i in range(5)]
     success = _event(99, EventCategory.authentication_success, minute=59)
-    out = _pipeline(
-        events + [success], evidence=[_evidence(i) for i in range(5)], correlated=[e.id for e in events]
-    )
+    out = _pipeline(events + [success], evidence=[_evidence(i) for i in range(5)],
+                    correlated=[e.id for e in events])
     assert out.severity.value == "high"
     assert out.conclusion_certainty == Certainty.possible
     assert "unconfirmed" in out.title.lower()

@@ -18,120 +18,58 @@ EVIDENCE = {"ev1"}
 
 
 def log_analyst(**over):
-    d = {
-        "agent": "log_analyst",
-        "event_classifications": [
-            {
-                "event_id": "e1",
-                "classification": "authentication_failure",
-                "reason": "Repeated SSH authentication failures",
-                "evidence_ids": ["ev1"],
-                "confidence": 0.94,
-            }
-        ],
-        "summary": "Repeated authentication failures observed",
-        "uncertainties": [],
-    }
+    d = {"agent": "log_analyst",
+         "event_classifications": [{"event_id": "e1", "classification": "authentication_failure",
+                                    "reason": "Repeated SSH authentication failures",
+                                    "evidence_ids": ["ev1"], "confidence": 0.94}],
+         "summary": "Repeated authentication failures observed", "uncertainties": []}
     d.update(over)
     return d
 
 
 def hunter():
-    return {
-        "agent": "threat_hunter",
-        "hypotheses": [
-            {
-                "name": "Possible SSH brute force",
-                "techniques": [
-                    {
-                        "technique_id": "T1110",
-                        "technique_name": "Brute Force",
-                        "tactic": "Credential Access",
-                        "evidence_ids": ["ev1"],
-                        "confidence": 0.89,
-                        "rationale": "Many failures from one IP",
-                    }
-                ],
-                "supporting_evidence": ["ev1"],
-                "missing_evidence": ["Confirm whether a successful login followed"],
-            }
-        ],
-    }
+    return {"agent": "threat_hunter", "hypotheses": [{
+        "name": "Possible SSH brute force",
+        "techniques": [{"technique_id": "T1110", "technique_name": "Brute Force", "tactic": "Credential Access",
+                        "evidence_ids": ["ev1"], "confidence": 0.89, "rationale": "Many failures from one IP"}],
+        "supporting_evidence": ["ev1"], "missing_evidence": ["Confirm whether a successful login followed"]}]}
 
 
 def analyst():
-    return {
-        "agent": "incident_analyst",
-        "title": "Possible SSH Account Compromise",
-        "severity": "high",
-        "confidence": 0.87,
-        "risk_factors": ["Repeated failed authentication"],
-        "evidence_ids": ["ev1"],
-        "timeline_event_ids": ["e1", "e2"],
-        "conclusion": "Possible account compromise",
-        "conclusion_certainty": "possible",
-        "evidence_sufficient": False,
-        "limitations": ["No confirmed malicious command execution"],
-    }
+    return {"agent": "incident_analyst", "title": "Possible SSH Account Compromise", "severity": "high",
+            "confidence": 0.87, "risk_factors": ["Repeated failed authentication"], "evidence_ids": ["ev1"],
+            "timeline_event_ids": ["e1", "e2"], "conclusion": "Possible account compromise",
+            "conclusion_certainty": "possible", "evidence_sufficient": False,
+            "limitations": ["No confirmed malicious command execution"]}
 
 
 def advisor(**over):
-    a = {
-        "action_type": "investigate_account",
-        "description": "Review account activity",
-        "priority": "high",
-        "requires_approval": True,
-        "operational_risk": "low",
-        "reason": "Validate login",
-    }
+    a = {"action_type": "investigate_account", "description": "Review account activity",
+         "priority": "high", "requires_approval": True, "operational_risk": "low", "reason": "Validate login"}
     a.update(over)
-    return {
-        "agent": "response_advisor",
-        "recommended_actions": [a],
-        "do_not_execute": ["Do not disable accounts automatically"],
-    }
+    return {"agent": "response_advisor", "recommended_actions": [a],
+            "do_not_execute": ["Do not disable accounts automatically"]}
 
 
 def correlation():
-    return {
-        "agent": "correlation_agent",
-        "candidate_incident": True,
-        "correlations": [
-            {
-                "event_ids": ["e1", "e2"],
-                "relationship": "same_source_and_username",
-                "time_window_minutes": 15,
-                "reason": "Same IP and account",
-                "confidence": 0.98,
-            }
-        ],
-    }
+    return {"agent": "correlation_agent", "candidate_incident": True,
+            "correlations": [{"event_ids": ["e1", "e2"], "relationship": "same_source_and_username",
+                              "time_window_minutes": 15, "reason": "Same IP and account", "confidence": 0.98}]}
 
 
 # ---- valid outputs pass
-@pytest.mark.parametrize(
-    "model,payload",
-    [
-        (LogAnalystOutput, log_analyst()),
-        (CorrelationOutput, correlation()),
-        (ThreatHunterOutput, hunter()),
-        (IncidentAnalystOutput, analyst()),
-        (ResponseAdvisorOutput, advisor()),
-    ],
-)
+@pytest.mark.parametrize("model,payload", [
+    (LogAnalystOutput, log_analyst()), (CorrelationOutput, correlation()),
+    (ThreatHunterOutput, hunter()), (IncidentAnalystOutput, analyst()), (ResponseAdvisorOutput, advisor()),
+])
 def test_valid_outputs_pass(model, payload):
     out = model.model_validate(payload)
     validate_references(out, EVENTS, EVIDENCE)
 
 
 def test_registry_has_all_five_agents():
-    assert set(AGENT_OUTPUT_MODELS) == {
-        "log_analyst",
-        "correlation_agent",
-        "threat_hunter",
-        "incident_analyst",
-        "response_advisor",
-    }
+    assert set(AGENT_OUTPUT_MODELS) == {"log_analyst", "correlation_agent", "threat_hunter",
+                                        "incident_analyst", "response_advisor"}
 
 
 # ---- invalid outputs fail
@@ -218,38 +156,13 @@ def test_unknown_timeline_event_rejected():
 
 # ---- input contract uses backend field names
 def test_agent_input_uses_backend_names():
-    AgentInput.model_validate(
-        {
-            "incident_id": "i1",
-            "events": [
-                {
-                    "id": "e1",
-                    "occurred_at": "2026-12-01T09:15:22Z",
-                    "event_category": "authentication_failure",
-                    "rule_id": "5710",
-                    "rule_level": 10,
-                    "rule_description": "SSH authentication failed",
-                    "src_ip": "192.0.2.25",
-                    "dst_ip": "192.0.2.10",
-                    "username": "admin",
-                }
-            ],
-            "evidence": [
-                {
-                    "id": "ev1",
-                    "event_id": "e1",
-                    "evidence_type": "failed_login_burst",
-                    "description": "5 failed logins",
-                    "artifact_data": {"count": 5},
-                }
-            ],
-        }
-    )
+    AgentInput.model_validate({
+        "incident_id": "i1",
+        "events": [{"id": "e1", "occurred_at": "2026-12-01T09:15:22Z", "event_category": "authentication_failure",
+                    "rule_id": "5710", "rule_level": 10, "rule_description": "SSH authentication failed",
+                    "src_ip": "192.0.2.25", "dst_ip": "192.0.2.10", "username": "admin"}],
+        "evidence": [{"id": "ev1", "event_id": "e1", "evidence_type": "failed_login_burst",
+                      "description": "5 failed logins", "artifact_data": {"count": 5}}]})
     with pytest.raises(ValidationError):  # blueprint-era names must be rejected
-        AgentInput.model_validate(
-            {
-                "incident_id": "i1",
-                "evidence": [],
-                "events": [{"id": "e1", "timestamp": "x", "event_type": "other", "source_ip": "1.1.1.1"}],
-            }
-        )
+        AgentInput.model_validate({"incident_id": "i1", "evidence": [], "events": [
+            {"id": "e1", "timestamp": "x", "event_type": "other", "source_ip": "1.1.1.1"}]})

@@ -1,5 +1,4 @@
 """Unit tests for the deterministic IOC extractor (no network, no LLM)."""
-
 from __future__ import annotations
 
 from ai.ioc_extractor import (
@@ -50,14 +49,23 @@ def test_deduplicates_preserving_first_seen_order() -> None:
 
 def test_ipv6_public_and_private() -> None:
     bundle = extract_iocs_from_events(
-        [event(rule_description=("source 2001:4860:4860::8888 and internal fe80::1 and fd00::2"))]
+        [
+            event(
+                rule_description=(
+                    "source 2001:4860:4860::8888 and internal fe80::1 "
+                    "and fd00::2"
+                )
+            )
+        ]
     )
     assert "2001:4860:4860::8888" in bundle.public_ips
     assert {"fe80::1", "fd00::2"} <= set(bundle.private_or_reserved_ips)
 
 
 def test_version_strings_are_not_treated_as_ips() -> None:
-    bundle = extract_iocs_from_events([event(rule_description="agent version 1.2.3.4 build 9.9.9.9")])
+    bundle = extract_iocs_from_events(
+        [event(rule_description="agent version 1.2.3.4 build 9.9.9.9")]
+    )
     assert bundle.public_ips == ()
     assert bundle.private_or_reserved_ips == ()
 
@@ -84,7 +92,14 @@ def test_hashes_and_cves_are_normalized() -> None:
     sha1 = "da39a3ee5e6b4b0d3255bfef95601890afd80709"
     sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     bundle = extract_iocs_from_events(
-        [event(rule_description=(f"hash {md5.upper()} {sha1} {sha256} cve-2024-12345 CVE-2021-44228"))]
+        [
+            event(
+                rule_description=(
+                    f"hash {md5.upper()} {sha1} {sha256} cve-2024-12345 "
+                    "CVE-2021-44228"
+                )
+            )
+        ]
     )
     assert bundle.md5 == (md5,)
     assert bundle.sha1 == (sha1,)

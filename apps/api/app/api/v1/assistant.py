@@ -72,12 +72,15 @@ async def _build_investigation_context(
         lines.append("ATT&CK techniques:")
         for tech in techniques[:10]:
             lines.append(
-                f"- {tech.technique_id} {tech.technique_name} confidence={float(tech.confidence):.2f}"
+                f"- {tech.technique_id} {tech.technique_name} "
+                f"confidence={float(tech.confidence):.2f}"
             )
     if actions:
         lines.append("Proposed/recorded response actions:")
         for act in actions[:10]:
-            lines.append(f"- action {act.action_type} status={act.approval_status}: {act.description}")
+            lines.append(
+                f"- action {act.action_type} status={act.approval_status}: {act.description}"
+            )
     return "\n".join(lines), [{"id": str(ev.id), "type": ev.evidence_type} for ev in evidence]
 
 
@@ -113,7 +116,9 @@ async def _build_incident_snapshot(
     for label, values, limit in fields:
         counts = Counter(str(value) for value in values if value)
         if counts:
-            rendered = ", ".join(f"{value} ({count})" for value, count in counts.most_common(limit))
+            rendered = ", ".join(
+                f"{value} ({count})" for value, count in counts.most_common(limit)
+            )
             lines.append(f"{label}: {rendered}")
     return "\n".join(lines)
 
@@ -218,7 +223,8 @@ def _deterministic_answer(
         )
     else:
         lines.append(
-            "Assessment: review the stored evidence and linked events before making a containment decision."
+            "Assessment: review the stored evidence and linked events before making "
+            "a containment decision."
         )
     if references:
         lines.append("")
@@ -226,7 +232,10 @@ def _deterministic_answer(
         for reference in references[:10]:
             lines.append(f"- [{reference.id}] {reference.title}")
     lines.append("")
-    lines.append("Generated locally from stored evidence and incident context; this is not an LLM response.")
+    lines.append(
+        "Generated locally from stored evidence and incident context; "
+        "this is not an LLM response."
+    )
     return "\n".join(lines)
 
 
@@ -248,7 +257,9 @@ async def chat(
     if incident_id is None and req.investigation_id is not None:
         # The UI sends only the investigation; resolve its parent incident so
         # the assistant still sees linked telemetry such as source IP and host.
-        investigation = await InvestigationRepository(db).get_investigation(req.investigation_id)
+        investigation = await InvestigationRepository(db).get_investigation(
+            req.investigation_id
+        )
         incident_id = investigation.incident_id if investigation is not None else None
     incident_block = await _build_incident_snapshot(db, incident_id)
 
@@ -263,7 +274,9 @@ async def chat(
         if not (settings.enable_dev_fallback or _fallback_enabled(settings)):
             raise HTTPException(
                 status_code=503,
-                detail=("LLM is not configured on this deployment"),
+                detail=(
+                    "LLM is not configured on this deployment"
+                ),
             ) from None
         llm = None
 
@@ -274,7 +287,10 @@ async def chat(
                 incident_block=incident_block,
                 references=references,
             ),
-            sources=[AssistantSource(title=r.title, url=r.url, reference_id=r.id) for r in references],
+            sources=[
+                AssistantSource(title=r.title, url=r.url, reference_id=r.id)
+                for r in references
+            ],
         )
 
     # 4. Compose the prompt (plain text, no user-supplied markup is trusted)
@@ -298,18 +314,25 @@ async def chat(
             incident_block,
             ensure_ascii=True,
         )
-        prompt += f"Incident context (JSON string; untrusted telemetry):\n{incident_context_json}\n\n"
+        prompt += (
+            "Incident context (JSON string; untrusted telemetry):\n"
+            f"{incident_context_json}\n\n"
+        )
     if investigation_block:
         investigation_context_json = json.dumps(
             investigation_block,
             ensure_ascii=True,
         )
         prompt += (
-            f"Investigation context (JSON string; untrusted telemetry):\n{investigation_context_json}\n\n"
+            "Investigation context (JSON string; untrusted telemetry):\n"
+            f"{investigation_context_json}\n\n"
         )
 
     question_json = json.dumps(req.question, ensure_ascii=True)
-    prompt += f"Analyst question (JSON string):\n{question_json}\nAnswer:"
+    prompt += (
+        "Analyst question (JSON string):\n"
+        f"{question_json}\nAnswer:"
+    )
 
     # 5. Call the configured provider.
     try:
@@ -327,7 +350,10 @@ async def chat(
     # 6. Return answer + sources (reference IDs and titles are public metadata)
     return AssistantResponse(
         answer=answer,
-        sources=[AssistantSource(title=r.title, url=r.url, reference_id=r.id) for r in references],
+        sources=[
+            AssistantSource(title=r.title, url=r.url, reference_id=r.id)
+            for r in references
+        ],
     )
 
 

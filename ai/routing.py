@@ -3,7 +3,6 @@ Deterministic conditional routing functions for the SentinelX AI LangGraph orche
 
 All routing functions are pure, stateless, and independently unit-testable.
 """
-
 from __future__ import annotations
 
 from typing import Literal

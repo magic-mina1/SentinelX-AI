@@ -1,7 +1,6 @@
 """
 LangGraph StateGraph definition for SentinelX AI investigation orchestration.
 """
-
 from __future__ import annotations
 
 from typing import Any

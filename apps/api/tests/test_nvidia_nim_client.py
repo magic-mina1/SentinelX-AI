@@ -138,13 +138,15 @@ def test_nvidia_nim_client_invalid_json_raises_error():
         extract_json_object("not valid json at all")
 
 
-def test_nvidia_nim_client_provider_selection():
+def test_nvidia_nim_client_provider_selection(monkeypatch: pytest.MonkeyPatch):
     """Test provider selection logic in mas.py."""
-    from app.core.config import get_settings
+    from app.core.config import Settings, get_settings
+
+    monkeypatch.setenv("LLM_PROVIDER", "nvidia")
+    assert Settings().llm_provider == "nvidia"
 
     settings = get_settings()
-
-    # When LLM_PROVIDER is nvidia, NvidiaNimClient should be selected
+    monkeypatch.setattr(settings, "llm_provider", "nvidia")
     assert settings.llm_provider == "nvidia"
 
 

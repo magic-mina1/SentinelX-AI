@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models."""
+﻿"""SQLAlchemy ORM models."""
 
 from app.models.events import Incident, IncidentEvent, SecurityEvent
 from app.models.investigations import (

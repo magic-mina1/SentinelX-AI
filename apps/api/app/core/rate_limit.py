@@ -75,7 +75,9 @@ def enforce_rate_limit(
     ip = resolve_client_ip(request, cfg)
     suffix = f":{key_suffix}" if key_suffix else ""
     key = f"{scope}:{ip}{suffix}"
-    allowed, retry_after = get_limiter(request).hit(key, limit=limit, window_seconds=window_seconds)
+    allowed, retry_after = get_limiter(request).hit(
+        key, limit=limit, window_seconds=window_seconds
+    )
     if not allowed:
         raise AppError(
             status_code=429,

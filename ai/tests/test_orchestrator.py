@@ -3,7 +3,6 @@ Orchestrator unit & integration tests (LangGraph + HITL + routing + error handli
 
 Uses injected test mocks from ``ai/mocks.py``; never tests teammate business logic.
 """
-
 from __future__ import annotations
 
 import time
@@ -398,35 +397,16 @@ def test_duplicate_investigation_thread_prevented():
 
 
 def test_deterministic_routing_rules():
-    assert (
-        route_after_correlation(
-            {
-                "execution_status": "running",
-                "correlated_groups": {"candidate_incident": False, "correlations": []},
-            }
-        )
-        == "needs_review"
-    )
-    assert (
-        route_after_incident_analyst({"execution_status": "running", "incident_analysis": None})
-        == "finalize_failure"
-    )
-    assert (
-        route_after_evidence_check(
-            {
-                "execution_status": "running",
-                "needs_review": False,
-                "incident_analysis": {"evidence_sufficient": True},
-            }
-        )
-        == "response_advisor"
-    )
-    assert (
-        route_after_human_approval(
-            {"execution_status": "running", "human_approval_status": "pending", "human_approval": None}
-        )
-        == "finalize_failure"
-    )
+    assert route_after_correlation(
+        {"execution_status": "running", "correlated_groups": {"candidate_incident": False, "correlations": []}}
+    ) == "needs_review"
+    assert route_after_incident_analyst({"execution_status": "running", "incident_analysis": None}) == "finalize_failure"
+    assert route_after_evidence_check(
+        {"execution_status": "running", "needs_review": False, "incident_analysis": {"evidence_sufficient": True}}
+    ) == "response_advisor"
+    assert route_after_human_approval(
+        {"execution_status": "running", "human_approval_status": "pending", "human_approval": None}
+    ) == "finalize_failure"
 
 
 # ---- Audit Fix 1: Non-blocking timeout on deliberately blocking synchronous agent
@@ -542,7 +522,8 @@ def test_exception_messages_sanitized_and_truncated():
 
     def leaky_log_analyst(_agent_input):
         raise RuntimeError(
-            f"Upstream failed with Authorization: Bearer {bearer_tok} and api_key={secret_key} {long_tail}"
+            f"Upstream failed with Authorization: Bearer {bearer_tok} "
+            f"and api_key={secret_key} {long_tail}"
         )
 
     reg = AgentRegistry(log_analyst=leaky_log_analyst)

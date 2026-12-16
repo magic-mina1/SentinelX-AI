@@ -1,4 +1,4 @@
-"""Cross-entity global search service."""
+﻿"""Cross-entity global search service."""
 
 from datetime import UTC, datetime
 
@@ -39,62 +39,50 @@ class SearchService:
         pattern = _like(q)
 
         incidents = (
-            (
-                await self.db.execute(
-                    select(Incident)
-                    .where(
-                        or_(
-                            Incident.title.ilike(pattern, escape="\\"),
-                            Incident.summary.ilike(pattern, escape="\\"),
-                        )
+            await self.db.execute(
+                select(Incident)
+                .where(
+                    or_(
+                        Incident.title.ilike(pattern, escape="\\"),
+                        Incident.summary.ilike(pattern, escape="\\"),
                     )
-                    .order_by(Incident.updated_at.desc())
-                    .limit(limit)
                 )
+                .order_by(Incident.updated_at.desc())
+                .limit(limit)
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
 
         events = (
-            (
-                await self.db.execute(
-                    select(SecurityEvent)
-                    .where(
-                        or_(
-                            SecurityEvent.rule_description.ilike(pattern, escape="\\"),
-                            SecurityEvent.rule_id.ilike(pattern, escape="\\"),
-                            SecurityEvent.src_ip.ilike(pattern, escape="\\"),
-                            SecurityEvent.username.ilike(pattern, escape="\\"),
-                            SecurityEvent.agent_name.ilike(pattern, escape="\\"),
-                            SecurityEvent.external_event_id.ilike(pattern, escape="\\"),
-                        )
+            await self.db.execute(
+                select(SecurityEvent)
+                .where(
+                    or_(
+                        SecurityEvent.rule_description.ilike(pattern, escape="\\"),
+                        SecurityEvent.rule_id.ilike(pattern, escape="\\"),
+                        SecurityEvent.src_ip.ilike(pattern, escape="\\"),
+                        SecurityEvent.username.ilike(pattern, escape="\\"),
+                        SecurityEvent.agent_name.ilike(pattern, escape="\\"),
+                        SecurityEvent.external_event_id.ilike(pattern, escape="\\"),
                     )
-                    .order_by(SecurityEvent.occurred_at.desc())
-                    .limit(limit)
                 )
+                .order_by(SecurityEvent.occurred_at.desc())
+                .limit(limit)
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
 
         investigations = (
-            (
-                await self.db.execute(
-                    select(Investigation)
-                    .where(
-                        or_(
-                            Investigation.executive_summary.ilike(pattern, escape="\\"),
-                            Investigation.status.ilike(pattern, escape="\\"),
-                        )
+            await self.db.execute(
+                select(Investigation)
+                .where(
+                    or_(
+                        Investigation.executive_summary.ilike(pattern, escape="\\"),
+                        Investigation.status.ilike(pattern, escape="\\"),
                     )
-                    .order_by(Investigation.created_at.desc())
-                    .limit(limit)
                 )
+                .order_by(Investigation.created_at.desc())
+                .limit(limit)
             )
-            .scalars()
-            .all()
-        )
+        ).scalars().all()
 
         techniques_rows = (
             await self.db.execute(
@@ -183,7 +171,9 @@ class SearchService:
                     id=str(hit.id),
                     title=hit.description,
                     subtitle=" · ".join(
-                        part for part in (f"rule {hit.rule_id}", hit.src_ip or "", hit.username or "") if part
+                        part
+                        for part in (f"rule {hit.rule_id}", hit.src_ip or "", hit.username or "")
+                        if part
                     ),
                     url=hit.url,
                     link=hit.url,

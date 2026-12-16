@@ -1,5 +1,4 @@
 """Tests for the Threat Hunter Agent."""
-
 from ai.agents.threat_hunter import threat_hunter
 from ai.schemas.outputs import (
     AgentInput,
@@ -98,9 +97,7 @@ def test_failures_only_never_claims_compromise():
 def test_failures_then_success_is_possible_compromise_unconfirmed():
     events = [_event(i) for i in range(5)]
     success = _event(99, EventCategory.authentication_success, minute=59)
-    result = _run(
-        events + [success], evidence=[_evidence(i) for i in range(5)], correlated=[e.id for e in events]
-    )
+    result = _run(events + [success], evidence=[_evidence(i) for i in range(5)], correlated=[e.id for e in events])
     hyp = result.hypotheses[0]
     assert "compromise" in hyp.name.lower() and "unconfirmed" in hyp.name.lower()
     assert hyp.techniques[0].technique_id == "T1110"
@@ -110,9 +107,7 @@ def test_failures_then_success_is_possible_compromise_unconfirmed():
 def test_success_before_failures_does_not_count():
     events = [_event(i, minute=10 + i) for i in range(5)]
     early = _event(99, EventCategory.authentication_success, minute=1)
-    result = _run(
-        events + [early], evidence=[_evidence(i) for i in range(5)], correlated=[e.id for e in events]
-    )
+    result = _run(events + [early], evidence=[_evidence(i) for i in range(5)], correlated=[e.id for e in events])
     assert "compromise" not in result.hypotheses[0].name.lower()
 
 
@@ -133,11 +128,7 @@ def test_no_correlations():
             events=[],
             evidence=[],
             prior_outputs={
-                "correlation_agent": {
-                    "agent": "correlation_agent",
-                    "correlations": [],
-                    "candidate_incident": False,
-                }
+                "correlation_agent": {"agent": "correlation_agent", "correlations": [], "candidate_incident": False}
             },
         )
     )

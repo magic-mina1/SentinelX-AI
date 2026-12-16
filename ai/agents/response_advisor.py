@@ -4,7 +4,6 @@ Contract: (AgentInput) -> ResponseAdvisorOutput
 Policy basis: NIST SP 800-61 (detection/analysis, containment recommendations).
 Every action requires human approval. Nothing here executes anything.
 """
-
 from __future__ import annotations
 
 from typing import Any
@@ -78,12 +77,15 @@ def response_advisor(agent_input: AgentInput) -> ResponseAdvisorOutput:
     base_priority = SEVERITY_PRIORITY.get(severity, Priority.low)
 
     hypotheses = [_as_dict(h) for h in hunter.get("hypotheses", [])]
-    technique_ids = {t.get("technique_id") for h in hypotheses for t in h.get("techniques", [])}
+    technique_ids = {
+        t.get("technique_id") for h in hypotheses for t in h.get("techniques", [])
+    }
     hypothesis_names = " ".join(h.get("name", "") for h in hypotheses).lower()
     success_after_failures = "account compromise" in hypothesis_names
     has_brute_force = "T1110" in technique_ids
-    has_priv_esc = "T1068" in technique_ids or _has_category(
-        agent_input.events, EventCategory.privilege_escalation
+    has_priv_esc = (
+        "T1068" in technique_ids
+        or _has_category(agent_input.events, EventCategory.privilege_escalation)
     )
 
     actions: list[RecommendedAction] = [

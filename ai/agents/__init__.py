@@ -1,5 +1,4 @@
 """SentinelX-AI agents (Team 2: AI Agents & Investigation Engine)."""
-
 from __future__ import annotations
 
 from ai.agents.correlation_agent import correlation_agent

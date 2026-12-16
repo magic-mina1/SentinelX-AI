@@ -1,4 +1,4 @@
-"""Live security telemetry status derived from persisted SOC data."""
+﻿"""Live security telemetry status derived from persisted SOC data."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -28,19 +28,27 @@ class TelemetryService:
 
         minute_count = await _count(
             self.db,
-            select(func.count()).select_from(SecurityEvent).where(SecurityEvent.occurred_at >= minute_ago),
+            select(func.count())
+            .select_from(SecurityEvent)
+            .where(SecurityEvent.occurred_at >= minute_ago),
         )
         hour_count = await _count(
             self.db,
-            select(func.count()).select_from(SecurityEvent).where(SecurityEvent.occurred_at >= hour_ago),
+            select(func.count())
+            .select_from(SecurityEvent)
+            .where(SecurityEvent.occurred_at >= hour_ago),
         )
         day_count = await _count(
             self.db,
-            select(func.count()).select_from(SecurityEvent).where(SecurityEvent.occurred_at >= day_ago),
+            select(func.count())
+            .select_from(SecurityEvent)
+            .where(SecurityEvent.occurred_at >= day_ago),
         )
         open_incidents = await _count(
             self.db,
-            select(func.count()).select_from(Incident).where(Incident.status.in_(OPEN_STATUSES)),
+            select(func.count())
+            .select_from(Incident)
+            .where(Incident.status.in_(OPEN_STATUSES)),
         )
         critical_incidents = await _count(
             self.db,

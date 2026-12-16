@@ -20,7 +20,6 @@ Design constraints:
 * **Off by default.** ``LogAnalystAgent(cache=None)`` keeps the historical
   one-invoke-per-attempt behaviour that existing tests assert.
 """
-
 from __future__ import annotations
 
 import hashlib
@@ -92,14 +91,20 @@ def build_cache_key(
     """
 
     events = list(_as_mapping(agent_input).get("events") or getattr(agent_input, "events", []) or [])
-    evidence = list(_as_mapping(agent_input).get("evidence") or getattr(agent_input, "evidence", []) or [])
+    evidence = list(
+        _as_mapping(agent_input).get("evidence") or getattr(agent_input, "evidence", []) or []
+    )
     payload = {
         "prompt_version": prompt_version,
         "event_count": len(events),
         "evidence_count": len(evidence),
         "events": [list(_event_signature(event)) for event in events],
-        "evidence_types": sorted(str(_as_mapping(item).get("evidence_type") or "") for item in evidence),
-        "ioc_type_counts": {str(key): int(value) for key, value in sorted((ioc_type_counts or {}).items())},
+        "evidence_types": sorted(
+            str(_as_mapping(item).get("evidence_type") or "") for item in evidence
+        ),
+        "ioc_type_counts": {
+            str(key): int(value) for key, value in sorted((ioc_type_counts or {}).items())
+        },
         "sigma_rules": _sigma_signature(sigma_hints),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
@@ -160,7 +165,11 @@ class TriageResponseCache:
 
     def _purge_expired_locked(self) -> None:
         now = self._clock()
-        expired = [key for key, entry in self._entries.items() if now - entry.stored_at >= self.ttl_seconds]
+        expired = [
+            key
+            for key, entry in self._entries.items()
+            if now - entry.stored_at >= self.ttl_seconds
+        ]
         for key in expired:
             del self._entries[key]
             self.stats.expirations += 1
@@ -226,8 +235,12 @@ class TriageResponseCache:
         """
 
         data = _as_mapping(agent_input)
-        current_events = [str(_as_mapping(event).get("id", "")) for event in data.get("events") or []]
-        current_evidence = [str(_as_mapping(item).get("id", "")) for item in data.get("evidence") or []]
+        current_events = [
+            str(_as_mapping(event).get("id", "")) for event in data.get("events") or []
+        ]
+        current_evidence = [
+            str(_as_mapping(item).get("id", "")) for item in data.get("evidence") or []
+        ]
         if len(current_events) != len(entry.event_ids):
             return None
         if len(current_evidence) != len(entry.evidence_ids):

@@ -8,7 +8,6 @@ Do NOT use these in production. Real agent implementations belong to:
   - Incident Analyst: Ayman
   - Response Advisor: Armia Ayman
 """
-
 from __future__ import annotations
 
 from typing import Any
@@ -23,7 +22,9 @@ def mock_log_analyst(agent_input: AgentInput) -> dict[str, Any]:
     classifications = [
         {
             "event_id": ev.id,
-            "classification": (ev.event_category.value if ev.event_category is not None else "other"),
+            "classification": (
+                ev.event_category.value if ev.event_category is not None else "other"
+            ),
             "reason": f"Mock classification for rule {ev.rule_id}",
             "evidence_ids": evidence_ids,
             "confidence": 0.9,

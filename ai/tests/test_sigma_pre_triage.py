@@ -1,5 +1,4 @@
 """Unit tests for the offline Sigma-style pre-triage engine."""
-
 from __future__ import annotations
 
 import re
@@ -44,23 +43,9 @@ def test_rule_ids_are_unique() -> None:
 
 @pytest.mark.parametrize(
     "technique_id",
-    [
-        "T1059.001",
-        "T1059.003",
-        "T1003.001",
-        "T1003.002",
-        "T1110.001",
-        "T1110",
-        "T1543.003",
-        "T1053.005",
-        "T1548.003",
-        "T1548.001",
-        "T1070.001",
-        "T1070.002",
-        "T1059.004",
-        "T1071.001",
-        "T1218",
-    ],
+    ["T1059.001", "T1059.003", "T1003.001", "T1003.002", "T1110.001", "T1110",
+     "T1543.003", "T1053.005", "T1548.003", "T1548.001", "T1070.001", "T1070.002",
+     "T1059.004", "T1071.001", "T1218"],
 )
 def test_required_techniques_are_covered(technique_id: str) -> None:
     assert technique_id in {rule.technique_id for rule in SIGMA_RULES}
@@ -73,7 +58,9 @@ def test_invalid_technique_ids_are_rejected(bad: str) -> None:
 
 
 def test_encoded_powershell_maps_to_t1059_001() -> None:
-    hints = run_sigma_pre_triage([event("powershell.exe -nop -w hidden -enc SQBFAFgA")])
+    hints = run_sigma_pre_triage(
+        [event("powershell.exe -nop -w hidden -enc SQBFAFgA")]
+    )
     assert any(hint.technique_id == "T1059.001" for hint in hints)
 
 
@@ -159,4 +146,6 @@ def test_render_is_stable_xml() -> None:
 
 
 def test_empty_hints_render_count_zero() -> None:
-    assert render_sigma_hints(()) == ('<sigma_pre_triage_hints count="0">\n</sigma_pre_triage_hints>')
+    assert render_sigma_hints(()) == (
+        '<sigma_pre_triage_hints count="0">\n</sigma_pre_triage_hints>'
+    )

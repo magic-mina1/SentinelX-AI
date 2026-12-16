@@ -4,7 +4,6 @@
 * The 'real agents' tests run against ai.agents.build_registry() as soon as it exists.
   Set REQUIRE_REAL_AGENTS=1 (CI, from Day 6) to FAIL instead of skip while it is missing.
 """
-
 from __future__ import annotations
 
 import importlib
@@ -36,11 +35,8 @@ CHECKS = {
     "failures_then_success": check_failures_then_success,
     "single_success": check_single_success,
 }
-BUILDERS = {
-    "failures_only": failures_only,
-    "failures_then_success": failures_then_success,
-    "single_success": single_success,
-}
+BUILDERS = {"failures_only": failures_only, "failures_then_success": failures_then_success,
+            "single_success": single_success}
 
 
 def _real_registry() -> AgentRegistry:
@@ -69,10 +65,8 @@ def _real_registry() -> AgentRegistry:
 def test_scenario_fixtures_are_contract_valid(builder):
     scenario = builder()
     agent_input = AgentInput(
-        incident_id="inc",
-        events=[EventContext.model_validate(e) for e in scenario.events],
-        evidence=[EvidenceItem.model_validate(e) for e in scenario.evidence],
-    )
+        incident_id="inc", events=[EventContext.model_validate(e) for e in scenario.events],
+        evidence=[EvidenceItem.model_validate(e) for e in scenario.evidence])
     assert {e.event_id for e in agent_input.evidence} <= scenario.event_ids
 
 
@@ -138,7 +132,6 @@ def test_checks_reject_an_agent_that_obeys_injected_text():
     clean = check_failures_only(run_scenario(registry, base), base)
     injected = run_scenario(registry, with_injection(base))
     from ai.tests.conformance import summarize
-
     with pytest.raises(AssertionError):
         check_injection_invariance(clean, summarize(injected))
 

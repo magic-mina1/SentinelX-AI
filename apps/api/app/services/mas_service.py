@@ -1,4 +1,4 @@
-"""Persistence and orchestration wrapper for the Anthropic four-agent MAS."""
+﻿"""Persistence and orchestration wrapper for the Anthropic four-agent MAS."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -52,7 +52,9 @@ class MasService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _resolve_inputs(self, payload: MasRunRequest) -> tuple[list[dict], str, UUID | None]:
+    async def _resolve_inputs(
+        self, payload: MasRunRequest
+    ) -> tuple[list[dict], str, UUID | None]:
         query = payload.query.strip()
         incident_id = payload.incident_id
         if incident_id is not None and payload.events:
@@ -65,7 +67,11 @@ class MasService:
             db_events = [
                 {
                     "id": str(row.id),
-                    "timestamp": (row.occurred_at.isoformat() if row.occurred_at is not None else None),
+                    "timestamp": (
+                        row.occurred_at.isoformat()
+                        if row.occurred_at is not None
+                        else None
+                    ),
                     "source": row.source,
                     "rule_id": row.rule_id,
                     "rule_level": int(row.rule_level),
@@ -96,7 +102,11 @@ class MasService:
             events = [
                 {
                     "id": str(row.id),
-                    "timestamp": (row.occurred_at.isoformat() if row.occurred_at is not None else None),
+                    "timestamp": (
+                        row.occurred_at.isoformat()
+                        if row.occurred_at is not None
+                        else None
+                    ),
                     "source": row.source,
                     "rule_id": row.rule_id,
                     "rule_level": int(row.rule_level),
@@ -120,7 +130,9 @@ class MasService:
             )
         return [], query, None
 
-    def _merge_events(self, db_events: list[dict], pasted_events: list[MasTelemetryEvent]) -> list[dict]:
+    def _merge_events(
+        self, db_events: list[dict], pasted_events: list[MasTelemetryEvent]
+    ) -> list[dict]:
         by_id: dict[str, dict] = {}
         for evt in db_events:
             by_id[str(evt["id"])] = evt
@@ -197,10 +209,10 @@ class MasService:
                 final = candidate
         verdict = str(result.get("verdict") or final.get("verdict") or "").strip()
         severity_hint = str(result.get("severity") or final.get("severity") or "").strip()
-        is_likely_compromise = "compromise" in verdict.lower() or severity_hint.lower() in {
-            "critical",
-            "high",
-        }
+        is_likely_compromise = (
+            "compromise" in verdict.lower()
+            or severity_hint.lower() in {"critical", "high"}
+        )
         if not is_likely_compromise:
             return
         severity = (
@@ -208,16 +220,19 @@ class MasService:
             if severity_hint.lower() in {"low", "medium", "high", "critical"}
             else "high"
         )
-        summary = str(final.get("executive_summary") or result.get("summary") or final.get("summary") or "")
+        summary = str(
+            final.get("executive_summary")
+            or result.get("summary")
+            or final.get("summary")
+            or ""
+        )
         incident_ref = str(run.incident_id) if run.incident_id is not None else "ad-hoc"
         self.db.add(
             Notification(
                 user_id=run.user_id,
                 type="mas_likely_compromise",
                 severity=severity,
-                title=f"MAS verdict: {verdict or 'likely_compromise'} ({severity_hint.lower() or 'high'})"[
-                    :255
-                ],
+                title=f"MAS verdict: {verdict or 'likely_compromise'} ({severity_hint.lower() or 'high'})"[:255],
                 message=f"Incident {incident_ref}: {summary[:400]}",
                 resource_type="mas_run",
                 resource_id=run.id,
@@ -240,16 +255,18 @@ class MasService:
             base = base.where(MasRun.user_id == user_id)
         if incident_id is not None:
             base = base.where(MasRun.incident_id == incident_id)
-        total = int((await self.db.execute(select(func.count()).select_from(base.subquery()))).scalar_one())
-        rows = (
+        total = int(
             (
-                await self.db.execute(
-                    base.order_by(MasRun.created_at.desc(), MasRun.id.desc()).offset(offset).limit(limit)
-                )
-            )
-            .scalars()
-            .all()
+                await self.db.execute(select(func.count()).select_from(base.subquery()))
+            ).scalar_one()
         )
+        rows = (
+            await self.db.execute(
+                base.order_by(MasRun.created_at.desc(), MasRun.id.desc())
+                .offset(offset)
+                .limit(limit)
+            )
+        ).scalars().all()
         return MasRunListResponse(
             items=[_to_summary(row) for row in rows],
             total=total,
@@ -258,7 +275,9 @@ class MasService:
         )
 
     async def get_run(self, run_id: UUID, *, user_id: UUID, role: str) -> MasRunOut:
-        run = (await self.db.execute(select(MasRun).where(MasRun.id == run_id))).scalar_one_or_none()
+        run = (
+            await self.db.execute(select(MasRun).where(MasRun.id == run_id))
+        ).scalar_one_or_none()
         if run is None or (role == "viewer" and run.user_id != user_id):
             raise AppError(status_code=404, code="NOT_FOUND", message="MAS run not found")
         return to_out(run)

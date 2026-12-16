@@ -1,5 +1,4 @@
 """Offline tests for free-tier provider support and LLM retry/resilience."""
-
 from __future__ import annotations
 
 from datetime import UTC
@@ -300,7 +299,8 @@ class _LeakyLLM:
 
     def invoke(self, prompt: str) -> str:
         raise RuntimeError(
-            f"Authorization: Bearer {self._api_key} api_key={self._api_key} request={prompt[:40]}"
+            f"Authorization: Bearer {self._api_key} api_key={self._api_key} "
+            f"request={prompt[:40]}"
         )
 
 

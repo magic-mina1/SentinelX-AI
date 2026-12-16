@@ -5,15 +5,8 @@ import json
 from ai.schemas.outputs import AgentInput, LogAnalystOutput
 
 _KEY_FIELDS = (
-    "event_category",
-    "rule_id",
-    "rule_level",
-    "rule_description",
-    "agent_id",
-    "agent_name",
-    "src_ip",
-    "dst_ip",
-    "username",
+    "event_category", "rule_id", "rule_level", "rule_description",
+    "agent_id", "agent_name", "src_ip", "dst_ip", "username",
 )
 
 
@@ -83,12 +76,11 @@ def expand_output(output: LogAnalystOutput, agent_input: AgentInput, groups: dic
     expanded.sort(key=lambda c: order[c.event_id])
     return output.model_copy(update={"event_classifications": expanded})
 
-
 def split_batches(reduced: AgentInput, size: int = 4) -> list[AgentInput]:
     """Split the representatives so each LLM request stays under the provider's token limit."""
     batches = []
     for start in range(0, len(reduced.events), size):
-        events = reduced.events[start : start + size]
+        events = reduced.events[start:start + size]
         ids = {e.id for e in events}
         evidence = [e for e in reduced.evidence if e.event_id is None or e.event_id in ids]
         batches.append(reduced.model_copy(update={"events": events, "evidence": evidence}))

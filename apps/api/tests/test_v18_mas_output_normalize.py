@@ -1,7 +1,6 @@
 """Tests for v18: tolerant normalization of MAS enum-like model outputs."""
 
 import pytest
-
 from ai.mas.schemas import parse_agent_output
 
 

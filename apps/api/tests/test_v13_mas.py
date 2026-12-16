@@ -37,7 +37,9 @@ def _headers(user):
 
 
 @pytest.mark.asyncio
-async def test_analyze_empty_body_returns_422(client: AsyncClient, db_session: AsyncSession) -> None:
+async def test_analyze_empty_body_returns_422(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
     user = await _make_user(db_session)
     res = await client.post(
         "/api/v1/mas/analyze",
