@@ -265,32 +265,53 @@ async def run_four_agent_pipeline(
             output = parse_agent_output(role, raw)
             validate_citations(role, output, valid_ids)
         except (AnthropicResponseError, MasSchemaError) as exc:
-            # Citation validation errors are not repairable by prompt changes;
-            # propagate them directly without a retry.
             if isinstance(exc, CitationValidationError):
-                raise
+                # Ask the other provider for an independent answer when available.
+                prefer_backup = getattr(client, "prefer_backup", None)
+                if not callable(prefer_backup) or not prefer_backup():
+                    raise
+                response = await client.create_message(
+                    model=model,
+                    system=system,
+                    messages=[{"role": "user", "content": user}],
+                    max_tokens=max_tokens,
+                    temperature=0.0,
+                )
+                try:
+                    raw = extract_json_object(response.text)
+                    output = parse_agent_output(role, raw)
+                    validate_citations(role, output, valid_ids)
+                except (AnthropicResponseError, MasSchemaError):
+                    raise exc
+            else:
+                # A syntactically invalid answer or schema mismatch marks the
+                # current provider as unsuitable for this run; repair via backup.
+                prefer_backup = getattr(client, "prefer_backup", None)
+                if callable(prefer_backup):
+                    prefer_backup()
             # Automatic repair retry: pass the exact validation error and
             # required field names back to the LLM.
-            repair_system = _repair_system_prompt(role, system, str(exc), required_keys)
-            repair_user = _repair_user_prompt(role, user, str(exc), required_keys)
-            response = await client.create_message(
-                model=model,
-                system=repair_system,
-                messages=[{"role": "user", "content": repair_user}],
-                max_tokens=max_tokens,
-                temperature=0.0,
-            )
-            try:
-                raw = extract_json_object(response.text)
-                output = parse_agent_output(role, raw)
-                validate_citations(role, output, valid_ids)
-            except (AnthropicResponseError, MasSchemaError) as exc2:
-                if isinstance(exc2, CitationValidationError):
-                    raise
-                if isinstance(exc2, MasSchemaError):
-                    # Re-raise preserving the original message (no double wrapping).
-                    raise
-                raise MasSchemaError(role, str(exc2)) from exc2
+            if not isinstance(exc, CitationValidationError):
+                repair_system = _repair_system_prompt(role, system, str(exc), required_keys)
+                repair_user = _repair_user_prompt(role, user, str(exc), required_keys)
+                response = await client.create_message(
+                    model=model,
+                    system=repair_system,
+                    messages=[{"role": "user", "content": repair_user}],
+                    max_tokens=max_tokens,
+                    temperature=0.0,
+                )
+                try:
+                    raw = extract_json_object(response.text)
+                    output = parse_agent_output(role, raw)
+                    validate_citations(role, output, valid_ids)
+                except (AnthropicResponseError, MasSchemaError) as exc2:
+                    if isinstance(exc2, CitationValidationError):
+                        raise
+                    if isinstance(exc2, MasSchemaError):
+                        # Re-raise preserving the original message (no double wrapping).
+                        raise
+                    raise MasSchemaError(role, str(exc2)) from exc2
 
         dumped = output.model_dump()
         agents[role] = dumped
@@ -312,7 +333,7 @@ async def run_four_agent_pipeline(
     lead = agents["lead_soc_commander"]
     techniques = agents["threat_intel_mitre"].get("techniques", [])
     return {
-        "provider": "anthropic",
+        "provider": getattr(client, "provider_name", "anthropic"),
         "model": model,
         "language": detected,
         "agent_order": order,

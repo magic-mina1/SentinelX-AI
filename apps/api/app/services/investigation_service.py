@@ -291,12 +291,11 @@ class InvestigationService:
             raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
 
         settings = get_settings()
-        anthropic_key = settings.anthropic_api_key
-        anthropic_configured = bool(
-            anthropic_key and getattr(anthropic_key, "get_secret_value", lambda: str(anthropic_key))().strip()
-        )
-        deterministic_fallback = (not anthropic_configured) and bool(settings.enable_dev_fallback)
-        if not anthropic_configured and not settings.enable_dev_fallback:
+        from ai.agents.llm_backed import llm_configured
+
+        provider_configured = llm_configured(settings)
+        deterministic_fallback = (not provider_configured) and bool(settings.enable_dev_fallback)
+        if not provider_configured and not settings.enable_dev_fallback:
             raise AppError(
                 status_code=503,
                 code="LLM_NOT_CONFIGURED",
@@ -457,9 +456,8 @@ class InvestigationService:
         settings = get_settings()
         factory = settings.investigation_agent_registry
         if not factory:
-            # Phase 6: when Anthropic is configured, the five LLM-backed
-            # investigation agents are the default pipeline. An explicit
-            # INVESTIGATION_AGENT_REGISTRY still wins.
+            # A configured supported provider enables the five LLM-backed
+            # investigation agents. An explicit registry still wins.
             from ai.agents.llm_backed import llm_configured
 
             if llm_configured(settings):

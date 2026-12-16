@@ -4,7 +4,14 @@ import json
 
 import pytest
 
-from ai.mas.client import NvidiaNimClient, extract_json_object
+from ai.mas.client import (
+    AnthropicHTTPError,
+    AnthropicMessage,
+    FailoverClient,
+    JarvisAIClient,
+    NvidiaNimClient,
+    extract_json_object,
+)
 
 
 def test_nvidia_nim_client_payload_format():
@@ -193,6 +200,210 @@ def test_nvidia_nim_client_maps_token_usage():
     # This test verifies the mapping logic exists
     assert "input_tokens" in usage
     assert "output_tokens" in usage
+
+
+@pytest.mark.asyncio
+async def test_failover_client_uses_jarvis_model_after_nvidia_failure():
+    class Primary:
+        provider_name = "nvidia"
+
+        async def create_message(self, **kwargs):
+            raise AnthropicHTTPError(503, "temporarily overloaded")
+
+    class Backup:
+        provider_name = "jarvisai"
+
+        def __init__(self):
+            self.models = []
+
+        async def create_message(self, **kwargs):
+            self.models.append(kwargs["model"])
+            return AnthropicMessage(
+                text='{"answer":"READY"}',
+                model=kwargs["model"],
+                stop_reason="stop",
+            )
+
+    backup = Backup()
+    client = FailoverClient(Primary(), backup=backup, backup_model="gpt-6.1-sol")
+    first = await client.create_message(
+        model="moonshotai/kimi-k3.1-pro",
+        system="Return JSON.",
+        messages=[{"role": "user", "content": "Reply READY."}],
+    )
+    second = await client.create_message(
+        model="moonshotai/kimi-k3.1-pro",
+        system="Return JSON.",
+        messages=[{"role": "user", "content": "Reply READY."}],
+    )
+
+    assert first.model == second.model == "gpt-6.1-sol"
+    assert backup.models == ["gpt-6.1-sol", "gpt-6.1-sol"]
+    assert client.last_provider == "jarvisai"
+
+
+@pytest.mark.asyncio
+async def test_jarvisai_responses_client_reads_streamed_json():
+    import httpx
+
+    request_data = {}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        request_data["url"] = str(request.url)
+        request_data["body"] = json.loads(request.content)
+        stream_body = (
+            'data: {"type":"response.output_text.delta","delta":"{\\"answer\\":\\"READY\\"}"}\n\n'
+            'data: {"type":"response.completed","response":{"id":"resp_test","model":"gpt-6.1-sol","status":"completed","usage":{"input_tokens":12,"output_tokens":3}}}\n\n'
+        )
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=stream_body,
+        )
+
+    client = JarvisAIClient(
+        api_key="test-key",
+        base_url="https://jarvisai.to/v1",
+        transport=httpx.MockTransport(handler),
+    )
+    response = await client.create_message(
+        model="gpt-6.1-sol",
+        system="Return a JSON object.",
+        messages=[{"role": "user", "content": "Reply READY."}],
+    )
+
+    assert request_data["url"] == "https://jarvisai.to/v1/responses"
+    assert request_data["body"]["stream"] is True
+    assert request_data["body"]["input"][0]["role"] == "system"
+    assert response.text == '{"answer":"READY"}'
+    assert response.model == "gpt-6.1-sol"
+    assert response.usage == {"input_tokens": 12, "output_tokens": 3}
+
+
+@pytest.mark.asyncio
+async def test_jarvisai_responses_client_tries_secondary_model():
+    import httpx
+
+    requested_models = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        requested_models.append(model)
+        if model == "gpt-6.1-sol":
+            return httpx.Response(
+                503,
+                json={"error": {"message": "temporarily unavailable"}},
+            )
+        stream_body = (
+            'data: {"type":"response.output_text.delta","delta":"{\\"answer\\":\\"READY\\"}"}\n\n'
+            'data: {"type":"response.completed","response":{"id":"resp_test","model":"gpt-6-astra","status":"completed"}}\n\n'
+        )
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=stream_body,
+        )
+
+    client = JarvisAIClient(
+        api_key="test-key",
+        base_url="https://jarvisai.to/v1",
+        fallback_models=["gpt-6-astra"],
+        max_retries=0,
+        transport=httpx.MockTransport(handler),
+    )
+    response = await client.create_message(
+        model="gpt-6.1-sol",
+        system="Return a JSON object.",
+        messages=[{"role": "user", "content": "Reply READY."}],
+    )
+
+    assert requested_models == ["gpt-6.1-sol", "gpt-6-astra"]
+    assert response.model == "gpt-6-astra"
+    assert response.text == '{"answer":"READY"}'
+
+
+@pytest.mark.asyncio
+async def test_mas_schema_failure_switches_to_backup_provider():
+    from ai.mas.pipeline import run_four_agent_pipeline
+
+    class Primary:
+        provider_name = "nvidia"
+
+        def __init__(self):
+            self.calls = 0
+
+        async def create_message(self, **kwargs):
+            self.calls += 1
+            return AnthropicMessage(
+                text='{"invalid":"missing agent schema"}',
+                model="moonshotai/kimi-k3.1-pro",
+                stop_reason="stop",
+            )
+
+    class Backup:
+        provider_name = "jarvisai"
+
+        def __init__(self):
+            self.calls = 0
+
+        async def create_message(self, **kwargs):
+            self.calls += 1
+            system = kwargs["system"]
+            if "Telemetry / Forensics Analyst" in system:
+                payload = {
+                    "agent": "telemetry_forensics",
+                    "summary": "No event data provided.",
+                    "key_findings": ["No evidence available."],
+                    "timeline": [],
+                    "indicators": [],
+                    "cited_event_ids": [],
+                }
+            elif "Threat Intel / MITRE ATT&CK Analyst" in system:
+                payload = {
+                    "agent": "threat_intel_mitre",
+                    "summary": "No techniques can be mapped without events.",
+                    "techniques": [],
+                    "cited_event_ids": [],
+                }
+            elif "Offensive / Pentest Analyst" in system:
+                payload = {
+                    "agent": "offensive_pentest",
+                    "summary": "No attack path can be assessed without events.",
+                    "attack_paths": [],
+                    "validation_tests": [],
+                    "risk_rating": "low",
+                    "cited_event_ids": [],
+                }
+            else:
+                payload = {
+                    "agent": "lead_soc_commander",
+                    "summary": "Insufficient telemetry for an incident verdict.",
+                    "verdict": "inconclusive",
+                    "severity": "low",
+                    "prioritized_actions": [],
+                    "cited_event_ids": [],
+                    "confidence": 0.2,
+                }
+            return AnthropicMessage(
+                text=json.dumps(payload),
+                model="gpt-6.1-sol",
+                stop_reason="completed",
+            )
+
+    primary = Primary()
+    backup = Backup()
+    client = FailoverClient(primary, backup=backup, backup_model="gpt-6.1-sol")
+    result = await run_four_agent_pipeline(
+        client,
+        model="moonshotai/kimi-k3.1-pro",
+        query="Test provider answer validation.",
+        events=[],
+        language="en",
+    )
+
+    assert primary.calls == 1
+    assert backup.calls == 4
+    assert [entry["model"] for entry in result["messages"]] == ["gpt-6.1-sol"] * 4
 
 
 if __name__ == "__main__":

@@ -46,6 +46,7 @@ const en = {
   "عرض الكل": "View all",
   "عرض الكل →": "View all →",
   "تصدير التقرير": "Export report",
+  "تصدير التقرير بصيغة JSON": "Export filtered report as JSON",
 
   // Login
   "تسجيل الدخول": "Sign in",

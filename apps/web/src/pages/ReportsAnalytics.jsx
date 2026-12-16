@@ -436,19 +436,21 @@ export default function ReportsAnalytics() {
 
   const handleExportJson = async () => {
     setExportingJson(true);
+    setAnalyticsError(null);
     try {
-      const data = await api.exportReport();
-      const blob = new Blob([JSON.stringify(data.report, null, 2)], { type: 'application/json' });
+      const { blob, filename } = await api.downloadReport({ ...requestBody, format: 'json' });
+      const safeName = /\.json$/i.test(filename) ? filename : `${filename}.json`;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `sentinelx-report-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = safeName;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch {
-      setAnalyticsError(t('تعذّر تصدير البيانات'));
+      setDownloadNote(`${t('تم تصدير التقرير')} · ${safeName}`);
+    } catch (error) {
+      setAnalyticsError(error instanceof Error ? error.message : t('تعذّر تصدير البيانات'));
     } finally {
       setExportingJson(false);
     }
@@ -511,9 +513,10 @@ export default function ReportsAnalytics() {
               className="inline-flex items-center gap-2 rounded-xl bg-accent-strong px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-strong/90 disabled:opacity-50"
             >
               {exportingJson ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-              {t('تصدير التقرير الشهري')}
+              {t('تصدير التقرير بصيغة JSON')}
             </button>
           </div>
+          {downloadNote ? <p role="status" className="text-xs text-success">{downloadNote}</p> : null}
           {analyticsError ? (
             <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
               <AlertCircle className="h-4 w-4" /> {analyticsError}

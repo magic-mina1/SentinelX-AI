@@ -29,6 +29,7 @@ class ReportFormat(str, Enum):
 
     pdf = "pdf"
     docx = "docx"
+    json = "json"
 
 
 class ReportScope(str, Enum):

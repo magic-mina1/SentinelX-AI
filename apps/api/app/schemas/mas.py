@@ -75,6 +75,12 @@ class MasStatusResponse(BaseModel):
     version: str
     max_tokens: int
     live: bool
+    available_models: list[str] = Field(default_factory=list)
+    fallback_provider: str | None = None
+    fallback_model: str | None = None
+    fallback_models: list[str] = Field(default_factory=list)
+    fallback_configured: bool = False
+    fallback_live: bool = False
     agents: list[dict[str, str]]
     error: str | None = None
 

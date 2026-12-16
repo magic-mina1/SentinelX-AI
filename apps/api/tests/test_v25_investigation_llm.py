@@ -108,6 +108,7 @@ async def test_llm_configured_runs_five_agents(client: AsyncClient, monkeypatch:
     settings = get_settings()
     # ensure a secret-like value
 
+    monkeypatch.setattr(settings, "llm_provider", "anthropic")
     monkeypatch.setattr(settings, "anthropic_api_key", SecretStr("sk-test-key"))
     monkeypatch.setattr(settings, "enable_dev_fallback", False)
     monkeypatch.setattr(settings, "investigation_checkpoint_path", str(tmp_path / "cp.db"))

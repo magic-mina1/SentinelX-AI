@@ -1,6 +1,9 @@
 """Reports API endpoints for the Reports & Analytics page."""
+import json
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
+from fastapi.encoders import jsonable_encoder
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -144,8 +147,9 @@ async def preview_report(
             "content": {
                 "application/pdf": {},
                 _DOCX_MEDIA_TYPE: {},
+                "application/json": {},
             },
-            "description": "Downloadable SOC report in the requested format.",
+            "description": "Downloadable SOC report as PDF, DOCX, or JSON.",
         }
     },
 )
@@ -154,12 +158,17 @@ async def generate_report(
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    """Generate and download a professional PDF or DOCX SOC report."""
+    """Generate and download a SOC report as PDF, DOCX, or JSON."""
     service = ReportService(db)
     dataset = await service.build(payload)
     if payload.format is ReportFormat.docx:
         content = render_docx(dataset)
         media_type = _DOCX_MEDIA_TYPE
+    elif payload.format is ReportFormat.json:
+        content = json.dumps(
+            jsonable_encoder(asdict(dataset)), ensure_ascii=False, indent=2
+        ).encode("utf-8")
+        media_type = "application/json"
     else:
         content = render_pdf(dataset)
         media_type = "application/pdf"

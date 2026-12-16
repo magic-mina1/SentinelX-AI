@@ -422,6 +422,12 @@ export interface MasStatus {
   version: string;
   max_tokens: number;
   live: boolean;
+  available_models: string[];
+  fallback_provider: string | null;
+  fallback_model: string | null;
+  fallback_models: string[];
+  fallback_configured: boolean;
+  fallback_live: boolean;
   agents: MasAgentMeta[];
   error: string | null;
 }

@@ -19,6 +19,8 @@ const VERDICT_STYLE: Record<string, string> = {
   inconclusive: "bg-info/10 text-info border-info/30",
 };
 
+const NVIDIA_MODELS = ["moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash"] as const;
+
 export default function MasAnalysis() {
   const { lang, locale } = useLanguage();
   const L = (ar: string, en: string) => (lang === "en" ? en : ar);
@@ -36,13 +38,23 @@ export default function MasAnalysis() {
   const [query, setQuery] = useState("");
   const [eventsJson, setEventsJson] = useState("");
   const [language, setLanguage] = useState<"auto" | "en" | "ar">("auto");
+  const [selectedModel, setSelectedModel] = useState<string>("");
   const [analyzing, setAnalyzing] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
 
   const loadStatus = useCallback(async (signal?: AbortSignal) => {
     setStatusError(null);
     try {
-      setStatus(await api.masStatus(signal));
+      const nextStatus = await api.masStatus(signal);
+      if (signal?.aborted) return;
+      setStatus(nextStatus);
+      setSelectedModel((current) => {
+        const listedChoices = NVIDIA_MODELS.filter((model) => nextStatus.available_models.includes(model));
+        if (NVIDIA_MODELS.includes(current as (typeof NVIDIA_MODELS)[number]) && (!listedChoices.length || listedChoices.includes(current as (typeof NVIDIA_MODELS)[number]))) return current;
+        if (NVIDIA_MODELS.includes(nextStatus.model as (typeof NVIDIA_MODELS)[number]) && (!listedChoices.length || listedChoices.includes(nextStatus.model as (typeof NVIDIA_MODELS)[number]))) return nextStatus.model;
+        const availableChoice = listedChoices[0];
+        return availableChoice || NVIDIA_MODELS[0];
+      });
     } catch (err) {
       if (signal?.aborted) return;
       setStatusError(err instanceof Error ? err.message : L("تعذر تحميل حالة MAS", "Failed to load MAS status"));
@@ -120,6 +132,7 @@ export default function MasAnalysis() {
         ...(query.trim() ? { query: query.trim() } : {}),
         ...(events ? { events: events as never } : {}),
         language,
+        ...(status?.provider === "nvidia" ? { model: selectedModel } : {}),
       });
       setSelectedRun(run);
       setSearchParams({ run: run.id }, { replace: true });
@@ -133,6 +146,10 @@ export default function MasAnalysis() {
   }
 
   const agents = selectedRun?.result?.agents;
+  const listedNvidiaModels = status?.available_models.filter((model) =>
+    NVIDIA_MODELS.includes(model as (typeof NVIDIA_MODELS)[number])
+  ) || [];
+  const availableNvidiaModels = status?.available_models.length ? listedNvidiaModels : NVIDIA_MODELS;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -140,7 +157,7 @@ export default function MasAnalysis() {
         <div>
           <h1 className="text-2xl font-bold text-content flex items-center gap-2">
             <BrainCircuit className="w-6 h-6 text-accent" aria-hidden="true" />
-            {L("تحليل Anthropic متعدد الوكلاء (4 وكلاء)", "Anthropic four-agent MAS")}
+            {L("تحليل متعدد الوكلاء (4 وكلاء)", "Four-agent AI analysis")}
           </h1>
           <p className="text-muted text-sm">
             {L(
@@ -173,15 +190,21 @@ export default function MasAnalysis() {
           <>
             <span
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
-                status.configured
+                status.configured && (status.live || status.fallback_live)
                   ? "border-success/30 bg-success/10 text-success"
                   : "border-warning/30 bg-warning/10 text-warning"
               }`}
             >
-              {status.configured ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <AlertCircle className="w-4 h-4" aria-hidden="true" />}
+              {status.configured && (status.live || status.fallback_live) ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <AlertCircle className="w-4 h-4" aria-hidden="true" />}
               {status.configured
-                ? L("المزود مُهيّأ للتشغيل المباشر", "Provider configured for live calls")
-                : L("المزود غير مُهيّأ (ANTHROPIC_API_KEY مفقود)", "Provider not configured (ANTHROPIC_API_KEY missing)")}
+                ? status.live
+                  ? L("NVIDIA متاح عبر واجهة النماذج", "NVIDIA model catalog is available")
+                  : status.fallback_live
+                    ? L("النموذج الاحتياطي JarvisAI متاح", "JarvisAI backup model is available")
+                    : L("المفاتيح مضبوطة لكن المزودين غير متاحين", "Keys are configured; providers are unavailable")
+                : status.provider === "nvidia"
+                  ? L("المزود غير مُهيّأ (NVIDIA_API_KEY مفقود)", "Provider not configured (NVIDIA_API_KEY missing)")
+                  : L("المزود غير مُهيّأ (ANTHROPIC_API_KEY مفقود)", "Provider not configured (ANTHROPIC_API_KEY missing)")}
             </span>
             <span className="text-muted">
               {L("المزود", "Provider")}: <strong className="text-content">{status.provider}</strong>
@@ -191,6 +214,11 @@ export default function MasAnalysis() {
             </span>
             {status.base_url && (
               <span className="text-muted font-mono text-xs break-all">{status.base_url}</span>
+            )}
+            {status.fallback_configured && (
+              <span className={status.fallback_live ? "text-success" : "text-warning"}>
+                JarvisAI backup · {(status.fallback_models.length ? status.fallback_models : [status.fallback_model]).filter(Boolean).join(" → ")} · {status.fallback_live ? L("متاح", "available") : L("غير متاح", "unavailable")}
+              </span>
             )}
             {status.error && <span className="text-danger text-xs">{status.error}</span>}
           </>
@@ -272,6 +300,29 @@ export default function MasAnalysis() {
               <option value="en">English</option>
             </select>
           </div>
+          {status?.provider === "nvidia" && (
+            <div className="space-y-1.5">
+              <label htmlFor="mas-model" className="text-xs font-medium text-muted">
+                {L("نموذج NVIDIA", "NVIDIA model")}
+              </label>
+              <select
+                id="mas-model"
+                data-testid="mas-model-select"
+                className="w-full py-2 px-3 bg-canvas border border-line rounded-xl text-sm text-content focus:outline-none focus:border-accent"
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+              >
+                {availableNvidiaModels.map((model) => (
+                  <option key={model} value={model}>{model}</option>
+                ))}
+              </select>
+              {status.available_models.length > 0 && availableNvidiaModels.length === 0 && (
+                <p role="alert" className="text-xs text-warning">
+                  {L("لم يُدرج NVIDIA أيّاً من النموذجين المفعّلين لهذا الموقع.", "NVIDIA did not list either model enabled for this site.")}
+                </p>
+              )}
+            </div>
+          )}
           {runError && (
             <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger">
               {runError}
@@ -279,7 +330,7 @@ export default function MasAnalysis() {
           )}
           <button
             type="submit"
-            disabled={analyzing}
+            disabled={analyzing || (status?.provider === "nvidia" && status.available_models.length > 0 && availableNvidiaModels.length === 0)}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-accent-strong text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Play className="w-4 h-4" aria-hidden="true" />
@@ -287,8 +338,12 @@ export default function MasAnalysis() {
           </button>
           <p className="text-[11px] text-dim">
             {L(
-              "لا يوجد رد احتياطي ثابت: يتطلب التشغيل مفتاح ANTHROPIC_API_KEY صالحًا، وأي فشل مزود يظهر كخطأ صريح.",
-              "No canned fallback: a valid ANTHROPIC_API_KEY is required and provider failures surface explicitly."
+              status?.provider === "nvidia"
+                ? "لا يوجد رد احتياطي ثابت: يتطلب التشغيل مفتاح NVIDIA_API_KEY صالحًا، وأي فشل مزود يظهر كخطأ صريح."
+                : "لا يوجد رد احتياطي ثابت: يتطلب التشغيل مفتاح ANTHROPIC_API_KEY صالحًا، وأي فشل مزود يظهر كخطأ صريح.",
+              status?.provider === "nvidia"
+                ? "Uses NVIDIA first and switches to the configured JarvisAI backup when NVIDIA fails."
+                : "No canned fallback: a valid ANTHROPIC_API_KEY is required; provider failures surface explicitly."
             )}
           </p>
         </form>

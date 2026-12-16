@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     llm_x_title: str = ""
     # Optional NVIDIA NIM API key (used when LLM_PROVIDER=nvidia).
     nvidia_api_key: SecretStr | None = None
+    # JarvisAI OpenAI-compatible backup provider.
+    jarvisai_api_key: SecretStr | None = None
+    jarvisai_base_url: str = "https://jarvisai.to/v1"
+    jarvisai_model: str = "gpt-6.1-sol"
+    jarvisai_fallback_model: str = "gpt-6-astra"
 
     # Anthropic four-agent MAS (Phase 6). Never log or expose the API key.
     anthropic_api_key: SecretStr | None = None

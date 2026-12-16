@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
+import json
 from uuid import uuid4
 
 import pytest
@@ -277,3 +278,21 @@ async def test_report_service_dedupes_actions_escalates_compromise_and_sanitizes
     for letter in "ABCDEFGHIJKLMNO":
         assert f"{letter}. " in text
     assert "<script" not in combined
+
+    generated_json = await client.post(
+        "/api/v1/reports/generate",
+        json={
+            "incident_ids": [str(incident_id)],
+            "scope": "full",
+            "language": "en",
+            "format": "json",
+        },
+        headers=headers,
+    )
+    assert generated_json.status_code == 200, generated_json.text
+    assert generated_json.headers["content-type"].startswith("application/json")
+    assert generated_json.headers["content-disposition"].endswith(".json\"")
+    report_json = json.loads(generated_json.content)
+    assert report_json["report_id"]
+    assert report_json["summary"]["incidents"] == 1
+    assert report_json["incidents"][0]["id"] == str(incident_id)

@@ -521,8 +521,13 @@ async def test_mas_service_persists_success_and_failure_runs(
 
 @pytest.mark.asyncio
 async def test_mas_endpoints_status_no_key_and_mocked_run(
-    client: AsyncClient, db_session: AsyncSession
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from pydantic import SecretStr
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "anthropic")
     analyst = await _make_user(db_session, role="analyst")
     viewer = await _make_user(db_session, role="viewer")
     headers = {"Authorization": f"Bearer {make_jwt(role='analyst', user_id=str(analyst.id))}"}
@@ -600,5 +605,20 @@ async def test_mas_endpoints_status_no_key_and_mocked_run(
         # so citation validation must reject the fabricated IDs.
         assert analyze.status_code == 502
         assert analyze.json()["error"]["code"] == "MAS_INVALID_OUTPUT"
+
+        # NVIDIA model selected in the UI must reach all four provider calls.
+        monkeypatch.setattr(settings, "llm_provider", "nvidia")
+        monkeypatch.setattr(settings, "nvidia_api_key", SecretStr("test-nvidia-key"))
+        monkeypatch.setattr(settings, "llm_base_url", "https://integrate.api.nvidia.com/v1")
+        monkeypatch.setattr(settings, "llm_model", "moonshotai/kimi-k3.1-pro")
+        selected_model = "z-ai/glm-5.3-flash"
+        nvidia_run = await client.post(
+            "/api/v1/mas/analyze",
+            json={"events": [EVENT], "query": "Check provider model selection", "model": selected_model},
+            headers=headers,
+        )
+        assert nvidia_run.status_code == 200, nvidia_run.text
+        assert nvidia_run.json()["model"] == selected_model
+        assert all(call["model"] == selected_model for call in fake.calls[-4:])
     finally:
         app.dependency_overrides.pop(get_anthropic_client, None)

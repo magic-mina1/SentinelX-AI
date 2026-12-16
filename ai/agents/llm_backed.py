@@ -195,8 +195,18 @@ def build_llm_investigation_registry(
 
 
 def llm_configured(settings: Any) -> bool:
-    key = settings.anthropic_api_key
-    if key is None:
-        return False
-    value = key.get_secret_value() if hasattr(key, "get_secret_value") else str(key)
-    return bool(value and value.strip())
+    provider = str(getattr(settings, "llm_provider", "") or "").strip().casefold()
+    llm_base_url = str(getattr(settings, "llm_base_url", "") or "").casefold()
+    use_nvidia = provider == "nvidia" or (
+        provider != "anthropic" and "integrate.api.nvidia.com" in llm_base_url
+    )
+    names = ("nvidia_api_key", "jarvisai_api_key") if use_nvidia else ("anthropic_api_key",)
+    for name in names:
+        key = getattr(settings, name, None)
+        if key is None:
+            continue
+        value = key.get_secret_value() if hasattr(key, "get_secret_value") else str(key)
+        value = value.strip()
+        if value and not value.startswith("replace-with-"):
+            return True
+    return False
