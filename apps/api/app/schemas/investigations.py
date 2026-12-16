@@ -15,6 +15,8 @@ class InvestigateTriggerResponse(BaseModel):
     investigation_id: UUID
     status: str
     stream_url: str
+    deterministic_fallback: bool = False
+    message: str | None = None
 
 
 class CloseIncidentRequest(BaseModel):

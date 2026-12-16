@@ -137,3 +137,12 @@
 - v20: deleted 2 failed mas_runs (pre-provider-config history: `claude-sonnet-4-5` HTTP 404 and lead verdict schema failure) plus 2 failed runs from v20 live attempts (provider quota 429 and missing offensive summary field); 4 completed runs preserved.
 - v20: `MasService.run` adds a `Notification` (type `mas_likely_compromise`, resource_type `mas_run`) for the run owner in the same commit when verdict contains `compromise` or severity is `high`/`critical`; `NotificationOut` adds derived `link` (`/mas?run=<id>`); bell dropdown navigates via `link` and shows relative time; `/mas?run=<id>` opens that run. New tests `apps/api/tests/test_v20_mas_notification.py` (2).
 - v20 verification: API tests 186 passed (184 + 2), ruff F401,F841,E9 exit 0, `npx tsc --noEmit` exit 0, `npm run build` exit 0. Live prompts P1/P2 both 200 and distinct (`artifacts/quality-audit/mas_live_v20/`): P1 verdict suspicious/high, P2 likely_compromise/high. Playwright Chrome (e2e_results_v20.json, screenshots/v20/): bell badge 2, dropdown shows `MAS verdict: likely_compromise (high)` with body excerpt + `2 hours ago`, click opens `/mas?run=b0b84f1e-...` with result, badge drops to 1. Provider quota then returned HTTP 429 (`额度已用完`), so the UI-driven new run step could not complete live; notification flow was verified against the completed live runs. `.env` ignored via `.gitignore:2`; key matches in `3bdda62..HEAD` = 0. AI Investigation still deterministic fallback (BLOCKED, not changed this turn): `log_analyst` in `agent_runs` has reason `Deterministic fallback (no LLM configured)`, same text visible on `/investigation-room`.
+
+## v25 Phase 6
+- 5 investigation agents upgraded to LLM-backed (AnthropicClient): ai/agents/llm_backed.py
+- ENABLE_DEV_FALLBACK added to config.py + .env.example
+- Typed errors: LLMTimeoutError, LLMRateLimitedError, LLMUnavailableError, LLMInvalidOutputError
+- 7 new tests in apps/api/tests/test_v25_investigation_llm.py
+- pytest 193 passed, ruff exit 0, validate_repo 0, contracts_lock 0, tsc 0, build 0
+- Commit d5c68b0; ahead=31 (not pushed)
+- Live verification BLOCKED (provider quota exhausted)

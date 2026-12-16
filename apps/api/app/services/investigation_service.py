@@ -290,6 +290,19 @@ class InvestigationService:
         if incident is None:
             raise AppError(status_code=404, code="NOT_FOUND", message="Incident not found")
 
+        settings = get_settings()
+        anthropic_key = settings.anthropic_api_key
+        anthropic_configured = bool(
+            anthropic_key and getattr(anthropic_key, "get_secret_value", lambda: str(anthropic_key))().strip()
+        )
+        deterministic_fallback = (not anthropic_configured) and bool(settings.enable_dev_fallback)
+        if not anthropic_configured and not settings.enable_dev_fallback:
+            raise AppError(
+                status_code=503,
+                code="LLM_NOT_CONFIGURED",
+                message="LLM is not configured on this deployment",
+            )
+
         if incident.status == "closed":
             raise AppError(status_code=409, code="INCIDENT_CLOSED", message="The incident is closed")
         if not force_rerun:
@@ -325,6 +338,11 @@ class InvestigationService:
             investigation_id=inv.id,
             status=inv.status,
             stream_url=f"/api/v1/investigations/{inv.id}/stream",
+            deterministic_fallback=deterministic_fallback,
+            message=(
+                "Local deterministic summary (no LLM configured)"
+                if deterministic_fallback else None
+            ),
         )
 
     def _next_event_id(self) -> int:

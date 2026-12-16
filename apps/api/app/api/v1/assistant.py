@@ -271,12 +271,11 @@ async def chat(
     except RuntimeError as exc:
         if "LLM is not configured" not in str(exc):
             raise
-        if not _fallback_enabled(settings):
+        if not (settings.enable_dev_fallback or _fallback_enabled(settings)):
             raise HTTPException(
                 status_code=503,
                 detail=(
-                    "Assistant is unavailable: LLM is not configured on this "
-                    "deployment"
+                    "LLM is not configured on this deployment"
                 ),
             ) from None
         llm = None
@@ -336,7 +335,17 @@ async def chat(
     )
 
     # 5. Call the configured provider.
-    answer = llm.invoke(prompt, response_format=None)
+    try:
+        answer = llm.invoke(prompt, response_format=None)
+    except Exception as exc:  # noqa: BLE001
+        text = str(exc).lower()
+        if "timeout" in text:
+            raise HTTPException(status_code=504, detail="LLM_TIMEOUT") from exc
+        if "429" in text or "rate" in text:
+            raise HTTPException(status_code=503, detail="LLM_RATE_LIMITED") from exc
+        if "invalid" in text or "json" in text:
+            raise HTTPException(status_code=502, detail="LLM_INVALID_OUTPUT") from exc
+        raise HTTPException(status_code=503, detail="LLM_UNAVAILABLE") from exc
 
     # 6. Return answer + sources (reference IDs and titles are public metadata)
     return AssistantResponse(

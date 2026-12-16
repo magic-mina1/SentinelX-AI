@@ -312,6 +312,7 @@ async def test_assistant_returns_503_without_llm_outside_development(
 ):
     settings = get_settings()
     monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "enable_dev_fallback", False)
 
     def missing_llm(_settings):
         raise RuntimeError("LLM is not configured on this deployment")

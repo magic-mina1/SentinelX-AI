@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     log_analyst_burst_threshold: int = Field(default=3, ge=1)
     investigation_agent_registry: str = ""
     investigation_checkpoint_path: str = "./sentinelx_checkpoints.db"
+    # Dev-only escape hatch: when True and no LLM is configured, the
+    # investigation pipeline and /assistant/chat may return the deterministic
+    # fallback (marked honestly). Defaults to False (fail closed with 503).
+    enable_dev_fallback: bool = False
 
     # Correlation defaults
     correlation_window_minutes: int = 30

@@ -23,6 +23,8 @@ import httpx
 
 from ai.agents import LogAnalystAgent
 from ai.agents import build_registry as build_team_registry
+from ai.agents.llm_backed import build_llm_investigation_registry, llm_configured
+from ai.mas.client import AnthropicClient
 from ai.alert_compressor import DEFAULT_BURST_THRESHOLD
 from ai.interfaces import AgentRegistry
 from ai.llm_security import (
@@ -402,6 +404,30 @@ def build_registry(*, settings: Settings | None = None) -> AgentRegistry:
     resolved = settings if settings is not None else get_settings()
     key = _api_key(resolved)
     registry = build_team_registry()
+
+    # Phase 6: when Anthropic is configured, upgrade ALL FIVE investigation
+    # agents to LLM-backed (AnthropicClient). This never replaces them with the
+    # MAS pipeline; each agent keeps its own schema and responsibility.
+    if llm_configured(resolved):
+        client = AnthropicClient(
+            api_key=resolved.anthropic_api_key.get_secret_value()
+            if hasattr(resolved.anthropic_api_key, "get_secret_value")
+            else str(resolved.anthropic_api_key),
+            base_url=resolved.anthropic_base_url,
+            version=resolved.anthropic_version,
+            timeout_seconds=resolved.anthropic_timeout_seconds,
+            max_retries=resolved.anthropic_max_retries,
+            backoff_seconds=resolved.anthropic_retry_backoff_seconds,
+        )
+        llm_registry = build_llm_investigation_registry(
+            client=client,
+            model=resolved.anthropic_model,
+            max_tokens=resolved.anthropic_max_tokens,
+        )
+        for name in ("log_analyst", "correlation_agent", "threat_hunter", "incident_analyst", "response_advisor"):
+            registry.register(name, llm_registry.get(name))
+        return registry
+
     if not key or key.startswith("replace-with-"):
         return registry
     registry.register(
