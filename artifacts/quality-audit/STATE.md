@@ -146,3 +146,29 @@
 - pytest 193 passed, ruff exit 0, validate_repo 0, contracts_lock 0, tsc 0, build 0
 - Commit d5c68b0; ahead=31 (not pushed)
 - Live verification BLOCKED (provider quota exhausted)
+
+## v25 — Final status (cleanup v26)
+- Commit: 9a49b45
+- Tests: 193 passed (186 + 7 new v25)
+- ruff F401,F841,E9: exit 0
+- validate_repo.py: exit 0
+- contracts_lock.py: exit 0
+- tsc --noEmit: exit 0
+- npm run build: exit 0
+- Phase 6 (5 investigation agents LLM-backed): COMPLETE
+  - ai/agents/llm_backed.py — reuses AnthropicClient,
+    <untrusted_telemetry>, grounding, repair retry
+  - ENABLE_DEV_FALLBACK flag in config.py + .env.example
+  - 503 LLM_NOT_CONFIGURED when missing + flag=false
+  - typed errors: 504/503/502
+  - 7 tests in apps/api/tests/test_v25_investigation_llm.py
+- 12/12 pages: real DB data or honest empty states
+- Sidebar: DeepSeek-style swap toggle (v18)
+- EPS tooltip, Automation Center error details, search enhancement: all live (v16/v17)
+- Banned strings in dist: 0/12
+- Ahead of fork/develop: 31 (push pending — see BLOCKED)
+- BLOCKED (user actions needed):
+  1) revoke/rotate sk-fa76... on mwapi.dev
+  2) top up quota or switch provider
+  3) push to fork (use GitHub Desktop or SSH)
+  4) live verification (needs 1+2)

@@ -126,3 +126,4 @@ Status vocabulary: **PASS** = executed + inspectable evidence; **BLOCKED** = gat
 - `.env` (gitignored): ANTHROPIC_API_KEY + ANTHROPIC_BASE_URL=https://api.mwapi.dev/v1 + ANTHROPIC_MODEL=claude-sonnet-4-6. `/mas/status` configured=true provider=mwapi; `/mas/models` 200; live `/mas/analyze` 200 completed (verdict likely_compromise, severity high, 4 agents).
 - MAS enum normalization + prompt constraints added; unknown enum values still fail validation.
 - Tests isolated from developer .env provider settings; API 184 passed, AI 298 passed, ruff 0. No push.
+- 2026-12-16 / commit 9a49b45 / 193 tests / Phase 6 complete / 31 ahead / BLOCKED items listed
